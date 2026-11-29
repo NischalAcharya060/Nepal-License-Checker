@@ -874,3 +874,34 @@ export async function adminDeleteUser(userId: string): Promise<boolean> {
 
     return true
 }
+
+export async function adminDeleteUsers(userIds: string[]): Promise<number> {
+    if (!userIds || userIds.length === 0) return 0
+    await ensureUserTables()
+
+    let count = 0
+    for (const id of userIds) {
+        const ok = await adminDeleteUser(id)
+        if (ok) count++
+    }
+    return count
+}
+
+export async function adminPruneUsersByStatus(status: 'unverified' | 'banned' | 'all_inactive'): Promise<number> {
+    await ensureUserTables()
+    const db = getTurso()
+
+    let sql = ''
+    if (status === 'unverified') {
+        sql = `SELECT id FROM users WHERE is_verified = 0`
+    } else if (status === 'banned') {
+        sql = `SELECT id FROM users WHERE is_banned = 1`
+    } else {
+        sql = `SELECT id FROM users WHERE is_verified = 0 OR is_banned = 1`
+    }
+
+    const res = await db.execute(sql)
+    const ids = res.rows.map((r) => String(r.id))
+    return adminDeleteUsers(ids)
+}
+

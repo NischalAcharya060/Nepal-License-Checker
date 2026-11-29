@@ -434,6 +434,30 @@ export async function deleteOcrLogs(ids: number[]): Promise<void> {
   })
 }
 
+export async function deleteSingleOcrLog(id: number): Promise<void> {
+  const db = getTurso()
+  await db.execute({
+    sql: 'DELETE FROM ocr_logs WHERE id = ?',
+    args: [id],
+  })
+}
+
+export async function clearOcrLogsByStatus(
+  status: 'not_found' | 'error' | 'timeout' | 'errors'
+): Promise<number> {
+  const db = getTurso()
+  let sql = ''
+  if (status === 'errors') {
+    sql = "DELETE FROM ocr_logs WHERE status IN ('error', 'timeout')"
+    const res = await db.execute(sql)
+    return res.rowsAffected || 0
+  } else {
+    sql = 'DELETE FROM ocr_logs WHERE status = ?'
+    const res = await db.execute({ sql, args: [status] })
+    return res.rowsAffected || 0
+  }
+}
+
 export async function clearAllOcrLogs(): Promise<void> {
   const db = getTurso()
   await db.execute('DELETE FROM ocr_logs')

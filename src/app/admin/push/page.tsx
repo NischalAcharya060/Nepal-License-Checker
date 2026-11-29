@@ -25,6 +25,7 @@ export interface AdminPushProps {
     handleSendTestPushToRow?: (row: PushSubscriptionLog) => Promise<unknown>
     handleDeletePushRow?: (id: string) => Promise<unknown>
     handleCleanExpiredPush?: (status: 'expired' | 'unsubscribed') => Promise<unknown>
+    onOpenCleanPushModal?: (status: 'expired' | 'unsubscribed' | 'all') => void
     onRefresh?: () => void
     showToast?: (message: string, type?: 'success' | 'error' | 'info') => void
 }
@@ -187,6 +188,7 @@ export default function AdminPush(props: any) {
         handleSendTestPushToRow,
         handleDeletePushRow,
         handleCleanExpiredPush,
+        onOpenCleanPushModal,
         onRefresh,
         showToast: parentShowToast,
     }: AdminPushProps = props || {}
@@ -380,6 +382,10 @@ export default function AdminPush(props: any) {
 
     // Clean Expired/Unsubscribed with Confirmation
     const promptClean = (status: 'expired' | 'unsubscribed') => {
+        if (onOpenCleanPushModal) {
+            onOpenCleanPushModal(status)
+            return
+        }
         const count = status === 'expired' ? (pushStats?.expired || 0) : (pushStats?.unsubscribed || 0)
         setConfirmModal({
             title: `Clean Inactive Subscriptions (${status.toUpperCase()})`,
@@ -1121,6 +1127,7 @@ export default function AdminPush(props: any) {
                     <table className="w-full text-left text-xs">
                         <thead>
                             <tr className="border-b border-[var(--border-default)] text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                                <th className="w-12 pb-3 pl-3 pr-2 text-center">SN</th>
                                 <th className="pb-3 pl-2">Device & Platform</th>
                                 <th className="pb-3 px-3">Target License</th>
                                 <th className="pb-3 px-3">Status</th>
@@ -1132,7 +1139,7 @@ export default function AdminPush(props: any) {
                         <tbody className="divide-y divide-[var(--border-default)]/60">
                             {pushLoading ? (
                                 <tr>
-                                    <td colSpan={6} className="py-10 text-center text-sm text-[var(--text-muted)]">
+                                    <td colSpan={7} className="py-10 text-center text-sm text-[var(--text-muted)]">
                                         <div className="inline-flex items-center gap-2">
                                             <svg className="h-4 w-4 animate-spin text-[var(--nepal-blue)]" viewBox="0 0 24 24" fill="none">
                                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -1144,12 +1151,13 @@ export default function AdminPush(props: any) {
                                 </tr>
                             ) : pushLogs.length === 0 ? (
                                 <tr>
-                                    <td colSpan={6} className="py-10 text-center text-sm text-[var(--text-muted)]">
+                                    <td colSpan={7} className="py-10 text-center text-sm text-[var(--text-muted)]">
                                         No push subscriptions matching this filter.
                                     </td>
                                 </tr>
                             ) : (
-                                pushLogs.map((row) => {
+                                pushLogs.map((row, idx) => {
+                                    const sn = (pushPage - 1) * pushLimit + idx + 1
                                     const dev = parseDevice(row.user_agent)
                                     const isRowCopied = copiedRowId === row.id
                                     const isRowTesting = sendingRowId === row.id
@@ -1157,6 +1165,11 @@ export default function AdminPush(props: any) {
 
                                     return (
                                         <tr key={row.id} className="hover:bg-[var(--bg-secondary)]/50 transition">
+                                            {/* SN column */}
+                                            <td className="w-12 whitespace-nowrap py-3 pl-3 pr-2 text-center font-mono text-[10px] font-semibold tabular-nums text-[var(--text-muted)]">
+                                                #{sn}
+                                            </td>
+
                                             {/* Device column */}
                                             <td className="py-3 pl-2">
                                                 <div className="flex items-center gap-2.5">

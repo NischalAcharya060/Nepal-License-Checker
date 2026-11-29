@@ -202,6 +202,32 @@ export default function AdminPage() {
     const [systemModeConfig, setSystemModeConfig] = useState<SystemModeConfig | null>(null)
     const [systemModeModalOpen, setSystemModeModalOpen] = useState(false)
 
+    // Delete Cancelled Notifications Modal State
+    const [deleteCancelledModalOpen, setDeleteCancelledModalOpen] = useState(false)
+
+    // Clear OCR Logs Modal State
+    const [clearOcrModalOpen, setClearOcrModalOpen] = useState(false)
+    const [clearOcrInitialStatus, setClearOcrInitialStatus] = useState<'not_found' | 'errors' | 'all'>('not_found')
+
+    // Clean Inactive Push Subscriptions Modal State
+    const [cleanPushModalOpen, setCleanPushModalOpen] = useState(false)
+    const [cleanPushInitialStatus, setCleanPushInitialStatus] = useState<'expired' | 'unsubscribed' | 'all'>('expired')
+
+    // Delete Resolved Feedback Modal State
+    const [deleteResolvedFeedbackModalOpen, setDeleteResolvedFeedbackModalOpen] = useState(false)
+
+    // User Selection & Prune Inactive Users Modal State
+    const [userSelectMode, setUserSelectMode] = useState(false)
+    const [selectedUserIds, setSelectedUserIds] = useState<string[]>([])
+    const [pruneUsersModalOpen, setPruneUsersModalOpen] = useState(false)
+    const [pruneUsersInitialStatus, setPruneUsersInitialStatus] = useState<'inactive_30d' | 'banned' | 'all'>('inactive_30d')
+
+    // Purge Revoked Developer Keys Modal State
+    const [purgeRevokedKeysModalOpen, setPurgeRevokedKeysModalOpen] = useState(false)
+
+    // Clear Rejected Testimonials Modal State
+    const [clearRejectedTestimonialsModalOpen, setClearRejectedTestimonialsModalOpen] = useState(false)
+
     // Inactivity Auto-Logout State
     const [inactivityWarningOpen, setInactivityWarningOpen] = useState(false)
     const [inactivitySecondsLeft, setInactivitySecondsLeft] = useState(60)
@@ -1249,12 +1275,36 @@ export default function AdminPage() {
     }
 
     // 9. Notification Deletion Handlers (Single, Selected, By Status, All)
-    const handleDeleteNotification = (id: string, license: string) => {
+    const handleDeleteNotification = (
+        id: string,
+        license: string,
+        email?: string,
+        holderName?: string | null,
+        status?: string
+    ) => {
+        const targetLog = notificationLogs.find((l) => l.id === id)
+        const targetEmail = email || targetLog?.email || 'N/A'
+        const targetHolder = holderName !== undefined ? holderName : targetLog?.holder_name
+        const targetStatus = status || targetLog?.status || 'pending'
         const displayLic = maskLicenseNumber(license, privacyMode)
+        const badgeLabel = targetStatus === 'cancelled' ? 'CANCELLED' : targetStatus === 'sent' ? 'DELIVERED' : targetStatus === 'failed' ? 'FAILED' : 'IN QUEUE'
+
         setConfirmDialog({
-            title: 'Are you sure?',
-            message: `Are you sure you want to delete the notification entry for license ${displayLic}? This action cannot be undone.`,
-            confirmLabel: 'Yes, Delete Entry',
+            title: 'Delete Notification Subscription?',
+            badge: badgeLabel,
+            message: `Are you sure you want to permanently delete the subscription for "${targetEmail}"? This action cannot be undone.`,
+            details: [
+                { label: 'Subscriber Email', value: targetEmail, highlight: 'blue' },
+                { label: 'Target License', value: displayLic, highlight: 'default' },
+                ...(targetHolder ? [{ label: 'License Holder', value: targetHolder, highlight: 'default' as const }] : []),
+                {
+                    label: 'Status',
+                    value: targetStatus === 'sent' ? 'Card Printed (Alert Delivered)' : targetStatus === 'cancelled' ? 'Unsubscribed / Cancelled' : targetStatus === 'failed' ? 'Delivery Failed' : 'Waiting for DoTM Print',
+                    highlight: targetStatus === 'sent' ? 'success' : targetStatus === 'cancelled' ? 'default' : targetStatus === 'failed' ? 'error' : 'amber',
+                },
+            ],
+            note: 'This subscriber will immediately stop receiving automated email alerts for DoTM card printing.',
+            confirmLabel: 'Yes, Delete Subscription',
             onConfirm: async () => {
                 try {
                     const res = await fetch(`/api/admin/notifications?id=${encodeURIComponent(id)}`, { method: 'DELETE' })
@@ -1262,7 +1312,7 @@ export default function AdminPage() {
                         setNotificationLogs((prev) => prev.filter((item) => item.id !== id))
                         setSelectedNotifIds((prev) => prev.filter((x) => x !== id))
                         setRefreshKey((k) => k + 1)
-                        showToast('Notification entry deleted')
+                        showToast(`Deleted notification subscription for ${targetEmail}`)
                     }
                 } catch {
                     // Error
@@ -1274,9 +1324,21 @@ export default function AdminPage() {
     const handleDeleteSelectedNotifications = () => {
         if (!selectedNotifIds.length) return
         const count = selectedNotifIds.length
+        const selectedLogs = notificationLogs.filter((l) => selectedNotifIds.includes(l.id))
+        const sampleEmails = Array.from(new Set(selectedLogs.map((l) => l.email))).slice(0, 4)
+        const emailPreviewText = sampleEmails.length > 0
+            ? `${sampleEmails.join(', ')}${selectedLogs.length > sampleEmails.length ? ` (+${selectedLogs.length - sampleEmails.length} more)` : ''}`
+            : `${count} subscribers`
+
         setConfirmDialog({
-            title: `Delete ${count} selected notification${count > 1 ? 's' : ''}?`,
+            title: `Delete ${count} Selected Notification${count > 1 ? 's' : ''}?`,
+            badge: `${count} SELECTED`,
             message: `Are you sure you want to permanently delete the ${count} selected notification subscription${count > 1 ? 's' : ''}? This action cannot be undone.`,
+            details: [
+                { label: 'Selected Count', value: `${count} subscriptions`, highlight: 'error' },
+                { label: 'Affected Emails', value: emailPreviewText, highlight: 'blue' },
+            ],
+            note: 'Selected users will no longer receive automated print notifications.',
             confirmLabel: `Yes, Delete (${count})`,
             onConfirm: async () => {
                 try {
@@ -1299,12 +1361,36 @@ export default function AdminPage() {
         })
     }
 
-    const handleDeleteNotificationsByStatus = (status: 'cancelled' | 'sent') => {
-        const label = status === 'cancelled' ? 'cancelled' : 'delivered'
+    const handleDeleteNotificationsByStatus = (status: 'cancelled' | 'sent' | 'failed') => {
+        const isCancelled = status === 'cancelled'
+        const label = isCancelled ? 'cancelled' : status === 'sent' ? 'delivered' : 'failed'
+        const count = isCancelled
+            ? (notificationStats?.cancelled ?? 0)
+            : status === 'sent'
+            ? (notificationStats?.sent ?? 0)
+            : (notificationStats?.failed ?? 0)
+
+        // Find matching emails on current loaded page for a transparent preview
+        const matchingLogs = notificationLogs.filter((item) => item.status === status)
+        const sampleEmails = Array.from(new Set(matchingLogs.map((item) => item.email))).slice(0, 4)
+        const emailPreviewText = sampleEmails.length > 0
+            ? `${sampleEmails.join(', ')}${matchingLogs.length > sampleEmails.length ? ` (+${matchingLogs.length - sampleEmails.length} more on this page)` : ''}`
+            : `All ${count} subscriptions marked as ${label}`
+
         setConfirmDialog({
-            title: `Delete all ${label} notifications?`,
-            message: `Are you sure you want to permanently delete all ${label} notification entries? Active pending subscriptions will not be affected.`,
-            confirmLabel: `Yes, Delete ${status === 'cancelled' ? 'Cancelled' : 'Delivered'}`,
+            title: `Delete All ${isCancelled ? 'Cancelled' : status.toUpperCase()} Notifications?`,
+            badge: `${count.toLocaleString()} ${label.toUpperCase()}`,
+            message: `Are you sure you want to permanently delete all ${count.toLocaleString()} ${label} notification entries? Active in-queue subscriptions will remain completely safe.`,
+            details: [
+                { label: 'Target Category', value: isCancelled ? 'Cancelled Subscriptions' : `${label} notifications`, highlight: isCancelled ? 'default' : 'error' },
+                { label: 'Records to Purge', value: `${count.toLocaleString()} subscriptions`, highlight: 'error' },
+                { label: 'Active In-Queue Safe', value: `${(notificationStats?.pending ?? 0).toLocaleString()} subscribers safe`, highlight: 'success' },
+                ...(sampleEmails.length > 0 ? [{ label: 'Affected Emails (Sample)', value: emailPreviewText, highlight: 'blue' as const }] : []),
+            ],
+            note: isCancelled
+                ? 'These users previously clicked unsubscribe or cancelled their alert request.'
+                : 'Delivered or failed log entries will be purged from the archive.',
+            confirmLabel: `Yes, Delete ${isCancelled ? 'Cancelled' : label} (${count.toLocaleString()})`,
             onConfirm: async () => {
                 try {
                     const res = await fetch(`/api/admin/notifications?status=${status}`, {
@@ -1315,7 +1401,7 @@ export default function AdminPage() {
                         setNotifSelectMode(false)
                         setNotifPage(1)
                         setRefreshKey((k) => k + 1)
-                        showToast(`Deleted all ${label} notifications`)
+                        showToast(`Deleted all ${label} notifications (${count.toLocaleString()})`)
                     }
                 } catch {
                     // Error
@@ -2265,6 +2351,34 @@ export default function AdminPage() {
         })
     }
 
+    const handleDeleteSelectedUsers = (ids: string[]) => {
+        if (!ids.length) return
+        setConfirmDialog({
+            title: `Delete ${ids.length} Citizen Account(s)`,
+            message: `Are you sure you want to permanently delete ${ids.length} selected user account(s)? This will delete all their saved family licenses and OTP records.`,
+            confirmLabel: `Delete ${ids.length} Accounts`,
+            badge: 'DANGER',
+            onConfirm: async () => {
+                try {
+                    const res = await fetch(`/api/admin/users?ids=${encodeURIComponent(ids.join(','))}`, {
+                        method: 'DELETE',
+                    })
+                    const data = await res.json()
+                    if (res.ok && data.status === 'success') {
+                        setSelectedUserIds([])
+                        setUserSelectMode(false)
+                        setRefreshKey((k) => k + 1)
+                        showToast(data.message || `Deleted ${ids.length} citizen account(s)`, 'success')
+                    } else {
+                        showToast(data.error || 'Failed to delete selected users', 'error')
+                    }
+                } catch {
+                    showToast('Network error while deleting selected users', 'error')
+                }
+            },
+        })
+    }
+
     const handleBanUser = async (userId: string, isBanned: boolean, reason?: string): Promise<boolean> => {
         try {
             const res = await fetch('/api/admin/users', {
@@ -2404,12 +2518,112 @@ export default function AdminPage() {
         }
     }
 
+    const handleDeleteSingleOcrLog = (log: AdminOcrLog) => {
+        const displayLic = log.license_number ? maskLicenseNumber(log.license_number, privacyMode) : 'None Detected'
+        const statusLabel =
+            log.status === 'success'
+                ? 'Extracted (Success)'
+                : log.status === 'not_found'
+                ? 'No DL Found'
+                : log.status === 'timeout'
+                ? 'Timeout'
+                : 'Processing Error'
+        const badgeLabel =
+            log.status === 'success' ? 'EXTRACTED' : log.status === 'not_found' ? 'NO DL' : log.status.toUpperCase()
+
+        setConfirmDialog({
+            title: 'Delete OCR Scan Log?',
+            badge: badgeLabel,
+            message: 'Are you sure you want to permanently delete this OCR scan record? This action cannot be undone.',
+            details: [
+                { label: 'Detected License', value: displayLic, highlight: log.license_number ? 'blue' : 'default' },
+                {
+                    label: 'Scan Status',
+                    value: statusLabel,
+                    highlight: log.status === 'success' ? 'success' : log.status === 'not_found' ? 'amber' : 'error',
+                },
+                { label: 'Model Engine', value: log.model_used || 'gemini-3.5-flash-lite', highlight: 'default' },
+                { label: 'Latency', value: `${log.latency_ms} ms`, highlight: 'default' },
+                { label: 'Client IP', value: maskIpAddress(log.ip, privacyMode), highlight: 'default' },
+                { label: 'Scan Time (NPT)', value: formatNepalDateTime(log.created_at), highlight: 'default' },
+            ],
+            note: 'This scan event will be permanently removed from telemetry and reporting.',
+            confirmLabel: 'Yes, Delete Scan Log',
+            onConfirm: async () => {
+                try {
+                    const res = await fetch(`/api/admin/ocr?id=${log.id}`, { method: 'DELETE' })
+                    if (res.ok) {
+                        setOcrLogs((prev) => prev.filter((item) => item.id !== log.id))
+                        setSelectedOcrIds((prev) => prev.filter((id) => id !== log.id))
+                        setOcrTotal((t) => Math.max(0, t - 1))
+                        setRefreshKey((k) => k + 1)
+                        showToast('OCR scan log deleted')
+                    } else {
+                        showToast('Failed to delete OCR log', 'error')
+                    }
+                } catch {
+                    showToast('Network error while deleting OCR log', 'error')
+                }
+            },
+        })
+    }
+
+    const handleClearOcrByStatus = (status: 'not_found' | 'errors') => {
+        const isNotFound = status === 'not_found'
+        const count = isNotFound
+            ? (ocrStats?.notFoundCount ?? 0)
+            : ((ocrStats?.errorCount ?? 0) + (ocrStats?.timeoutCount ?? 0))
+        const label = isNotFound ? 'No DL Found' : 'Error & Timeout'
+
+        setConfirmDialog({
+            title: `Clear All ${label} Scans?`,
+            badge: `${count.toLocaleString()} ${isNotFound ? 'NO DL' : 'ERRORS'}`,
+            message: `Are you sure you want to permanently delete all ${count.toLocaleString()} ${label.toLowerCase()} scan logs? Successful license recognition scans will remain safe.`,
+            details: [
+                { label: 'Target Category', value: isNotFound ? 'No DL Found (Unrecognized)' : 'Errors & Timeouts', highlight: isNotFound ? 'amber' : 'error' },
+                { label: 'Records to Purge', value: `${count.toLocaleString()} scan logs`, highlight: 'error' },
+                { label: 'Extracted Scans Safe', value: `${(ocrStats?.successCount ?? 0).toLocaleString()} successful kept safe`, highlight: 'success' },
+            ],
+            note: isNotFound
+                ? 'Only images where Gemini did not detect a valid Nepal driver license will be erased.'
+                : 'Failed and timed-out API calls will be removed from logs.',
+            confirmLabel: `Yes, Clear ${label} (${count.toLocaleString()})`,
+            onConfirm: async () => {
+                try {
+                    const res = await fetch(`/api/admin/ocr?status=${status}`, { method: 'DELETE' })
+                    if (res.ok) {
+                        setSelectedOcrIds([])
+                        setOcrSelectMode(false)
+                        setOcrPage(1)
+                        setRefreshKey((k) => k + 1)
+                        showToast(`Cleared ${count.toLocaleString()} ${label} scan logs`)
+                    } else {
+                        showToast(`Failed to clear ${label} logs`, 'error')
+                    }
+                } catch {
+                    showToast(`Network error while clearing ${label} logs`, 'error')
+                }
+            },
+        })
+    }
+
     const handleDeleteOcrLogs = async (ids: number[]) => {
         if (!ids.length) return
+        const count = ids.length
+        const selectedLogs = ocrLogs.filter((l) => ids.includes(l.id))
+        const sampleLicenses = selectedLogs
+            .map((l) => (l.license_number ? maskLicenseNumber(l.license_number, privacyMode) : 'No DL'))
+            .slice(0, 3)
+
         setConfirmDialog({
-            title: `Delete ${ids.length} selected OCR log${ids.length > 1 ? 's' : ''}?`,
-            message: `Are you sure you want to permanently delete ${ids.length} scan log record${ids.length > 1 ? 's' : ''}? This action cannot be undone.`,
-            confirmLabel: `Yes, Delete (${ids.length})`,
+            title: `Delete ${count} selected OCR log${count > 1 ? 's' : ''}?`,
+            badge: `${count} SELECTED`,
+            message: `Are you sure you want to permanently delete ${count} scan log record${count > 1 ? 's' : ''}? This action cannot be undone.`,
+            details: [
+                { label: 'Records to Purge', value: `${count} scan logs`, highlight: 'error' },
+                { label: 'Sample Entries', value: sampleLicenses.join(', ') + (count > 3 ? ` (+${count - 3} more)` : ''), highlight: 'blue' },
+            ],
+            confirmLabel: `Yes, Delete (${count})`,
             onConfirm: async () => {
                 try {
                     const res = await fetch('/api/admin/ocr', {
@@ -2441,7 +2655,13 @@ export default function AdminPage() {
         if (!ocrLogs.length && ocrTotal === 0) return
         setConfirmDialog({
             title: 'Clear all OCR scan logs?',
+            badge: `${ocrTotal.toLocaleString()} LOGS`,
             message: `This will permanently delete all ${ocrTotal.toLocaleString()} OCR scan logs from the database. Analytics stats will be reset.`,
+            details: [
+                { label: 'Total Records', value: `${ocrTotal.toLocaleString()} logs`, highlight: 'error' },
+                { label: 'Scope', value: 'Entire ocr_logs table', highlight: 'default' },
+            ],
+            note: 'All historical recognition rates, latency telemetry, and image scan records will be cleared.',
             confirmLabel: 'Yes, Clear All Logs',
             requiredPhrase: 'clear all logs',
             onConfirm: async () => {
@@ -3078,6 +3298,7 @@ export default function AdminPage() {
                         handleSendNotificationEmail={handleSendNotificationEmail}
                         handleSendSelectedNotifications={handleSendSelectedNotifications}
                         handleSendAllPendingNotifications={handleSendAllPendingNotifications}
+                        onOpenDeleteCancelledModal={() => setDeleteCancelledModalOpen(true)}
                         startTransition={startTransition}
                     />
                 ) : activeTab === 'push' ? (
@@ -3100,6 +3321,10 @@ export default function AdminPage() {
                         handleSendTestPushToRow={handleSendTestPushToRow}
                         handleDeletePushRow={handleDeletePushRow}
                         handleCleanExpiredPush={handleCleanExpiredPush}
+                        onOpenCleanPushModal={(status: 'expired' | 'unsubscribed' | 'all') => {
+                            setCleanPushInitialStatus(status)
+                            setCleanPushModalOpen(true)
+                        }}
                         onRefresh={() => setRefreshKey((k) => k + 1)}
                         showToast={showToast}
                     />
@@ -3136,6 +3361,7 @@ export default function AdminPage() {
                         handleDeleteSelectedFeedback={handleDeleteSelectedFeedback}
                         handleDeleteResolvedFeedback={handleDeleteResolvedFeedback}
                         handleDeleteAllFeedback={handleDeleteAllFeedback}
+                        onOpenDeleteResolvedModal={() => setDeleteResolvedFeedbackModalOpen(true)}
                         startTransition={startTransition}
                     />
                 ) : activeTab === 'testimonials' ? (
@@ -3167,6 +3393,7 @@ export default function AdminPage() {
                         handleDeleteSelectedTestimonials={handleDeleteSelectedTestimonials}
                         handleDeleteRejectedTestimonials={handleDeleteRejectedTestimonials}
                         handleDeleteAllTestimonials={handleDeleteAllTestimonials}
+                        onOpenClearRejectedModal={() => setClearRejectedTestimonialsModalOpen(true)}
                         exportTestimonialsCsv={exportTestimonialsCsv}
                         startTransition={startTransition}
                     />
@@ -3189,6 +3416,7 @@ export default function AdminPage() {
                         handleToggleKeyActive={handleToggleDeveloperKeyActive}
                         handleUpdateRateLimit={handleUpdateDeveloperRateLimit}
                         handleDeleteKey={handleDeleteDeveloperKey}
+                        onOpenPurgeRevokedKeysModal={() => setPurgeRevokedKeysModalOpen(true)}
                         exportDevelopersCsv={exportDevelopersCsv}
                         startTransition={startTransition}
                     />
@@ -3209,7 +3437,16 @@ export default function AdminPage() {
                         setUserSearchFilter={setUserSearchFilter}
                         setUserStatusFilter={setUserStatusFilter}
                         handleDeleteUser={handleDeleteUser}
+                        handleDeleteSelectedUsers={handleDeleteSelectedUsers}
                         handleBanUser={handleBanUser}
+                        userSelectMode={userSelectMode}
+                        selectedUserIds={selectedUserIds}
+                        setUserSelectMode={setUserSelectMode}
+                        setSelectedUserIds={setSelectedUserIds}
+                        onOpenPruneUsersModal={(status: 'inactive_30d' | 'banned' | 'all') => {
+                            setPruneUsersInitialStatus(status)
+                            setPruneUsersModalOpen(true)
+                        }}
                         exportUsersCsv={exportUsersCsv}
                         startTransition={startTransition}
                     />
@@ -3238,8 +3475,14 @@ export default function AdminPage() {
                         copyToClipboard={copyToClipboard}
                         handleSaveOcrConfig={handleSaveOcrConfig}
                         handleTestOcrKey={handleTestOcrKey}
+                        handleDeleteSingleOcrLog={handleDeleteSingleOcrLog}
+                        handleClearOcrByStatus={handleClearOcrByStatus}
                         handleDeleteOcrLogs={handleDeleteOcrLogs}
                         handleClearAllOcrLogs={handleClearAllOcrLogs}
+                        onOpenClearOcrModal={(status: 'not_found' | 'errors' | 'all') => {
+                            setClearOcrInitialStatus(status)
+                            setClearOcrModalOpen(true)
+                        }}
                         exportOcrCsv={exportOcrCsv}
                         startTransition={startTransition}
                     />
@@ -3308,6 +3551,71 @@ export default function AdminPage() {
                     systemModeConfig={systemModeConfig}
                     onSystemModeUpdated={(updated: SystemModeConfig) => {
                         setSystemModeConfig(updated)
+                    }}
+                    deleteCancelledModalOpen={deleteCancelledModalOpen}
+                    setDeleteCancelledModalOpen={setDeleteCancelledModalOpen}
+                    cancelledInitialLogs={notificationLogs.filter((l) => l.status === 'cancelled')}
+                    notificationStats={notificationStats}
+                    onDeleteCancelledSuccess={(count: number, msg?: string) => {
+                        setSelectedNotifIds([])
+                        setNotifSelectMode(false)
+                        setRefreshKey((k) => k + 1)
+                        showToast(msg || `Successfully purged ${count} cancelled notifications`, 'success')
+                    }}
+                    clearOcrModalOpen={clearOcrModalOpen}
+                    setClearOcrModalOpen={setClearOcrModalOpen}
+                    clearOcrInitialStatus={clearOcrInitialStatus}
+                    ocrStats={ocrStats}
+                    onClearOcrSuccess={(count: number, msg?: string) => {
+                        setSelectedOcrIds([])
+                        setOcrSelectMode(false)
+                        setRefreshKey((k) => k + 1)
+                        showToast(msg || `Successfully cleared ${count} OCR logs`, 'success')
+                    }}
+                    cleanPushModalOpen={cleanPushModalOpen}
+                    setCleanPushModalOpen={setCleanPushModalOpen}
+                    cleanPushInitialStatus={cleanPushInitialStatus}
+                    pushStats={pushStats}
+                    onCleanPushSuccess={(count: number, msg?: string) => {
+                        setRefreshKey((k) => k + 1)
+                        showToast(msg || `Successfully purged ${count} push subscriptions`, 'success')
+                    }}
+                    deleteResolvedFeedbackModalOpen={deleteResolvedFeedbackModalOpen}
+                    setDeleteResolvedFeedbackModalOpen={setDeleteResolvedFeedbackModalOpen}
+                    resolvedInitialFeedback={feedbackLogs.filter((f) => f.status === 'resolved')}
+                    feedbackStats={feedbackStats}
+                    onDeleteResolvedFeedbackSuccess={(count: number, msg?: string) => {
+                        setSelectedFeedbackIds([])
+                        setFeedbackSelectMode(false)
+                        setRefreshKey((k) => k + 1)
+                        showToast(msg || `Successfully purged ${count} resolved feedback entries`, 'success')
+                    }}
+                    pruneUsersModalOpen={pruneUsersModalOpen}
+                    setPruneUsersModalOpen={setPruneUsersModalOpen}
+                    pruneUsersInitialStatus={pruneUsersInitialStatus}
+                    userStats={userStats}
+                    onPruneUsersSuccess={(count: number, msg?: string) => {
+                        setSelectedUserIds([])
+                        setUserSelectMode(false)
+                        setRefreshKey((k) => k + 1)
+                        showToast(msg || `Successfully pruned ${count} inactive users`, 'success')
+                    }}
+                    purgeRevokedKeysModalOpen={purgeRevokedKeysModalOpen}
+                    setPurgeRevokedKeysModalOpen={setPurgeRevokedKeysModalOpen}
+                    developerStats={developerStats}
+                    onPurgeRevokedKeysSuccess={(count: number, msg?: string) => {
+                        setRefreshKey((k) => k + 1)
+                        showToast(msg || `Successfully purged ${count} revoked keys`, 'success')
+                    }}
+                    clearRejectedTestimonialsModalOpen={clearRejectedTestimonialsModalOpen}
+                    setClearRejectedTestimonialsModalOpen={setClearRejectedTestimonialsModalOpen}
+                    testimonialInitialLogs={testimonialLogs.filter((t) => t.status === 'rejected')}
+                    testimonialStats={testimonialStats}
+                    onClearRejectedTestimonialsSuccess={(count: number, msg?: string) => {
+                        setSelectedTestimonialIds([])
+                        setTestimonialSelectMode(false)
+                        setRefreshKey((k) => k + 1)
+                        showToast(msg || `Successfully purged ${count} rejected testimonials`, 'success')
                     }}
                     showToast={showToast}
                 />

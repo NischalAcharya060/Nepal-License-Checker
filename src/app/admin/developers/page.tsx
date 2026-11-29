@@ -27,6 +27,7 @@ export interface AdminDevelopersProps {
     handleUpdateRateLimit?: (keyId: string, newLimit: number) => Promise<void>
     handleDeleteKey?: (keyId: string, keyName: string) => void
     exportDevelopersCsv?: () => void
+    onOpenPurgeRevokedKeysModal?: () => void
     startTransition?: (callback: () => void) => void
 }
 
@@ -51,6 +52,7 @@ export default function AdminDevelopers(props: any) {
         handleUpdateRateLimit = async () => {},
         handleDeleteKey = () => {},
         exportDevelopersCsv = () => {},
+        onOpenPurgeRevokedKeysModal,
         startTransition = (cb) => cb(),
     }: AdminDevelopersProps = props || {}
 
@@ -217,6 +219,27 @@ export default function AdminDevelopers(props: any) {
                         <option value={50}>50 / page</option>
                         <option value={100}>100 / page</option>
                     </select>
+
+                    {/* Purge Revoked Keys Button */}
+                    {(() => {
+                        const revokedKeysCount = developerStats ? Math.max(0, developerStats.totalKeys - developerStats.activeKeys) : 0
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => onOpenPurgeRevokedKeysModal ? onOpenPurgeRevokedKeysModal() : null}
+                                disabled={revokedKeysCount === 0 || devLoading}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-2 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 active:scale-95 transition disabled:opacity-50 cursor-pointer shadow-2xs"
+                                title="Review and clean up revoked API keys"
+                            >
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <path d="M21 2l-2 2m-2-2l2 2" />
+                                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                                </svg>
+                                <span>Purge Revoked ({revokedKeysCount.toLocaleString()})</span>
+                            </button>
+                        )
+                    })()}
 
                     <button
                         type="button"

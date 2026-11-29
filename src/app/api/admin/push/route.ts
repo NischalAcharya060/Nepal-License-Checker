@@ -34,7 +34,7 @@ export async function GET(request: NextRequest) {
 
   const { searchParams } = request.nextUrl
   const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
-  const limit = Math.min(100, Math.max(10, parseInt(searchParams.get('limit') || '10', 10) || 10))
+  const limit = Math.min(500, Math.max(10, parseInt(searchParams.get('limit') || '10', 10) || 10))
   const search = searchParams.get('search') || ''
   const statusParam = searchParams.get('status') || 'all'
 
@@ -148,6 +148,7 @@ export async function DELETE(request: NextRequest) {
 
   const { searchParams } = request.nextUrl
   const id = searchParams.get('id')
+  const idsParam = searchParams.get('ids')
   const statusParam = searchParams.get('status')
 
   try {
@@ -157,6 +158,31 @@ export async function DELETE(request: NextRequest) {
         status: 'success',
         message: 'Push subscription deleted successfully.',
         data: res,
+      })
+    }
+
+    if (idsParam) {
+      const ids = idsParam.split(',').map((x) => x.trim()).filter(Boolean)
+      let count = 0
+      for (const singleId of ids) {
+        const r = await deletePushSubscriptionById(singleId)
+        if (r.success) count += r.affected || 1
+      }
+      return NextResponse.json({
+        status: 'success',
+        message: `Deleted ${count} push subscription(s).`,
+        data: { affected: count },
+      })
+    }
+
+    if (statusParam === 'all_inactive') {
+      const resExp = await deletePushSubscriptionsByStatus('expired')
+      const resUnsub = await deletePushSubscriptionsByStatus('unsubscribed')
+      const totalAffected = (resExp.affected || 0) + (resUnsub.affected || 0)
+      return NextResponse.json({
+        status: 'success',
+        message: `Deleted ${totalAffected} inactive (expired & unsubscribed) push subscription(s).`,
+        data: { affected: totalAffected },
       })
     }
 

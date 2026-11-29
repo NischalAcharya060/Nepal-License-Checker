@@ -463,7 +463,7 @@ export default function AdminUpdates(props: any) {
                         <p className="mt-1">Try resetting your search query or visibility filter.</p>
                     </div>
                 ) : (
-                    filteredEntries.map((item) => {
+                    filteredEntries.map((item, idx) => {
                         const idKey = item.id !== undefined ? item.id : item.dateStr
                         const isToggling = togglingId === idKey
                         const isHidden = Boolean(item.hidden)
@@ -502,6 +502,9 @@ export default function AdminUpdates(props: any) {
 
                                         <div className="min-w-0 flex-1">
                                             <div className="flex flex-wrap items-center gap-2">
+                                                <span className="rounded-lg bg-[var(--bg-secondary)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--text-muted)]">
+                                                    #{idx + 1}
+                                                </span>
                                                 <h3 className="text-base font-extrabold tracking-tight text-[var(--text-primary)] font-mono">
                                                     {item.dateStr}
                                                 </h3>

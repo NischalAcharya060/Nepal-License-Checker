@@ -28,13 +28,14 @@ export interface AdminNotificationsProps {
     setNotifSelectMode?: (mode: boolean) => void
     setSelectedNotifIds?: React.Dispatch<React.SetStateAction<string[]>>
     copyToClipboard?: (text: string, key: string) => void
-    handleDeleteNotification?: (id: string, license: string) => void
+    handleDeleteNotification?: (id: string, license: string, email?: string, holderName?: string | null, status?: string) => void
     handleDeleteSelectedNotifications?: () => void
     handleDeleteNotificationsByStatus?: (status: 'cancelled' | 'sent' | 'failed') => void
     handleDeleteAllNotifications?: () => void
     handleSendNotificationEmail?: (id: string, email: string, license: string) => void
     handleSendSelectedNotifications?: () => void
     handleSendAllPendingNotifications?: () => void
+    onOpenDeleteCancelledModal?: () => void
     startTransition?: (callback: () => void) => void
 }
 
@@ -70,6 +71,7 @@ export default function AdminNotifications(props: any) {
         handleSendNotificationEmail = () => {},
         handleSendSelectedNotifications = () => {},
         handleSendAllPendingNotifications = () => {},
+        onOpenDeleteCancelledModal,
         startTransition = (cb) => cb(),
     }: AdminNotificationsProps = props || {}
 
@@ -337,7 +339,7 @@ export default function AdminNotifications(props: any) {
                     {/* Delete Cancelled Button */}
                     <button
                         type="button"
-                        onClick={() => handleDeleteNotificationsByStatus('cancelled')}
+                        onClick={onOpenDeleteCancelledModal || (() => handleDeleteNotificationsByStatus('cancelled'))}
                         disabled={(notificationStats?.cancelled ?? 0) === 0 || notifLoading}
                         className="inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-2.5 text-[11px] sm:text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--error-border)] hover:text-[var(--error)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                         title="Delete all cancelled notification subscriptions"
@@ -596,7 +598,7 @@ export default function AdminNotifications(props: any) {
                                                     {/* Delete Single Action */}
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleDeleteNotification(log.id, log.license_number)}
+                                                        onClick={() => handleDeleteNotification(log.id, log.license_number, log.email, log.holder_name, log.status)}
                                                         className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] text-[var(--text-muted)] transition hover:border-[var(--error-border)] hover:bg-[var(--error-bg)] hover:text-[var(--error)] active:scale-95 cursor-pointer shadow-2xs"
                                                         title="Delete notification record"
                                                     >
@@ -964,7 +966,7 @@ export default function AdminNotifications(props: any) {
                                                     {/* Delete Single Action */}
                                                     <button
                                                         type="button"
-                                                        onClick={() => handleDeleteNotification(log.id, log.license_number)}
+                                                        onClick={() => handleDeleteNotification(log.id, log.license_number, log.email, log.holder_name, log.status)}
                                                         className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-default)]/80 bg-[var(--surface-primary)] text-[var(--text-muted)] transition-all duration-150 hover:-translate-y-px hover:border-[var(--error-border)] hover:bg-[var(--error-bg)] hover:text-[var(--error)] active:scale-95 cursor-pointer shadow-2xs"
                                                         title="Delete notification record"
                                                     >

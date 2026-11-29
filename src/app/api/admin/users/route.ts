@@ -7,6 +7,8 @@ import {
     adminGetUserDetail,
     adminBanUser,
     adminDeleteUser,
+    adminDeleteUsers,
+    adminPruneUsersByStatus,
 } from '@/lib/userAuth'
 
 export const runtime = 'nodejs'
@@ -37,7 +39,7 @@ export async function GET(request: NextRequest) {
         }
 
         const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
-        const limit = Math.min(100, Math.max(10, parseInt(searchParams.get('limit') || '10', 10) || 10))
+        const limit = Math.min(500, Math.max(10, parseInt(searchParams.get('limit') || '10', 10) || 10))
         const search = searchParams.get('search') || ''
         const status = searchParams.get('status') || 'all'
 
@@ -108,15 +110,42 @@ export async function DELETE(request: NextRequest) {
 
     try {
         const { searchParams } = request.nextUrl
+        const statusParam = searchParams.get('status')
+        const idsParam = searchParams.get('ids') || searchParams.get('userIds')
         let userId = searchParams.get('userId')
 
-        if (!userId) {
-            const body = await request.json().catch(() => ({}))
-            userId = body.userId
+        let body: Record<string, unknown> = {}
+        if (!userId && !idsParam && !statusParam) {
+            body = await request.json().catch(() => ({}))
+            userId = (body.userId as string) || null
+        }
+
+        if (statusParam === 'unverified' || statusParam === 'banned' || statusParam === 'all_inactive') {
+            const count = await adminPruneUsersByStatus(statusParam)
+            return NextResponse.json({
+                status: 'success',
+                message: `Pruned ${count} ${statusParam} user(s).`,
+                data: { affected: count },
+            })
+        }
+
+        const idsToDelete = idsParam
+            ? idsParam.split(',').map((x) => x.trim()).filter(Boolean)
+            : Array.isArray(body.ids)
+            ? (body.ids as string[]).map((x) => String(x).trim()).filter(Boolean)
+            : []
+
+        if (idsToDelete.length > 0) {
+            const count = await adminDeleteUsers(idsToDelete)
+            return NextResponse.json({
+                status: 'success',
+                message: `Deleted ${count} user(s).`,
+                data: { affected: count },
+            })
         }
 
         if (!userId) {
-            return NextResponse.json({ status: 'error', error: 'User ID is required.' }, { status: 400 })
+            return NextResponse.json({ status: 'error', error: 'User ID or status parameter is required.' }, { status: 400 })
         }
 
         const success = await adminDeleteUser(userId)

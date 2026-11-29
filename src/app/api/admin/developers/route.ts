@@ -11,6 +11,8 @@ import {
     adminToggleDeveloperKey,
     adminUpdateDeveloperKeyRateLimit,
     adminDeleteDeveloperKey,
+    adminDeleteDeveloperKeys,
+    adminPurgeRevokedDeveloperKeys,
 } from '@/lib/developerAuth'
 
 export const runtime = 'nodejs'
@@ -33,7 +35,7 @@ export async function GET(request: NextRequest) {
 
     const { searchParams } = request.nextUrl
     const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1)
-    const limit = Math.min(100, Math.max(10, parseInt(searchParams.get('limit') || '10', 10) || 10))
+    const limit = Math.min(500, Math.max(10, parseInt(searchParams.get('limit') || '10', 10) || 10))
     const search = searchParams.get('search') || ''
 
     try {
@@ -118,11 +120,32 @@ export async function DELETE(request: NextRequest) {
 
     try {
         const { searchParams } = request.nextUrl
+        const statusParam = searchParams.get('status')
+        const keyIdsParam = searchParams.get('keyIds') || searchParams.get('ids')
         const keyId = searchParams.get('keyId')
+
+        if (statusParam === 'revoked' || statusParam === 'inactive') {
+            const affected = await adminPurgeRevokedDeveloperKeys()
+            return NextResponse.json({
+                status: 'success',
+                message: `Purged ${affected} revoked API key(s).`,
+                data: { affected },
+            })
+        }
+
+        if (keyIdsParam) {
+            const ids = keyIdsParam.split(',').map((x) => x.trim()).filter(Boolean)
+            const count = await adminDeleteDeveloperKeys(ids)
+            return NextResponse.json({
+                status: 'success',
+                message: `Deleted ${count} developer key(s).`,
+                data: { affected: count },
+            })
+        }
 
         if (!keyId) {
             return NextResponse.json(
-                { status: 'error', error: 'keyId is required' },
+                { status: 'error', error: 'keyId or status parameter is required' },
                 { status: 400 }
             )
         }

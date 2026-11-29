@@ -38,6 +38,7 @@ export interface AdminTestimonialsProps {
     handleDeleteSelectedTestimonials?: () => void
     handleDeleteRejectedTestimonials?: () => void
     handleDeleteAllTestimonials?: () => void
+    onOpenClearRejectedModal?: () => void
     exportTestimonialsCsv?: () => void
     startTransition?: (callback: () => void) => void
 }
@@ -90,6 +91,8 @@ export default function AdminTestimonials(props: any) {
         handleToggleFeatured = async () => {},
         handleDeleteTestimonial = () => {},
         handleDeleteSelectedTestimonials = () => {},
+        handleDeleteRejectedTestimonials = () => {},
+        onOpenClearRejectedModal,
         exportTestimonialsCsv = () => {},
         startTransition = (cb) => cb(),
     }: AdminTestimonialsProps = props || {}
@@ -369,6 +372,21 @@ export default function AdminTestimonials(props: any) {
                             {testimonialSelectMode ? 'Cancel Selection' : 'Select'}
                         </button>
 
+                        {/* Clear Rejected Testimonials */}
+                        <button
+                            type="button"
+                            onClick={onOpenClearRejectedModal || handleDeleteRejectedTestimonials}
+                            disabled={(testimonialStats?.rejectedCount ?? 0) === 0 || testimonialLoading}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/40 bg-rose-500/10 px-3 py-1.5 text-xs font-bold text-rose-600 dark:text-rose-400 hover:bg-rose-500/20 active:scale-95 transition disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer shadow-2xs"
+                            title="Review and clear all rejected testimonials"
+                        >
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
+                                <line x1="2" y1="2" x2="22" y2="22" strokeWidth="2.5" />
+                            </svg>
+                            <span>Clear Rejected ({(testimonialStats?.rejectedCount ?? 0).toLocaleString()})</span>
+                        </button>
+
                         {/* Export CSV */}
                         <button
                             type="button"
@@ -473,7 +491,8 @@ export default function AdminTestimonials(props: any) {
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4">
-                        {testimonialLogs.map((item) => {
+                        {testimonialLogs.map((item, idx) => {
+                            const sn = (testimonialPage - 1) * testimonialLimit + idx + 1
                             const isSelected = selectedTestimonialIds.includes(item.id)
                             const isPending = item.status === 'pending'
                             const isApproved = item.status === 'approved'
@@ -515,6 +534,9 @@ export default function AdminTestimonials(props: any) {
                                                         className="h-4 w-4 rounded accent-[var(--nepal-blue)] cursor-pointer"
                                                     />
                                                 )}
+                                                <span className="rounded-lg bg-[var(--bg-secondary)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--text-muted)]">
+                                                    #{sn}
+                                                </span>
                                                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--nepal-blue)] to-indigo-600 text-xs font-black text-white shadow-xs">
                                                     {item.name.charAt(0).toUpperCase()}
                                                 </div>

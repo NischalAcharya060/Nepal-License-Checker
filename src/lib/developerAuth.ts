@@ -596,4 +596,34 @@ export async function adminDeleteDeveloperKey(keyId: string): Promise<boolean> {
     return res.rowsAffected > 0
 }
 
+export async function adminDeleteDeveloperKeys(keyIds: string[]): Promise<number> {
+    if (!keyIds || keyIds.length === 0) return 0
+    await ensureDeveloperTables()
+    const db = getTurso()
+
+    const placeholders = keyIds.map(() => '?').join(', ')
+    const res = await db.execute({
+        sql: `DELETE FROM developer_api_keys WHERE id IN (${placeholders})`,
+        args: keyIds,
+    })
+
+    invalidateApiKeyCache()
+    return res.rowsAffected
+}
+
+export async function adminPurgeRevokedDeveloperKeys(): Promise<number> {
+    await ensureDeveloperTables()
+    const db = getTurso()
+
+    const res = await db.execute({
+        sql: `DELETE FROM developer_api_keys WHERE is_active = 0`,
+        args: [],
+    })
+
+    invalidateApiKeyCache()
+    return res.rowsAffected
+}
+
+
+
 

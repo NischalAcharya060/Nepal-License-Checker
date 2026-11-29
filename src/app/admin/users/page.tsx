@@ -23,8 +23,14 @@ export interface AdminUsersProps {
     setUserSearchFilter?: (filter: string) => void
     setUserStatusFilter?: (filter: string) => void
     handleDeleteUser?: (userId: string, email: string) => void
+    handleDeleteSelectedUsers?: (ids: string[]) => void
     handleBanUser?: (userId: string, isBanned: boolean, reason?: string) => Promise<boolean>
     exportUsersCsv?: () => void
+    userSelectMode?: boolean
+    selectedUserIds?: string[]
+    setUserSelectMode?: (mode: boolean) => void
+    setSelectedUserIds?: React.Dispatch<React.SetStateAction<string[]>>
+    onOpenPruneUsersModal?: (status: 'inactive_30d' | 'banned' | 'all') => void
     startTransition?: (callback: () => void) => void
 }
 
@@ -46,9 +52,55 @@ export default function AdminUsers(props: any) {
         setUserSearchFilter = () => {},
         setUserStatusFilter = () => {},
         handleDeleteUser = () => {},
+        handleDeleteSelectedUsers,
         handleBanUser = async () => false,
         exportUsersCsv = () => {},
+        userSelectMode,
+        selectedUserIds,
+        setUserSelectMode,
+        setSelectedUserIds,
+        onOpenPruneUsersModal,
     }: AdminUsersProps = props || {}
+
+    // Multi-select fallback states
+    const [localSelectMode, setLocalSelectMode] = useState(false)
+    const [localSelectedIds, setLocalSelectedIds] = useState<string[]>([])
+    const isSelectMode = userSelectMode !== undefined ? userSelectMode : localSelectMode
+    const selectedIds = selectedUserIds !== undefined ? selectedUserIds : localSelectedIds
+    const setSelectMode = setUserSelectMode || setLocalSelectMode
+    const setSelected = setSelectedUserIds || setLocalSelectedIds
+
+    const allPageIds = users.map((u) => u.id)
+    const isAllPageSelected = allPageIds.length > 0 && allPageIds.every((id) => selectedIds.includes(id))
+
+    const handleToggleSelectAll = () => {
+        if (isAllPageSelected) {
+            setSelected((prev) => prev.filter((id) => !allPageIds.includes(id)))
+        } else {
+            setSelected((prev) => Array.from(new Set([...prev, ...allPageIds])))
+        }
+    }
+
+    const handleToggleSelectUser = (id: string) => {
+        setSelected((prev) =>
+            prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
+        )
+    }
+
+    const onExecuteDeleteSelected = () => {
+        if (handleDeleteSelectedUsers) {
+            handleDeleteSelectedUsers(selectedIds)
+        } else {
+            // Default internal execution
+            fetch(`/api/admin/users?ids=${encodeURIComponent(selectedIds.join(','))}`, { method: 'DELETE' })
+                .then((r) => r.json())
+                .then(() => {
+                    setSelected([])
+                    setSelectMode(false)
+                    setUserPage(1)
+                })
+        }
+    }
 
     // Modal & Inspection states
     const [selectedUser, setSelectedUser] = useState<AdminUserItem | null>(null)
@@ -267,7 +319,71 @@ export default function AdminUsers(props: any) {
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                    {/* Toggle Multi-Select Mode */}
+                    <button
+                        type="button"
+                        disabled={users.length === 0 || userLoading}
+                        onClick={() => {
+                            if (isSelectMode) {
+                                setSelectMode(false)
+                                setSelected([])
+                            } else {
+                                setSelectMode(true)
+                            }
+                        }}
+                        className={`inline-flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-semibold shadow-xs transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
+                            isSelectMode
+                                ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] font-bold'
+                                : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]'
+                        }`}
+                        title={isSelectMode ? 'Exit row selection mode' : 'Select multiple accounts to delete'}
+                    >
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polyline points="9 11 12 14 22 4" />
+                            <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+                        </svg>
+                        <span>{isSelectMode ? 'Cancel' : 'Select'}</span>
+                    </button>
+
+                    {/* Delete Selected Button */}
+                    {isSelectMode && selectedIds.length > 0 && (
+                        <button
+                            type="button"
+                            onClick={onExecuteDeleteSelected}
+                            disabled={userLoading}
+                            className="inline-flex items-center gap-1.5 rounded-xl border border-rose-500 bg-rose-600 px-3 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-rose-700 active:scale-95 disabled:opacity-50 cursor-pointer"
+                            title="Delete selected citizen accounts"
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            </svg>
+                            <span>Delete Selected ({selectedIds.length})</span>
+                        </button>
+                    )}
+
+                    {/* Prune Inactive Accounts */}
+                    {(() => {
+                        const inactiveCount = userStats ? Math.max(0, userStats.totalUsers - userStats.activeUsers30d) : 0
+                        return (
+                            <button
+                                type="button"
+                                onClick={() => onOpenPruneUsersModal ? onOpenPruneUsersModal('inactive_30d') : null}
+                                disabled={inactiveCount === 0 || userLoading}
+                                className="inline-flex items-center gap-1.5 rounded-xl border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs font-bold text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 active:scale-95 transition cursor-pointer"
+                                title="Review and clean up inactive and banned accounts"
+                            >
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                                    <circle cx="9" cy="7" r="4" />
+                                    <line x1="17" y1="11" x2="23" y2="11" />
+                                </svg>
+                                <span>Prune Inactive ({inactiveCount.toLocaleString()})</span>
+                            </button>
+                        )
+                    })()}
+
                     <button
                         type="button"
                         onClick={exportUsersCsv}
@@ -304,6 +420,18 @@ export default function AdminUsers(props: any) {
                         <table className="w-full text-left text-xs text-[var(--text-primary)]">
                             <thead className="border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/50 text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
                                 <tr>
+                                    {isSelectMode && (
+                                        <th className="w-10 px-3 py-3.5 text-center">
+                                            <input
+                                                type="checkbox"
+                                                checked={isAllPageSelected}
+                                                onChange={handleToggleSelectAll}
+                                                className="h-4 w-4 rounded border-[var(--border-default)] text-[var(--nepal-blue)] cursor-pointer"
+                                                title="Select all on this page"
+                                            />
+                                        </th>
+                                    )}
+                                    <th className="w-12 px-3 py-3.5 text-center">SN</th>
                                     <th className="px-4 py-3.5">User / Email</th>
                                     <th className="px-4 py-3.5">Status</th>
                                     <th className="px-4 py-3.5">Security</th>
@@ -315,9 +443,25 @@ export default function AdminUsers(props: any) {
                                 </tr>
                             </thead>
                             <tbody className="divide-y divide-[var(--border-default)]">
-                                {users.map((u: AdminUserItem) => {
+                                {users.map((u: AdminUserItem, idx: number) => {
+                                    const sn = (userPage - 1) * userLimit + idx + 1
                                     return (
                                         <tr key={u.id} className="hover:bg-[var(--bg-secondary)]/40 transition">
+                                            {isSelectMode && (
+                                                <td className="w-10 whitespace-nowrap px-3 py-3.5 text-center" onClick={(e) => e.stopPropagation()}>
+                                                    <input
+                                                        type="checkbox"
+                                                        checked={selectedIds.includes(u.id)}
+                                                        onChange={() => handleToggleSelectUser(u.id)}
+                                                        className="h-4 w-4 rounded border-[var(--border-default)] text-[var(--nepal-blue)] cursor-pointer"
+                                                    />
+                                                </td>
+                                            )}
+                                            {/* SN */}
+                                            <td className="w-12 whitespace-nowrap px-3 py-3.5 text-center font-mono text-[10px] font-semibold tabular-nums text-[var(--text-muted)]">
+                                                #{sn}
+                                            </td>
+
                                             {/* Email & Name */}
                                             <td className="px-4 py-3.5">
                                                 <div className="flex items-center gap-2.5">

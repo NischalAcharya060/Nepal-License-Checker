@@ -285,6 +285,7 @@ export interface DeveloperStatsData {
     totalDevelopers: number
     totalKeys: number
     activeKeys: number
+    revokedKeys?: number
     totalQueries: number
     queriesToday: number
 }
@@ -403,6 +404,9 @@ export interface AdminUserStatsData {
     passwordUsersCount: number
     otpOnlyUsersCount: number
     bannedUsersCount: number
+    unverified?: number
+    banned?: number
+    verified?: number
 }
 
 

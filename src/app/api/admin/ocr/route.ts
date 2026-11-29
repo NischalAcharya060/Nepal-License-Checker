@@ -12,6 +12,8 @@ import {
   getOcrLogs,
   testGeminiKey,
   deleteOcrLogs,
+  deleteSingleOcrLog,
+  clearOcrLogsByStatus,
   clearAllOcrLogs,
 } from '@/lib/ocrSettings'
 
@@ -119,6 +121,17 @@ export async function POST(request: NextRequest) {
       })
     }
 
+    if (action === 'delete_single') {
+      const { id } = body
+      if (typeof id === 'number') {
+        await deleteSingleOcrLog(id)
+      }
+      return NextResponse.json({
+        status: 'success',
+        message: 'Scan log deleted successfully',
+      })
+    }
+
     if (action === 'delete_logs') {
       const { ids } = body
       if (Array.isArray(ids) && ids.length > 0) {
@@ -128,6 +141,22 @@ export async function POST(request: NextRequest) {
         status: 'success',
         message: 'Selected logs deleted successfully',
       })
+    }
+
+    if (action === 'clear_by_status') {
+      const { status } = body
+      if (status === 'not_found' || status === 'error' || status === 'timeout' || status === 'errors') {
+        const deletedCount = await clearOcrLogsByStatus(status)
+        return NextResponse.json({
+          status: 'success',
+          message: `Cleared ${deletedCount} ${status} OCR logs`,
+          deletedCount,
+        })
+      }
+      return NextResponse.json(
+        { status: 'error', message: 'Invalid status for clearing' },
+        { status: 400 }
+      )
     }
 
     if (action === 'clear_logs') {
@@ -146,6 +175,53 @@ export async function POST(request: NextRequest) {
     const errMessage = error instanceof Error ? error.message : String(error)
     return NextResponse.json(
       { status: 'error', error: 'Action failed', details: errMessage },
+      { status: 500 }
+    )
+  }
+}
+
+export async function DELETE(request: NextRequest) {
+  if (!(await checkAuth(request))) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
+  try {
+    const { searchParams } = new URL(request.url)
+    const id = searchParams.get('id')
+    const ids = searchParams.get('ids')
+    const status = searchParams.get('status')
+    const clearAll = searchParams.get('all') === 'true'
+
+    if (id) {
+      await deleteSingleOcrLog(Number(id))
+      return NextResponse.json({ status: 'success', message: 'OCR scan log deleted' })
+    }
+
+    if (ids) {
+      const parsedIds = ids.split(',').map((x) => Number(x.trim())).filter((x) => !isNaN(x))
+      if (parsedIds.length > 0) {
+        await deleteOcrLogs(parsedIds)
+      }
+      return NextResponse.json({ status: 'success', message: 'Selected OCR logs deleted' })
+    }
+
+    if (status) {
+      if (status === 'not_found' || status === 'error' || status === 'timeout' || status === 'errors') {
+        const deletedCount = await clearOcrLogsByStatus(status as 'not_found' | 'error' | 'timeout' | 'errors')
+        return NextResponse.json({ status: 'success', message: `Cleared ${deletedCount} logs`, deletedCount })
+      }
+    }
+
+    if (clearAll) {
+      await clearAllOcrLogs()
+      return NextResponse.json({ status: 'success', message: 'All OCR logs cleared' })
+    }
+
+    return NextResponse.json({ status: 'error', message: 'Missing deletion parameter' }, { status: 400 })
+  } catch (error: unknown) {
+    const errMessage = error instanceof Error ? error.message : String(error)
+    return NextResponse.json(
+      { status: 'error', error: 'Failed to delete OCR data', details: errMessage },
       { status: 500 }
     )
   }

@@ -1,12 +1,35 @@
 'use client'
 
 import { useState } from 'react'
-import { FeedbackLog, FeedbackStatus, AdminPasskey, ConfirmDialogState, ToastState, SystemModeConfig } from '../types'
+import {
+    FeedbackLog,
+    FeedbackStatus,
+    FeedbackStatsData,
+    AdminPasskey,
+    ConfirmDialogState,
+    ToastState,
+    SystemModeConfig,
+    NotificationLog,
+    NotificationStatsData,
+    AdminOcrStatsData,
+    PushStatsData,
+    AdminUserStatsData,
+    DeveloperStatsData,
+    TestimonialLog,
+    TestimonialStatsData,
+} from '../types'
 import { formatTimeAgo } from '../helpers'
 import AutoDeleteDuplicatesModal from './AutoDeleteDuplicatesModal'
 import PruneOldLogsModal from './PruneOldLogsModal'
 import SystemModeModal from './SystemModeModal'
 import FeedbackDetailModal from './FeedbackDetailModal'
+import DeleteCancelledNotificationsModal from './DeleteCancelledNotificationsModal'
+import ClearOcrLogsModal from './ClearOcrLogsModal'
+import CleanInactivePushModal from './CleanInactivePushModal'
+import DeleteResolvedFeedbackModal from './DeleteResolvedFeedbackModal'
+import PruneInactiveUsersModal from './PruneInactiveUsersModal'
+import PurgeRevokedKeysModal from './PurgeRevokedKeysModal'
+import ClearRejectedTestimonialsModal from './ClearRejectedTestimonialsModal'
 
 export interface AdminModalsProps {
     selectedFeedbackMessage?: FeedbackLog | null
@@ -53,6 +76,45 @@ export interface AdminModalsProps {
     setSystemModeModalOpen?: (open: boolean) => void
     systemModeConfig?: SystemModeConfig | null
     onSystemModeUpdated?: (config: SystemModeConfig) => void
+    deleteCancelledModalOpen?: boolean
+    setDeleteCancelledModalOpen?: (open: boolean) => void
+    cancelledInitialLogs?: NotificationLog[]
+    notificationStats?: NotificationStatsData | null
+    onDeleteCancelledSuccess?: (deletedCount: number, message: string) => void
+    clearOcrModalOpen?: boolean
+    setClearOcrModalOpen?: (open: boolean) => void
+    clearOcrInitialStatus?: 'not_found' | 'errors' | 'all'
+    ocrStats?: AdminOcrStatsData | null
+    onClearOcrSuccess?: (deletedCount: number, message: string) => void
+
+    cleanPushModalOpen?: boolean
+    setCleanPushModalOpen?: (open: boolean) => void
+    cleanPushInitialStatus?: 'expired' | 'unsubscribed' | 'all'
+    pushStats?: PushStatsData | null
+    onCleanPushSuccess?: (deletedCount: number, message: string) => void
+
+    deleteResolvedFeedbackModalOpen?: boolean
+    setDeleteResolvedFeedbackModalOpen?: (open: boolean) => void
+    resolvedInitialFeedback?: FeedbackLog[]
+    feedbackStats?: FeedbackStatsData | null
+    onDeleteResolvedFeedbackSuccess?: (deletedCount: number, message: string) => void
+
+    pruneUsersModalOpen?: boolean
+    setPruneUsersModalOpen?: (open: boolean) => void
+    pruneUsersInitialStatus?: 'inactive_30d' | 'banned' | 'all'
+    userStats?: AdminUserStatsData | null
+    onPruneUsersSuccess?: (deletedCount: number, message: string) => void
+
+    purgeRevokedKeysModalOpen?: boolean
+    setPurgeRevokedKeysModalOpen?: (open: boolean) => void
+    developerStats?: DeveloperStatsData | null
+    onPurgeRevokedKeysSuccess?: (deletedCount: number, message: string) => void
+
+    clearRejectedTestimonialsModalOpen?: boolean
+    setClearRejectedTestimonialsModalOpen?: (open: boolean) => void
+    testimonialInitialLogs?: TestimonialLog[]
+    testimonialStats?: TestimonialStatsData | null
+    onClearRejectedTestimonialsSuccess?: (deletedCount: number, message: string) => void
 }
 
 interface ConfirmDeleteModalProps {
@@ -289,6 +351,40 @@ export default function AdminModals(props: any) {
         setSystemModeModalOpen = () => {},
         systemModeConfig = null,
         onSystemModeUpdated = () => {},
+        deleteCancelledModalOpen = false,
+        setDeleteCancelledModalOpen = () => {},
+        cancelledInitialLogs = [],
+        notificationStats = null,
+        onDeleteCancelledSuccess = () => {},
+        clearOcrModalOpen = false,
+        setClearOcrModalOpen = () => {},
+        clearOcrInitialStatus = 'not_found',
+        ocrStats = null,
+        onClearOcrSuccess = () => {},
+        cleanPushModalOpen = false,
+        setCleanPushModalOpen = () => {},
+        cleanPushInitialStatus = 'expired',
+        pushStats = null,
+        onCleanPushSuccess = () => {},
+        deleteResolvedFeedbackModalOpen = false,
+        setDeleteResolvedFeedbackModalOpen = () => {},
+        resolvedInitialFeedback = [],
+        feedbackStats = null,
+        onDeleteResolvedFeedbackSuccess = () => {},
+        pruneUsersModalOpen = false,
+        setPruneUsersModalOpen = () => {},
+        pruneUsersInitialStatus = 'inactive_30d',
+        userStats = null,
+        onPruneUsersSuccess = () => {},
+        purgeRevokedKeysModalOpen = false,
+        setPurgeRevokedKeysModalOpen = () => {},
+        developerStats = null,
+        onPurgeRevokedKeysSuccess = () => {},
+        clearRejectedTestimonialsModalOpen = false,
+        setClearRejectedTestimonialsModalOpen = () => {},
+        testimonialInitialLogs = [],
+        testimonialStats = null,
+        onClearRejectedTestimonialsSuccess = () => {},
     }: AdminModalsProps = props || {}
 
     return (
@@ -535,6 +631,103 @@ export default function AdminModals(props: any) {
                     onSaveSuccess={(updated) => {
                         onSystemModeUpdated(updated)
                     }}
+                    showToast={showToast}
+                />
+            )}
+
+            {/* Delete Cancelled Email Subscriptions Modal */}
+            {deleteCancelledModalOpen && (
+                <DeleteCancelledNotificationsModal
+                    key={`del-cancelled-${notificationStats?.cancelled ?? 0}`}
+                    isOpen={true}
+                    onClose={() => setDeleteCancelledModalOpen(false)}
+                    initialLogs={cancelledInitialLogs}
+                    stats={notificationStats}
+                    privacyMode={privacyMode}
+                    onSuccess={onDeleteCancelledSuccess}
+                    showToast={showToast}
+                />
+            )}
+
+            {/* Clear AI Vision & OCR Logs Modal */}
+            {clearOcrModalOpen && (
+                <ClearOcrLogsModal
+                    key={`clear-ocr-${clearOcrInitialStatus}-${ocrStats?.totalScans ?? 0}`}
+                    isOpen={true}
+                    onClose={() => setClearOcrModalOpen(false)}
+                    initialStatus={clearOcrInitialStatus}
+                    stats={ocrStats}
+                    privacyMode={privacyMode}
+                    onSuccess={onClearOcrSuccess}
+                    showToast={showToast}
+                />
+            )}
+
+            {/* Clean Inactive Push Subscriptions Modal */}
+            {cleanPushModalOpen && (
+                <CleanInactivePushModal
+                    key={`clean-push-${cleanPushInitialStatus}-${(pushStats?.expired ?? 0) + (pushStats?.unsubscribed ?? 0)}`}
+                    isOpen={true}
+                    onClose={() => setCleanPushModalOpen(false)}
+                    initialStatus={cleanPushInitialStatus}
+                    stats={pushStats}
+                    privacyMode={privacyMode}
+                    onSuccess={onCleanPushSuccess}
+                    showToast={showToast}
+                />
+            )}
+
+            {/* Delete Resolved Feedback Modal */}
+            {deleteResolvedFeedbackModalOpen && (
+                <DeleteResolvedFeedbackModal
+                    key={`del-resolved-${feedbackStats?.resolvedCount ?? 0}`}
+                    isOpen={true}
+                    onClose={() => setDeleteResolvedFeedbackModalOpen(false)}
+                    initialLogs={resolvedInitialFeedback}
+                    stats={feedbackStats}
+                    privacyMode={privacyMode}
+                    onSuccess={onDeleteResolvedFeedbackSuccess}
+                    showToast={showToast}
+                />
+            )}
+
+            {/* Prune Inactive Users Modal */}
+            {pruneUsersModalOpen && (
+                <PruneInactiveUsersModal
+                    key={`prune-users-${pruneUsersInitialStatus}-${userStats ? (userStats.totalUsers - userStats.activeUsers30d) : 0}`}
+                    isOpen={true}
+                    onClose={() => setPruneUsersModalOpen(false)}
+                    initialStatus={pruneUsersInitialStatus}
+                    stats={userStats}
+                    privacyMode={privacyMode}
+                    onSuccess={onPruneUsersSuccess}
+                    showToast={showToast}
+                />
+            )}
+
+            {/* Purge Revoked Developer Keys Modal */}
+            {purgeRevokedKeysModalOpen && (
+                <PurgeRevokedKeysModal
+                    key={`purge-revoked-keys-${developerStats ? (developerStats.totalKeys - developerStats.activeKeys) : 0}`}
+                    isOpen={true}
+                    onClose={() => setPurgeRevokedKeysModalOpen(false)}
+                    stats={developerStats}
+                    privacyMode={privacyMode}
+                    onSuccess={onPurgeRevokedKeysSuccess}
+                    showToast={showToast}
+                />
+            )}
+
+            {/* Clear Rejected Testimonials Modal */}
+            {clearRejectedTestimonialsModalOpen && (
+                <ClearRejectedTestimonialsModal
+                    key={`clear-rejected-test-${testimonialStats?.rejectedCount ?? 0}`}
+                    isOpen={true}
+                    onClose={() => setClearRejectedTestimonialsModalOpen(false)}
+                    initialLogs={testimonialInitialLogs}
+                    stats={testimonialStats}
+                    privacyMode={privacyMode}
+                    onSuccess={onClearRejectedTestimonialsSuccess}
                     showToast={showToast}
                 />
             )}

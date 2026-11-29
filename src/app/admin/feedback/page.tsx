@@ -38,6 +38,7 @@ export interface AdminFeedbackProps {
     handleDeleteSelectedFeedback?: () => void
     handleDeleteResolvedFeedback?: () => void
     handleDeleteAllFeedback?: () => void
+    onOpenDeleteResolvedModal?: () => void
     startTransition?: (callback: () => void) => void
 }
 
@@ -104,6 +105,7 @@ export default function AdminFeedback(props: any) {
         handleDeleteSelectedFeedback = () => {},
         handleDeleteResolvedFeedback = () => {},
         handleDeleteAllFeedback = () => {},
+        onOpenDeleteResolvedModal,
         startTransition = (cb) => cb(),
     }: AdminFeedbackProps = props || {}
 
@@ -414,7 +416,7 @@ export default function AdminFeedback(props: any) {
                     {/* Delete Resolved Feedback */}
                     <button
                         type="button"
-                        onClick={handleDeleteResolvedFeedback}
+                        onClick={onOpenDeleteResolvedModal || handleDeleteResolvedFeedback}
                         disabled={(feedbackStats?.resolvedCount ?? 0) === 0 || feedbackLoading}
                         className="inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-2.5 text-[11px] sm:text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--error-border)] hover:text-[var(--error)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                         title="Delete all resolved feedback inquiries"

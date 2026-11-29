@@ -34,8 +34,11 @@ export interface AdminOcrProps {
   copyToClipboard?: (text: string, key: string) => void
   handleSaveOcrConfig?: (params: { apiKey?: string; secondaryApiKey?: string; model?: string; enabled?: boolean }) => Promise<void>
   handleTestOcrKey?: (keyToTest?: string, modelToTest?: string) => Promise<{ success: boolean; latencyMs: number; modelVersion?: string; error?: string }>
+  handleDeleteSingleOcrLog?: (log: AdminOcrLog) => void
+  handleClearOcrByStatus?: (status: 'not_found' | 'errors') => void
   handleDeleteOcrLogs?: (ids: number[]) => Promise<void>
   handleClearAllOcrLogs?: () => Promise<void>
+  onOpenClearOcrModal?: (status: 'not_found' | 'errors' | 'all') => void
   exportOcrCsv?: () => void
   startTransition?: (callback: () => void) => void
 }
@@ -66,8 +69,11 @@ export default function AdminOcr(props: any) {
     copyToClipboard = () => {},
     handleSaveOcrConfig = async () => {},
     handleTestOcrKey = async () => ({ success: false, latencyMs: 0 }),
+    handleDeleteSingleOcrLog = () => {},
+    handleClearOcrByStatus = () => {},
     handleDeleteOcrLogs = async () => {},
     handleClearAllOcrLogs = async () => {},
+    onOpenClearOcrModal,
     exportOcrCsv = () => {},
     startTransition = (cb) => cb(),
   }: AdminOcrProps = props || {}
@@ -695,68 +701,97 @@ export default function AdminOcr(props: any) {
       </div>
 
       {/* OCR Scan Activity Logs Header & Controls */}
-      <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <h3 className="text-sm sm:text-base font-bold text-[var(--text-primary)] flex items-center gap-2">
-            <span>Recent OCR Scans</span>
-            <span className="rounded-full bg-[var(--nepal-blue-soft)] px-2 py-0.5 font-mono text-xs font-bold text-[var(--nepal-blue)]">
-              {ocrTotal}
-            </span>
-          </h3>
+      <div className="mt-6 flex flex-col gap-3 dev-glass-card rounded-2xl p-3 sm:p-4 sm:flex-row sm:items-center sm:justify-between shadow-xs backdrop-blur-md">
+        <div className="relative flex-1">
+          <svg
+            width="15"
+            height="15"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+            aria-hidden="true"
+          >
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <input
+            type="text"
+            value={ocrSearchFilter}
+            onChange={(e) => {
+              setOcrSearchFilter(e.target.value)
+              startTransition(() => setOcrPage(1))
+            }}
+            placeholder="Search by license number, IP, or model..."
+            className="h-9 sm:h-10 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] pl-9.5 pr-9 text-xs text-[var(--text-primary)] transition focus:border-[var(--nepal-blue)] focus:bg-[var(--surface-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--nepal-blue)]/20 sm:text-sm"
+          />
+          {ocrSearchFilter && (
+            <button
+              type="button"
+              onClick={() => {
+                setOcrSearchFilter('')
+                setOcrPage(1)
+              }}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+            >
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="18" y1="6" x2="6" y2="18" />
+                <line x1="6" y1="6" x2="18" y2="18" />
+              </svg>
+            </button>
+          )}
+        </div>
 
+        <div className="flex flex-wrap items-center gap-2">
           {/* Status Filters */}
-          <div className="flex items-center rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 text-xs font-bold">
+          <div className="inline-flex rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-1 text-xs font-semibold">
             {(['all', 'success', 'not_found', 'timeout', 'error'] as const).map((st) => (
               <button
                 key={st}
                 type="button"
-                onClick={() => setOcrStatusFilter(st)}
-                className={`rounded-lg px-2.5 py-1 capitalize transition ${
+                onClick={() => {
+                  setOcrStatusFilter(st)
+                  startTransition(() => setOcrPage(1))
+                }}
+                className={`rounded-lg px-2.5 py-1 text-[11px] sm:text-xs capitalize transition cursor-pointer ${
                   ocrStatusFilter === st
-                    ? 'bg-[var(--nepal-blue)] text-white shadow-2xs'
+                    ? 'bg-[var(--surface-primary)] text-[var(--nepal-blue)] shadow-xs font-bold'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 }`}
               >
-                {st === 'not_found' ? 'Not Found' : st}
+                {st === 'success' ? 'Extracted' : st === 'not_found' ? 'No DL' : st === 'timeout' ? 'Timeout' : st === 'error' ? 'Error' : 'All'}
               </button>
             ))}
           </div>
-        </div>
 
-        <div className="flex items-center gap-2">
-          {/* Search Bar */}
-          <div className="relative">
-            <input
-              type="text"
-              value={ocrSearchFilter}
-              onChange={(e) => setOcrSearchFilter(e.target.value)}
-              placeholder="Search license or IP..."
-              className="h-8 w-44 sm:w-56 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] pl-8 pr-3 text-xs font-medium text-[var(--text-primary)] placeholder:text-[var(--text-muted)] outline-none focus:border-[var(--nepal-blue)]"
-            />
-            <svg
-              width="13"
-              height="13"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
-            >
-              <circle cx="11" cy="11" r="8" />
-              <line x1="21" y1="21" x2="16.65" y2="16.65" />
-            </svg>
-          </div>
+          {/* Limit Selector */}
+          <select
+            value={ocrLimit}
+            onChange={(e) => {
+              setOcrLimit(Number(e.target.value))
+              startTransition(() => setOcrPage(1))
+            }}
+            className="h-8.5 sm:h-9 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-2 sm:px-2.5 text-[11px] sm:text-xs font-semibold text-[var(--text-secondary)] focus:outline-none cursor-pointer"
+          >
+            <option value={10}>10 rows</option>
+            <option value={15}>15 rows</option>
+            <option value={25}>25 rows</option>
+            <option value={50}>50 rows</option>
+            <option value={100}>100 rows</option>
+          </select>
 
           {/* Export CSV */}
           <button
             type="button"
             onClick={exportOcrCsv}
-            className="inline-flex h-8 items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 text-xs font-bold text-[var(--text-secondary)] shadow-xs transition hover:text-[var(--text-primary)]"
-            title="Export CSV"
+            disabled={ocrLogs.length === 0 || ocrLoading}
+            className="inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] active:scale-95 disabled:opacity-50 cursor-pointer shadow-xs"
+            title="Export OCR scan history to CSV"
           >
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
               <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
               <polyline points="7 10 12 15 17 10" />
               <line x1="12" y1="15" x2="12" y2="3" />
@@ -764,48 +799,306 @@ export default function AdminOcr(props: any) {
             <span className="hidden sm:inline">Export</span>
           </button>
 
-          {/* Select Mode Toggle */}
+          {/* Toggle Multi-Select Mode */}
           <button
             type="button"
+            disabled={ocrLogs.length === 0 || ocrLoading}
             onClick={() => {
-              setOcrSelectMode(!ocrSelectMode)
-              setSelectedOcrIds([])
+              if (ocrSelectMode) {
+                setOcrSelectMode(false)
+                setSelectedOcrIds([])
+              } else {
+                setOcrSelectMode(true)
+              }
             }}
-            className={`inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-bold transition ${
+            className={`inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold shadow-xs transition active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer ${
               ocrSelectMode
-                ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue)] text-white'
-                : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)]'
+                ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] font-bold'
+                : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]'
             }`}
+            title={ocrSelectMode ? 'Exit row selection mode' : 'Select multiple scan rows to delete'}
           >
-            {ocrSelectMode ? 'Cancel' : 'Select'}
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="9 11 12 14 22 4" />
+              <path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11" />
+            </svg>
+            <span>{ocrSelectMode ? 'Cancel' : 'Select'}</span>
           </button>
 
+          {/* Delete Selected Button */}
           {ocrSelectMode && selectedOcrIds.length > 0 && (
             <button
               type="button"
               onClick={() => handleDeleteOcrLogs(selectedOcrIds)}
-              className="inline-flex h-8 items-center gap-1 rounded-xl bg-rose-500 px-2.5 text-xs font-bold text-white shadow-xs transition hover:bg-rose-600"
+              disabled={ocrLoading}
+              className="inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border border-[var(--error-border)] bg-[var(--error)] px-2.5 sm:px-3 text-[11px] sm:text-xs font-bold text-white shadow-xs transition hover:opacity-90 active:scale-95 disabled:opacity-50 cursor-pointer"
+              title="Delete selected OCR scan logs"
             >
-              Delete ({selectedOcrIds.length})
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              <span>Delete Selected ({selectedOcrIds.length})</span>
             </button>
           )}
 
+          {/* Clear No DL Found Button */}
           <button
             type="button"
-            onClick={handleClearAllOcrLogs}
-            className="inline-flex h-8 items-center gap-1 rounded-xl border border-rose-500/30 bg-rose-500/10 px-2.5 text-xs font-bold text-rose-500 transition hover:bg-rose-500/20"
+            onClick={() => onOpenClearOcrModal ? onOpenClearOcrModal('not_found') : handleClearOcrByStatus('not_found')}
+            disabled={(ocrStats?.notFoundCount ?? 0) === 0 || ocrLoading}
+            className="inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-[var(--text-secondary)] transition hover:border-amber-500/50 hover:text-amber-600 dark:hover:text-amber-400 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            title="Clear all scans where no driver license was detected"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            <span>Clear No DL ({(ocrStats?.notFoundCount ?? 0).toLocaleString()})</span>
+          </button>
+
+          {/* Clear Errors Button */}
+          <button
+            type="button"
+            onClick={() => onOpenClearOcrModal ? onOpenClearOcrModal('errors') : handleClearOcrByStatus('errors')}
+            disabled={((ocrStats?.errorCount ?? 0) + (ocrStats?.timeoutCount ?? 0)) === 0 || ocrLoading}
+            className="inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--error-border)] hover:text-[var(--error)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+            title="Clear all failed and timed-out scan records"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            <span>Clear Errors ({((ocrStats?.errorCount ?? 0) + (ocrStats?.timeoutCount ?? 0)).toLocaleString()})</span>
+          </button>
+
+          {/* Clear All Logs Button */}
+          <button
+            type="button"
+            onClick={() => onOpenClearOcrModal ? onOpenClearOcrModal('all') : handleClearAllOcrLogs()}
+            disabled={ocrTotal === 0 || ocrLoading}
+            className="inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border border-[var(--error-border)]/80 bg-[var(--error-bg)] px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-[var(--error)] shadow-xs transition hover:bg-[var(--error-border)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
             title="Clear all OCR logs"
           >
-            Clear All
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <polyline points="3 6 5 6 21 6" />
+              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+            </svg>
+            <span>Clear All</span>
           </button>
         </div>
       </div>
 
-      {/* Logs Table */}
+      {/* Logs Table & Mobile Cards */}
       <div className="mt-4 relative overflow-hidden rounded-2xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] shadow-sm backdrop-blur-md transition-all">
         <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[var(--nepal-blue)] to-transparent opacity-70" />
 
-        <div className="overflow-x-auto">
+        {/* Mobile Card List (Visible on < md) */}
+        <div className="block md:hidden">
+          {ocrLoading && !ocrLogs.length ? (
+            <div className="py-16 text-center text-xs text-[var(--text-muted)]">
+              <div className="flex flex-col items-center justify-center gap-2.5">
+                <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
+                <span>Loading OCR scan records...</span>
+              </div>
+            </div>
+          ) : ocrLogs.length === 0 ? (
+            <div className="py-16 px-4 text-center text-xs text-[var(--text-muted)]">
+              <div className="flex flex-col items-center justify-center gap-3">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] shadow-xs">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M3 7V5a2 2 0 0 1 2-2h2" />
+                    <path d="M17 3h2a2 2 0 0 1 2 2v2" />
+                    <path d="M21 17v2a2 2 0 0 1-2 2h-2" />
+                    <path d="M7 21H5a2 2 0 0 1-2-2v-2" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                </div>
+                <span className="font-semibold text-sm text-[var(--text-secondary)]">No OCR scans found.</span>
+                <p className="text-[11px] max-w-sm">Scan requests will appear here with live latency, accuracy and detection details.</p>
+              </div>
+            </div>
+          ) : (
+            <div>
+              {/* Mobile Select-All Header if in select mode */}
+              {ocrSelectMode && (
+                <div className="flex items-center justify-between border-b border-[var(--border-default)]/70 bg-[var(--bg-secondary)]/70 px-4 py-3 text-xs">
+                  <label className="flex items-center gap-2 font-semibold text-[var(--text-secondary)] cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={allSelected}
+                      onChange={toggleSelectAll}
+                      className="h-4 w-4 cursor-pointer rounded border-[var(--border-default)] accent-[var(--nepal-blue)]"
+                    />
+                    <span>Select All on this page ({ocrLogs.length})</span>
+                  </label>
+                  <span className="text-[11px] text-[var(--text-muted)] font-mono font-semibold">
+                    {selectedOcrIds.length} selected
+                  </span>
+                </div>
+              )}
+
+              <div className="divide-y divide-[var(--border-default)]/50">
+                {ocrLogs.map((log, idx) => {
+                  const isSelected = selectedOcrIds.includes(log.id)
+                  const sn = (ocrPage - 1) * ocrLimit + idx + 1
+                  return (
+                    <div
+                      key={log.id}
+                      className={`p-4 transition-colors duration-150 space-y-3 ${isSelected ? 'bg-[var(--nepal-blue-soft)]/20' : 'hover:bg-[var(--bg-secondary)]/30'}`}
+                    >
+                      {/* Top Row: Select/SN + Status Badge + Time ago */}
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2 min-w-0">
+                          {ocrSelectMode && (
+                            <input
+                              type="checkbox"
+                              checked={isSelected}
+                              onChange={() => toggleSelectLog(log.id)}
+                              className="h-4 w-4 cursor-pointer rounded border-[var(--border-default)] accent-[var(--nepal-blue)]"
+                            />
+                          )}
+                          <span className="rounded-lg bg-[var(--bg-secondary)] px-2 py-0.5 font-mono text-[11px] font-bold text-[var(--text-muted)]">
+                            #{sn}
+                          </span>
+                          <span
+                            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                              log.status === 'success'
+                                ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                : log.status === 'not_found'
+                                ? 'border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                                : log.status === 'timeout'
+                                ? 'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                                : 'border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
+                            }`}
+                          >
+                            {log.status === 'success' ? (
+                              <>
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                                <span>Extracted</span>
+                              </>
+                            ) : log.status === 'not_found' ? (
+                              <>
+                                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                                <span>No DL Found</span>
+                              </>
+                            ) : log.status === 'timeout' ? (
+                              <span>⏱ Timeout</span>
+                            ) : (
+                              <span>✕ Error</span>
+                            )}
+                          </span>
+                        </div>
+                        <span
+                          className="font-mono text-xs text-[var(--text-muted)]"
+                          title={`Scanned: ${formatNepalDateTime(log.created_at, 'en', true)}`}
+                        >
+                          {formatTimeAgo(log.created_at)}
+                        </span>
+                      </div>
+
+                      {/* Middle Row: License & Actions */}
+                      <div className="flex items-baseline justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <div className="flex items-center gap-1.5 font-mono text-sm font-bold tracking-tight text-[var(--text-primary)]">
+                            {log.license_number ? (
+                              <>
+                                <span>{maskLicenseNumber(log.license_number, privacyMode)}</span>
+                                {!privacyMode && (
+                                  <button
+                                    type="button"
+                                    onClick={() => copyToClipboard(log.license_number!, `m-ocr-${log.id}`)}
+                                    className="inline-flex h-7 w-7 items-center justify-center rounded-lg text-[var(--text-muted)] hover:bg-[var(--bg-secondary)] hover:text-[var(--nepal-blue)] transition cursor-pointer"
+                                    title="Copy license number"
+                                  >
+                                    {copiedKey === `m-ocr-${log.id}` ? (
+                                      <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
+                                        <polyline points="20 6 9 17 4 12" />
+                                      </svg>
+                                    ) : (
+                                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                      </svg>
+                                    )}
+                                  </button>
+                                )}
+                              </>
+                            ) : (
+                              <span className="text-[var(--text-muted)] font-normal italic text-xs">No DL number detected</span>
+                            )}
+                          </div>
+
+                          {/* DoTM Check Badge */}
+                          <div className="mt-1.5">
+                            {log.license_number ? (
+                              (log.search_count ?? 0) > 0 ? (
+                                log.search_status === 'found' ? (
+                                  <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                      <polyline points="20 6 9 17 4 12" />
+                                    </svg>
+                                    <span>Checked • Printed {log.search_count && log.search_count > 1 ? `(${log.search_count}×)` : ''}</span>
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                                    <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                      <line x1="18" y1="6" x2="6" y2="18" />
+                                      <line x1="6" y1="6" x2="18" y2="18" />
+                                    </svg>
+                                    <span>Checked • Pending {log.search_count && log.search_count > 1 ? `(${log.search_count}×)` : ''}</span>
+                                  </span>
+                                )
+                              ) : (
+                                <span className="inline-flex items-center gap-1 text-[10px] text-[var(--text-muted)]">
+                                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-muted)]/50" />
+                                  <span>Not Checked Yet</span>
+                                </span>
+                              )
+                            ) : null}
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteSingleOcrLog(log)}
+                            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] text-[var(--text-muted)] transition hover:border-[var(--error-border)] hover:bg-[var(--error-bg)] hover:text-[var(--error)] active:scale-95 cursor-pointer shadow-2xs"
+                            title="Delete scan record"
+                          >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <polyline points="3 6 5 6 21 6" />
+                              <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            </svg>
+                          </button>
+                        </div>
+                      </div>
+
+                      {/* Details Sub-row */}
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--border-default)]/40 pt-2 text-[10.5px] text-[var(--text-muted)] font-mono">
+                        <div className="flex items-center gap-2">
+                          <span className="rounded bg-[var(--bg-secondary)] px-1.5 py-0.5 text-[var(--text-secondary)] font-semibold">
+                            {log.latency_ms} ms
+                          </span>
+                          <span>{log.model_used || 'gemini-3.5-flash-lite'}</span>
+                        </div>
+                        <div>
+                          <span>IP: {maskIpAddress(log.ip, privacyMode)}</span>
+                        </div>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Desktop Table View (Hidden on < md, visible on md+) */}
+        <div className="hidden md:block overflow-x-auto">
           <table className="admin-data-table w-full text-left text-xs">
             <thead className="border-b border-[var(--border-default)]/80 bg-[var(--bg-secondary)]/60 backdrop-blur-md text-[10px] font-bold uppercase tracking-[0.12em] text-[var(--text-muted)]">
               <tr>
@@ -819,6 +1112,7 @@ export default function AdminOcr(props: any) {
                     />
                   </th>
                 )}
+                <th scope="col" className="w-12 py-3.5 pl-3 pr-2 text-center">SN</th>
                 <th scope="col" className="py-3.5 px-4">Time (NPT)</th>
                 <th scope="col" className="py-3.5 px-4">Detected License</th>
                 <th scope="col" className="py-3.5 px-4">OCR Status</th>
@@ -827,12 +1121,13 @@ export default function AdminOcr(props: any) {
                 <th scope="col" className="py-3.5 px-4">Source Type</th>
                 <th scope="col" className="py-3.5 px-4">Model Engine</th>
                 <th scope="col" className="py-3.5 px-4">IP Address</th>
+                <th scope="col" className="py-3.5 pl-3 pr-4 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-[var(--border-default)]/50 font-medium">
-              {ocrLoading ? (
+              {ocrLoading && !ocrLogs.length ? (
                 <tr>
-                  <td colSpan={ocrSelectMode ? 9 : 8} className="py-16 text-center text-[var(--text-muted)]">
+                  <td colSpan={ocrSelectMode ? 11 : 10} className="py-16 text-center text-[var(--text-muted)]">
                     <div className="flex items-center justify-center gap-2.5">
                       <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
                       <span>Loading OCR scan records...</span>
@@ -841,7 +1136,7 @@ export default function AdminOcr(props: any) {
                 </tr>
               ) : ocrLogs.length === 0 ? (
                 <tr>
-                  <td colSpan={ocrSelectMode ? 9 : 8} className="py-16 text-center text-[var(--text-muted)]">
+                  <td colSpan={ocrSelectMode ? 11 : 10} className="py-16 text-center text-[var(--text-muted)]">
                     <div className="flex flex-col items-center justify-center gap-2">
                       <span className="text-3xl">📸</span>
                       <p className="font-bold text-sm text-[var(--text-primary)]">No OCR scans found</p>
@@ -850,152 +1145,173 @@ export default function AdminOcr(props: any) {
                   </td>
                 </tr>
               ) : (
-                ocrLogs.map((log) => (
-                  <tr
-                    key={log.id}
-                    className={`group transition-colors duration-150 hover:bg-[var(--bg-secondary)]/50 ${selectedOcrIds.includes(log.id) ? 'bg-[var(--nepal-blue-soft)]/20 hover:bg-[var(--nepal-blue-soft)]/30' : ''}`}
-                  >
-                    {ocrSelectMode && (
-                      <td className="py-3.5 pl-4 pr-1">
-                        <input
-                          type="checkbox"
-                          checked={selectedOcrIds.includes(log.id)}
-                          onChange={() => toggleSelectLog(log.id)}
-                          className="h-4 w-4 rounded accent-[var(--nepal-blue)] cursor-pointer"
-                        />
-                      </td>
-                    )}
-                    <td className="py-3.5 px-4 whitespace-nowrap text-[var(--text-muted)] font-mono text-[10.5px]">
-                      <div className="flex flex-col gap-0 leading-tight">
-                        <span className="font-semibold text-[var(--text-primary)]">{formatNepalDateTime(log.created_at)}</span>
-                        <span className="text-[10px] font-sans opacity-75">{formatTimeAgo(log.created_at)}</span>
-                      </div>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono font-bold text-[12px] tracking-tight text-[var(--text-primary)]">
-                      {log.license_number ? (
-                        <div className="flex items-center gap-1">
-                          <span>{maskLicenseNumber(log.license_number, privacyMode)}</span>
-                          <button
-                            type="button"
-                            onClick={() => copyToClipboard(log.license_number!, `ocr-${log.id}`)}
-                            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 hover:bg-[var(--bg-secondary)] hover:text-[var(--nepal-blue)] active:scale-90 cursor-pointer"
-                            title="Copy number"
-                          >
-                            {copiedKey === `ocr-${log.id}` ? (
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500">
-                                <polyline points="20 6 9 17 4 12" />
-                              </svg>
-                            ) : (
-                              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                              </svg>
-                            )}
-                          </button>
-                        </div>
-                      ) : (
-                        <span className="text-[var(--text-muted)] font-normal italic text-[11px]">None detected</span>
+                ocrLogs.map((log, idx) => {
+                  const sn = (ocrPage - 1) * ocrLimit + idx + 1
+                  return (
+                    <tr
+                      key={log.id}
+                      className={`group transition-colors duration-150 hover:bg-[var(--bg-secondary)]/50 ${selectedOcrIds.includes(log.id) ? 'bg-[var(--nepal-blue-soft)]/20 hover:bg-[var(--nepal-blue-soft)]/30' : ''}`}
+                    >
+                      {ocrSelectMode && (
+                        <td className="py-3.5 pl-4 pr-1">
+                          <input
+                            type="checkbox"
+                            checked={selectedOcrIds.includes(log.id)}
+                            onChange={() => toggleSelectLog(log.id)}
+                            className="h-4 w-4 rounded accent-[var(--nepal-blue)] cursor-pointer"
+                          />
+                        </td>
                       )}
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      <span
-                        className={`inline-flex min-w-[96px] items-center justify-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold leading-4 ${
-                          log.status === 'success'
-                            ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                            : log.status === 'not_found'
-                            ? 'border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                            : log.status === 'timeout'
-                            ? 'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                            : 'border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
-                        }`}
-                      >
-                        {log.status === 'success' ? (
-                          <>
-                            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                              <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                            <span>Extracted</span>
-                          </>
-                        ) : log.status === 'not_found' ? (
-                          <>
-                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                            <span>No DL Found</span>
-                          </>
-                        ) : log.status === 'timeout' ? (
-                          <>
-                            <span>⏱</span>
-                            <span>Timeout</span>
-                          </>
+                      <td className="w-12 whitespace-nowrap py-3.5 pl-3 pr-2 text-center font-mono text-[10px] font-semibold tabular-nums text-[var(--text-muted)]">
+                        #{sn}
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap text-[var(--text-muted)] font-mono text-[10.5px]">
+                        <div className="flex flex-col gap-0 leading-tight">
+                          <span className="font-semibold text-[var(--text-primary)]">{formatNepalDateTime(log.created_at)}</span>
+                          <span className="text-[10px] font-sans opacity-75">{formatTimeAgo(log.created_at)}</span>
+                        </div>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono font-bold text-[12px] tracking-tight text-[var(--text-primary)]">
+                        {log.license_number ? (
+                          <div className="flex items-center gap-1">
+                            <span>{maskLicenseNumber(log.license_number, privacyMode)}</span>
+                            {!privacyMode && (
+                              <button
+                                type="button"
+                                onClick={() => copyToClipboard(log.license_number!, `ocr-${log.id}`)}
+                                className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-all duration-150 hover:bg-[var(--bg-secondary)] hover:text-[var(--nepal-blue)] active:scale-90 cursor-pointer"
+                                title="Copy number"
+                              >
+                                {copiedKey === `ocr-${log.id}` ? (
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500">
+                                    <polyline points="20 6 9 17 4 12" />
+                                  </svg>
+                                ) : (
+                                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                  </svg>
+                                )}
+                              </button>
+                            )}
+                          </div>
                         ) : (
-                          <>
-                            <span>✕</span>
-                            <span>Error</span>
-                          </>
+                          <span className="text-[var(--text-muted)] font-normal italic text-[11px]">None detected</span>
                         )}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 whitespace-nowrap">
-                      {log.license_number ? (
-                        (log.search_count ?? 0) > 0 ? (
-                          log.search_status === 'found' ? (
-                            <span
-                              className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs"
-                              title={`Citizen queried DOTM status for this license (${log.search_count} search${log.search_count === 1 ? '' : 'es'}). Card is PRINTED in DOTM.`}
-                            >
-                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span
+                          className={`inline-flex min-w-[96px] items-center justify-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold leading-4 ${
+                            log.status === 'success'
+                              ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                              : log.status === 'not_found'
+                              ? 'border border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'
+                              : log.status === 'timeout'
+                              ? 'border border-rose-500/30 bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                              : 'border border-red-500/30 bg-red-500/10 text-red-600 dark:text-red-400'
+                          }`}
+                        >
+                          {log.status === 'success' ? (
+                            <>
+                              <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <polyline points="20 6 9 17 4 12" />
                               </svg>
-                              <span>Checked • Printed</span>
-                              {(log.search_count ?? 0) > 1 && (
-                                <span className="opacity-80 font-mono">({log.search_count}×)</span>
-                              )}
-                            </span>
+                              <span>Extracted</span>
+                            </>
+                          ) : log.status === 'not_found' ? (
+                            <>
+                              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
+                              <span>No DL Found</span>
+                            </>
+                          ) : log.status === 'timeout' ? (
+                            <>
+                              <span>⏱</span>
+                              <span>Timeout</span>
+                            </>
+                          ) : (
+                            <>
+                              <span>✕</span>
+                              <span>Error</span>
+                            </>
+                          )}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        {log.license_number ? (
+                          (log.search_count ?? 0) > 0 ? (
+                            log.search_status === 'found' ? (
+                              <span
+                                className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shadow-2xs"
+                                title={`Citizen queried DOTM status for this license (${log.search_count} search${log.search_count === 1 ? '' : 'es'}). Card is PRINTED in DOTM.`}
+                              >
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                                <span>Checked • Printed</span>
+                                {(log.search_count ?? 0) > 1 && (
+                                  <span className="opacity-80 font-mono">({log.search_count}×)</span>
+                                )}
+                              </span>
+                            ) : (
+                              <span
+                                className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 shadow-2xs"
+                                title={`Citizen queried DOTM status for this license (${log.search_count} search${log.search_count === 1 ? '' : 'es'}). Card is PENDING print.`}
+                              >
+                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                  <line x1="18" y1="6" x2="6" y2="18" />
+                                  <line x1="6" y1="6" x2="18" y2="18" />
+                                </svg>
+                                <span>Checked • Pending</span>
+                                {(log.search_count ?? 0) > 1 && (
+                                  <span className="opacity-80 font-mono">({log.search_count}×)</span>
+                                )}
+                              </span>
+                            )
                           ) : (
                             <span
-                              className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-bold text-amber-700 dark:text-amber-300 shadow-2xs"
-                              title={`Citizen queried DOTM status for this license (${log.search_count} search${log.search_count === 1 ? '' : 'es'}). Card is PENDING print.`}
+                              className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)]/80 bg-[var(--bg-secondary)]/80 px-2 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]"
+                              title="License was extracted from image but citizen has not clicked Check Status yet"
                             >
-                              <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <line x1="18" y1="6" x2="6" y2="18" />
-                                <line x1="6" y1="6" x2="18" y2="18" />
-                              </svg>
-                              <span>Checked • Pending</span>
-                              {(log.search_count ?? 0) > 1 && (
-                                <span className="opacity-80 font-mono">({log.search_count}×)</span>
-                              )}
+                              <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-muted)]/50" />
+                              <span>Not Checked Yet</span>
                             </span>
                           )
                         ) : (
-                          <span
-                            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)]/80 bg-[var(--bg-secondary)]/80 px-2 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]"
-                            title="License was extracted from image but citizen has not clicked Check Status yet"
-                          >
-                            <span className="h-1.5 w-1.5 rounded-full bg-[var(--text-muted)]/50" />
-                            <span>Not Checked Yet</span>
-                          </span>
-                        )
-                      ) : (
-                        <span className="text-[var(--text-muted)] italic text-[11px]">—</span>
-                      )}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-[10px] whitespace-nowrap text-right tabular-nums">
-                      <span className="rounded-md bg-[var(--bg-secondary)]/70 border border-[var(--border-default)]/60 px-1.5 py-0.5 leading-4 text-[var(--text-secondary)]">
-                        {log.latency_ms} ms
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 capitalize text-[11px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
-                      {log.detected_source ? log.detected_source.replace(/_/g, ' ') : '—'}
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-[10px] text-[var(--text-muted)] whitespace-nowrap">
-                      <span className="rounded-md bg-[var(--surface-primary)] px-1.5 py-0.5 border border-[var(--border-default)]/60 leading-4">
-                        {log.model_used || 'gemini-3.5-flash-lite'}
-                      </span>
-                    </td>
-                    <td className="py-3.5 px-4 font-mono text-[10.5px] text-[var(--text-secondary)] whitespace-nowrap">
-                      {maskIpAddress(log.ip, privacyMode)}
-                    </td>
-                  </tr>
-                ))
+                          <span className="text-[var(--text-muted)] italic text-[11px]">—</span>
+                        )}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-[10px] whitespace-nowrap text-right tabular-nums">
+                        <span className="rounded-md bg-[var(--bg-secondary)]/70 border border-[var(--border-default)]/60 px-1.5 py-0.5 leading-4 text-[var(--text-secondary)]">
+                          {log.latency_ms} ms
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 capitalize text-[11px] font-semibold text-[var(--text-secondary)] whitespace-nowrap">
+                        {log.detected_source ? log.detected_source.replace(/_/g, ' ') : '—'}
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-[10px] text-[var(--text-muted)] whitespace-nowrap">
+                        <span className="rounded-md bg-[var(--surface-primary)] px-1.5 py-0.5 border border-[var(--border-default)]/60 leading-4">
+                          {log.model_used || 'gemini-3.5-flash-lite'}
+                        </span>
+                      </td>
+                      <td className="py-3.5 px-4 font-mono text-[10.5px] text-[var(--text-secondary)] whitespace-nowrap">
+                        {maskIpAddress(log.ip, privacyMode)}
+                      </td>
+                      <td className="whitespace-nowrap py-3.5 pl-3 pr-4 text-right">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteSingleOcrLog(log)}
+                          className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-default)]/80 bg-[var(--surface-primary)] text-[var(--text-muted)] transition-all duration-150 hover:-translate-y-px hover:border-[var(--error-border)] hover:bg-[var(--error-bg)] hover:text-[var(--error)] active:scale-95 cursor-pointer shadow-2xs"
+                          title="Delete scan log record"
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <polyline points="3 6 5 6 21 6" />
+                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                          </svg>
+                        </button>
+                      </td>
+                    </tr>
+                  )
+                })
               )}
             </tbody>
           </table>
