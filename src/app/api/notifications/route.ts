@@ -36,6 +36,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
+    const { reason } = body
     let { licenseNumber, email } = body
     if (!licenseNumber || typeof licenseNumber !== 'string') {
       return NextResponse.json(
@@ -52,6 +53,7 @@ export async function POST(request: NextRequest) {
 
     licenseNumber = formatLicenseNumber(sanitizeInput(licenseNumber).toUpperCase())
     email = email.trim().toLowerCase()
+    const cleanReason = reason && typeof reason === 'string' ? sanitizeInput(reason).trim().slice(0, 300) || undefined : undefined
 
     const licenseRegex = /^\d{2}-\d{2}-\d{8}$/
     if (!licenseRegex.test(licenseNumber)) {
@@ -69,7 +71,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const result = await createNotification({ licenseNumber, email })
+    const result = await createNotification({ licenseNumber, email, reason: cleanReason })
 
     if (result.status === 'already_printed') {
       return NextResponse.json({
@@ -94,6 +96,7 @@ export async function POST(request: NextRequest) {
           to: email,
           licenseNumber,
           unsubscribeToken: result.unsubscribeToken,
+          reason: cleanReason,
         })
 
         // Record that confirmation email was sent for this subscription
@@ -120,6 +123,7 @@ export async function POST(request: NextRequest) {
         id: result.id,
         licenseNumber: result.licenseNumber,
         email: result.email,
+        reason: result.reason || cleanReason,
         unsubscribeToken: result.unsubscribeToken,
       },
     })

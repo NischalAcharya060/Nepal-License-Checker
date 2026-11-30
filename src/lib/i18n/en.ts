@@ -226,5 +226,16 @@ export const en: UICopy = {
     manualCancelButton: 'Cancel Email Alert',
     notFoundError: 'No active notification found matching the provided details.',
     invalidInputError: 'Please provide valid license number and email address.',
+    reasonLabel: 'Reason for Unsubscribing / Cancelling',
+    reasonPlaceholder: 'Select or write why you want to cancel this notification...',
+    reasonRequiredError: 'Please select or provide a reason for unsubscribing.',
+    reasonPresets: [
+      { id: 'already_received', label: 'Already received license from office' },
+      { id: 'printed_on_site', label: 'Checked status on website, no longer needed' },
+      { id: 'wrong_info', label: 'Entered wrong license number or email' },
+      { id: 'too_many_emails', label: 'Too many emails or notifications' },
+      { id: 'other', label: 'Other reason' },
+    ],
+    cancelledReasonLabel: 'Reason given:',
   },
 }

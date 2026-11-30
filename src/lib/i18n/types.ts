@@ -158,6 +158,11 @@ export interface PwaCopy {
   androidNote: string
 }
 
+export interface UnsubscribeReasonPreset {
+  id: string
+  label: string
+}
+
 export interface NotificationCopy {
   cardTitle: string
   cardDescription: string
@@ -205,6 +210,11 @@ export interface UnsubscribeCopy {
   manualCancelButton: string
   notFoundError: string
   invalidInputError: string
+  reasonLabel: string
+  reasonPlaceholder: string
+  reasonRequiredError: string
+  reasonPresets: UnsubscribeReasonPreset[]
+  cancelledReasonLabel: string
 }
 
 export interface UICopy {

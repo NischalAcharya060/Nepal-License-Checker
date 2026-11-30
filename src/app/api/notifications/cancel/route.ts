@@ -11,6 +11,7 @@ export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url)
     const token = searchParams.get('token')
+    const reason = searchParams.get('reason')
 
     if (!token) {
       return NextResponse.json(
@@ -19,7 +20,14 @@ export async function GET(request: NextRequest) {
       )
     }
 
-    const result = await cancelNotification({ token })
+    if (!reason || !reason.trim()) {
+      return NextResponse.json(
+        { error: 'Please provide a reason for unsubscribing' },
+        { status: 400 }
+      )
+    }
+
+    const result = await cancelNotification({ token, reason: sanitizeInput(reason).trim().slice(0, 300) })
     return NextResponse.json(result)
   } catch (error: unknown) {
     console.error('Error in GET /api/notifications/cancel:', error)
@@ -41,10 +49,19 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { token, licenseNumber, email } = body
+    const { token, licenseNumber, email, reason } = body
+
+    if (!reason || typeof reason !== 'string' || !reason.trim()) {
+      return NextResponse.json(
+        { error: 'Please provide a reason for unsubscribing' },
+        { status: 400 }
+      )
+    }
+
+    const cleanReason = sanitizeInput(reason).trim().slice(0, 300)
 
     if (token && typeof token === 'string') {
-      const result = await cancelNotification({ token: token.trim() })
+      const result = await cancelNotification({ token: token.trim(), reason: cleanReason })
       return NextResponse.json(result)
     }
 
@@ -55,6 +72,7 @@ export async function POST(request: NextRequest) {
       const result = await cancelNotification({
         licenseNumber: cleanLicense,
         email: cleanEmail,
+        reason: cleanReason,
       })
       return NextResponse.json(result)
     }

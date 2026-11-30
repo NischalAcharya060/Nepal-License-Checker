@@ -226,5 +226,16 @@ export const ne: UICopy = {
     manualCancelButton: 'इमेल अलर्ट रद्द गर्नुहोस्',
     notFoundError: 'दिइएको विवरण अनुसार कुनै सक्रिय सूचना फेला परेन।',
     invalidInputError: 'कृपया मान्य लाइसेन्स नम्बर र इमेल ठेगाना राख्नुहोस्।',
+    reasonLabel: 'सूचना रद्द गर्नुको कारण',
+    reasonPlaceholder: 'सूचना रद्द गर्नुको कारण छान्नुहोस् वा लेख्नुहोस्...',
+    reasonRequiredError: 'कृपया सूचना रद्द गर्नुको कारण खुलाउनुहोस् वा छान्नुहोस्।',
+    reasonPresets: [
+      { id: 'already_received', label: 'कार्यालयबाट लाइसेन्स कार्ड लिइसकेँ' },
+      { id: 'printed_on_site', label: 'वेबसाइटमा स्थिति जाँच गरिसकेँ, अब चाहिँदैन' },
+      { id: 'wrong_info', label: 'गलत लाइसेन्स नम्बर वा इमेल परेको थियो' },
+      { id: 'too_many_emails', label: 'धेरै इमेल वा सूचना आएकाले' },
+      { id: 'other', label: 'अन्य कारण' },
+    ],
+    cancelledReasonLabel: 'रद्द गर्दा दिइएको कारण:',
   },
 }

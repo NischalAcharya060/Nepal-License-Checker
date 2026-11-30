@@ -39,6 +39,8 @@ async function ensureNotificationsTable(db) {
             id                   TEXT PRIMARY KEY,
             license_number       TEXT NOT NULL,
             email                TEXT NOT NULL,
+            reason               TEXT,
+            unsubscribe_reason   TEXT,
             status               TEXT NOT NULL DEFAULT 'pending',
             unsubscribe_token    TEXT NOT NULL UNIQUE,
             retry_count          INTEGER NOT NULL DEFAULT 0,
@@ -52,9 +54,19 @@ async function ensureNotificationsTable(db) {
         )
     `);
 
-    // Ensure confirmation_sent_at and retry/failure tracking columns exist for previously created databases
+    // Ensure confirmation_sent_at, reason, unsubscribe_reason, and retry/failure tracking columns exist for previously created databases
     try {
         await db.execute(`ALTER TABLE license_notifications ADD COLUMN confirmation_sent_at INTEGER`);
+    } catch {
+        // Column already exists
+    }
+    try {
+        await db.execute(`ALTER TABLE license_notifications ADD COLUMN reason TEXT`);
+    } catch {
+        // Column already exists
+    }
+    try {
+        await db.execute(`ALTER TABLE license_notifications ADD COLUMN unsubscribe_reason TEXT`);
     } catch {
         // Column already exists
     }
@@ -94,11 +106,12 @@ async function ensureNotificationsTable(db) {
 /**
  * Create a new notification subscription
  */
-async function createNotification(db, { licenseNumber, email }) {
+async function createNotification(db, { licenseNumber, email, reason }) {
     await ensureNotificationsTable(db);
 
     const cleanLicense = (licenseNumber || '').trim().toUpperCase();
     const cleanEmail = (email || '').trim().toLowerCase();
+    const cleanReason = (reason || '').trim().slice(0, 300) || null;
 
     if (!LICENSE_REGEX.test(cleanLicense)) {
         throw new Error('Invalid license number format. Expected XX-XX-XXXXXXXX.');
@@ -130,16 +143,23 @@ async function createNotification(db, { licenseNumber, email }) {
 
     // Check if an active subscription already exists
     const checkActive = await db.execute({
-        sql: `SELECT id, unsubscribe_token FROM license_notifications WHERE license_number = ? AND email = ? AND status = 'pending' LIMIT 1`,
+        sql: `SELECT id, unsubscribe_token, reason FROM license_notifications WHERE license_number = ? AND email = ? AND status = 'pending' LIMIT 1`,
         args: [cleanLicense, cleanEmail],
     });
 
     if (checkActive.rows && checkActive.rows.length > 0) {
         const existing = checkActive.rows[0];
+        if (cleanReason && cleanReason !== existing.reason) {
+            await db.execute({
+                sql: `UPDATE license_notifications SET reason = ?, updated_at = ? WHERE id = ?`,
+                args: [cleanReason, Date.now(), existing.id],
+            }).catch(() => {});
+        }
         return {
             status: 'already_subscribed',
             message: 'You are already registered to receive notifications for this license number.',
             unsubscribeToken: existing.unsubscribe_token,
+            reason: cleanReason || existing.reason,
         };
     }
 
@@ -148,9 +168,9 @@ async function createNotification(db, { licenseNumber, email }) {
     const now = Date.now();
 
     await db.execute({
-        sql: `INSERT INTO license_notifications (id, license_number, email, status, unsubscribe_token, created_at, updated_at)
-              VALUES (?, ?, ?, 'pending', ?, ?, ?)`,
-        args: [id, cleanLicense, cleanEmail, unsubscribeToken, now, now],
+        sql: `INSERT INTO license_notifications (id, license_number, email, reason, status, unsubscribe_token, created_at, updated_at)
+              VALUES (?, ?, ?, ?, 'pending', ?, ?, ?)`,
+        args: [id, cleanLicense, cleanEmail, cleanReason, unsubscribeToken, now, now],
     });
 
     return {
@@ -159,6 +179,7 @@ async function createNotification(db, { licenseNumber, email }) {
         id,
         licenseNumber: cleanLicense,
         email: cleanEmail,
+        reason: cleanReason,
         unsubscribeToken,
     };
 }
@@ -166,9 +187,10 @@ async function createNotification(db, { licenseNumber, email }) {
 /**
  * Cancel a notification subscription by token or license+email
  */
-async function cancelNotification(db, { token, licenseNumber, email }) {
+async function cancelNotification(db, { token, licenseNumber, email, reason }) {
     await ensureNotificationsTable(db);
     const now = Date.now();
+    const cleanReason = (reason || '').trim().slice(0, 300) || null;
 
     if (token) {
         const cleanToken = token.trim();
@@ -202,8 +224,8 @@ async function cancelNotification(db, { token, licenseNumber, email }) {
         }
 
         await db.execute({
-            sql: `UPDATE license_notifications SET status = 'cancelled', cancelled_at = ?, updated_at = ? WHERE id = ?`,
-            args: [now, now, row.id],
+            sql: `UPDATE license_notifications SET status = 'cancelled', unsubscribe_reason = ?, cancelled_at = ?, updated_at = ? WHERE id = ?`,
+            args: [cleanReason, now, now, row.id],
         });
 
         return {
@@ -211,6 +233,7 @@ async function cancelNotification(db, { token, licenseNumber, email }) {
             message: `Notification for license ${row.license_number} has been successfully cancelled.`,
             licenseNumber: row.license_number,
             email: row.email,
+            unsubscribeReason: cleanReason,
         };
     }
 
@@ -219,9 +242,9 @@ async function cancelNotification(db, { token, licenseNumber, email }) {
         const cleanEmail = email.trim().toLowerCase();
 
         const res = await db.execute({
-            sql: `UPDATE license_notifications SET status = 'cancelled', cancelled_at = ?, updated_at = ?
+            sql: `UPDATE license_notifications SET status = 'cancelled', unsubscribe_reason = ?, cancelled_at = ?, updated_at = ?
                   WHERE license_number = ? AND email = ? AND status = 'pending'`,
-            args: [now, now, cleanLicense, cleanEmail],
+            args: [cleanReason, now, now, cleanLicense, cleanEmail],
         });
 
         const affected = res.rowsAffected || 0;
@@ -237,6 +260,7 @@ async function cancelNotification(db, { token, licenseNumber, email }) {
             message: `Successfully cancelled notification for license ${cleanLicense}.`,
             licenseNumber: cleanLicense,
             email: cleanEmail,
+            unsubscribeReason: cleanReason,
         };
     }
 
@@ -251,7 +275,7 @@ async function getNotificationByToken(db, token) {
     await ensureNotificationsTable(db);
 
     const res = await db.execute({
-        sql: `SELECT id, license_number, email, status, created_at, sent_at, cancelled_at
+        sql: `SELECT id, license_number, email, reason, unsubscribe_reason, status, created_at, sent_at, cancelled_at
               FROM license_notifications WHERE unsubscribe_token = ? LIMIT 1`,
         args: [token.trim()],
     });
@@ -280,6 +304,7 @@ function generateNotificationEmailHtml({
     holderName,
     office,
     category,
+    reason,
     unsubscribeToken,
     siteUrl,
 }) {
@@ -374,6 +399,16 @@ function generateNotificationEmailHtml({
               </span>
             </td>
           </tr>
+          ${reason ? `
+          <!-- Tracking Reason -->
+          <tr>
+            <td style="padding: 13px 18px; font-size: 13px; font-weight: 700; color: #475569; border-bottom: 1px solid #f1f5f9; white-space: nowrap;">
+              Tracking Reason :
+            </td>
+            <td style="padding: 13px 18px; font-size: 13px; font-weight: 600; color: #1e293b; border-bottom: 1px solid #f1f5f9;">
+              ${reason}
+            </td>
+          </tr>` : ''}
           <!-- Source Authority -->
           <tr>
             <td style="padding: 13px 18px; font-size: 13px; font-weight: 700; color: #475569; white-space: nowrap;">
@@ -446,6 +481,7 @@ async function sendAvailableLicenseEmail({
     holderName,
     office,
     category,
+    reason,
     unsubscribeToken,
 }) {
     const siteUrl = getAppSiteUrl();
@@ -454,6 +490,7 @@ async function sendAvailableLicenseEmail({
         holderName,
         office,
         category,
+        reason,
         unsubscribeToken,
         siteUrl,
     });
@@ -467,7 +504,8 @@ async function sendAvailableLicenseEmail({
         `License Number   : ${licenseNumber}\n` +
         `Holder Name      : ${holderName}\n` +
         `Issuing Office   : ${office}\n` +
-        `Vehicle Category : ${category}\n\n` +
+        `Vehicle Category : ${category}\n` +
+        (reason ? `Tracking Reason  : ${reason}\n\n` : `\n`) +
         `Mandatory Documents to Collect:\n` +
         `1. Original Nepali Citizenship Card (सक्कल नागरिकता)\n` +
         `2. Original Revenue Payment Voucher (राजस्व तिरेको सक्कल रसिद)\n` +
@@ -571,7 +609,7 @@ async function processPendingNotifications(db) {
     await ensureNotificationsTable(db);
 
     const query = `
-        SELECT n.id, n.license_number, n.email, n.unsubscribe_token, COALESCE(n.retry_count, 0) as retry_count,
+        SELECT n.id, n.license_number, n.email, n.reason, n.unsubscribe_token, COALESCE(n.retry_count, 0) as retry_count,
                l.holder_name, l.office, l.category, l.updated_at
         FROM license_notifications n
         INNER JOIN licenses l ON n.license_number = l.license_number
@@ -600,6 +638,7 @@ async function processPendingNotifications(db) {
         const id = String(row.id);
         const licenseNumber = String(row.license_number);
         const email = String(row.email);
+        const reason = row.reason ? String(row.reason) : null;
         const token = String(row.unsubscribe_token);
         const holderName = String(row.holder_name || 'N/A');
         const office = String(row.office || 'N/A');
@@ -624,6 +663,7 @@ async function processPendingNotifications(db) {
                 holderName,
                 office,
                 category,
+                reason,
                 unsubscribeToken: token,
             });
 
@@ -753,8 +793,8 @@ async function getNotificationLogs(db, { page = 1, limit = 50, search = '', stat
 
     if (search && search.trim()) {
         const term = `%${search.trim().toLowerCase()}%`;
-        whereClauses.push('(LOWER(n.license_number) LIKE ? OR LOWER(n.email) LIKE ? OR LOWER(l.holder_name) LIKE ?)');
-        args.push(term, term, term);
+        whereClauses.push('(LOWER(n.license_number) LIKE ? OR LOWER(n.email) LIKE ? OR LOWER(COALESCE(n.reason, \'\')) LIKE ? OR LOWER(COALESCE(n.unsubscribe_reason, \'\')) LIKE ? OR LOWER(l.holder_name) LIKE ?)');
+        args.push(term, term, term, term, term);
     }
 
     const whereSql = whereClauses.length > 0 ? `WHERE ${whereClauses.join(' AND ')}` : '';
@@ -771,7 +811,7 @@ async function getNotificationLogs(db, { page = 1, limit = 50, search = '', stat
 
     // Rows
     const dataSql = `
-        SELECT n.id, n.license_number, n.email, n.status, n.retry_count, n.last_error, n.failed_at,
+        SELECT n.id, n.license_number, n.email, n.reason, n.unsubscribe_reason, n.status, n.retry_count, n.last_error, n.failed_at,
                n.created_at, n.updated_at, n.sent_at, n.cancelled_at,
                n.confirmation_sent_at,
                l.holder_name, l.office

@@ -695,6 +695,7 @@ export async function sendSubscriptionConfirmationEmail(params: {
     licenseNumber: string
     unsubscribeToken: string
     isResend?: boolean
+    reason?: string | null
 }): Promise<MailDeliveryResult> {
     const siteUrl = getSiteUrl()
     const checkUrl = `${siteUrl}/?number=${encodeURIComponent(params.licenseNumber)}`
@@ -782,6 +783,15 @@ export async function sendSubscriptionConfirmationEmail(params: {
               ${params.to}
             </td>
           </tr>
+          ${params.reason ? `
+          <tr>
+            <td style="padding: 12px 18px; font-size: 13px; font-weight: 700; color: #475569; border-bottom: 1px solid #f1f5f9; white-space: nowrap;">
+              Tracking Reason :
+            </td>
+            <td style="padding: 12px 18px; font-size: 13px; font-weight: 600; color: #1e3a8a; border-bottom: 1px solid #f1f5f9;">
+              ${params.reason}
+            </td>
+          </tr>` : ''}
           <tr>
             <td style="padding: 12px 18px; font-size: 13px; font-weight: 700; color: #475569; border-bottom: 1px solid #f1f5f9; white-space: nowrap;">
               Current Status :
@@ -859,7 +869,8 @@ export async function sendSubscriptionConfirmationEmail(params: {
         `You have successfully subscribed to receive automatic email notifications for license number ${params.licenseNumber}.\n\n` +
         `Current Status : NOT YET PRINTED (Monitoring DoTM Records)\n` +
         `License Number : ${params.licenseNumber}\n` +
-        `Recipient      : ${params.to}\n\n` +
+        `Recipient      : ${params.to}\n` +
+        (params.reason ? `Tracking Reason: ${params.reason}\n\n` : `\n`) +
         `What happens next:\n` +
         `You do not need to check the website manually every day. As soon as the Department of Transport Management (DoTM) prints your card and updates the official records, our automated system will immediately send you an email alert.\n\n` +
         `Check current status online: ${checkUrl}\n\n` +

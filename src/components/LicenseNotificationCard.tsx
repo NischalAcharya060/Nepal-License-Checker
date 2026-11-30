@@ -3,7 +3,8 @@
 import { useState, useRef, useEffect, useSyncExternalStore } from 'react'
 import toast from 'react-hot-toast'
 import { formatNepalDateTime, formatTimeUntil } from '@/lib/cronHelper'
-import type { NotificationCopy } from '@/lib/i18n'
+import type { NotificationCopy, UnsubscribeCopy } from '@/lib/i18n'
+import { translations } from '@/lib/i18n'
 import type { LicenseData } from '@/app/page'
 import {
   isPushSupported,
@@ -44,6 +45,7 @@ function checkDomainTypo(inputEmail: string): string | null {
 interface LicenseNotificationCardProps {
   licenseNumber: string
   copy: NotificationCopy
+  unsubscribeCopy?: UnsubscribeCopy
   language?: 'en' | 'ne'
   nextScraperRun?: string | null
   onFoundExisting?: (license: LicenseData) => void
@@ -52,10 +54,12 @@ interface LicenseNotificationCardProps {
 export default function LicenseNotificationCard({
   licenseNumber,
   copy,
+  unsubscribeCopy,
   language = 'en',
   nextScraperRun,
   onFoundExisting,
 }: LicenseNotificationCardProps) {
+  const unsubCopy = unsubscribeCopy || translations[language || 'en'].unsubscribe
   const [email, setEmail] = useState('')
   const [isConfirming, setIsConfirming] = useState(false)
   const [suggestedFix, setSuggestedFix] = useState<string | null>(null)
@@ -65,6 +69,9 @@ export default function LicenseNotificationCard({
   const [unsubscribeToken, setUnsubscribeToken] = useState<string | null>(null)
   const [isCancelling, setIsCancelling] = useState(false)
   const [isCancelled, setIsCancelled] = useState(false)
+  const [isCancelDialogOpen, setIsCancelDialogOpen] = useState(false)
+  const [cancelReason, setCancelReason] = useState('')
+  const [selectedCancelPresetId, setSelectedCancelPresetId] = useState<string | null>(null)
 
   // Web Push notification states
   const pushSupported = useSyncExternalStore(
@@ -168,13 +175,14 @@ export default function LicenseNotificationCard({
 
   const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
 
-  // Step 1: User submits the email input -> Validate & present double-check confirmation
+  // Step 1: User submits the email -> Validate & present double-check confirmation
   const handleInitiateSubscription = (e: React.FormEvent) => {
     e.preventDefault()
     const cleanEmail = email.trim().toLowerCase()
 
     if (!cleanEmail || !emailRegex.test(cleanEmail)) {
       toast.error(copy.invalidEmailError)
+      inputRef.current?.focus()
       return
     }
 
@@ -266,8 +274,30 @@ export default function LicenseNotificationCard({
     }
   }
 
-  const handleCancel = async () => {
+  const handleCancelClick = () => {
+    setIsCancelDialogOpen(true)
+    setCancelReason('')
+    setSelectedCancelPresetId(null)
+  }
+
+  const handleSelectCancelPreset = (presetId: string, presetLabel: string) => {
+    if (selectedCancelPresetId === presetId) {
+      setSelectedCancelPresetId(null)
+      setCancelReason('')
+    } else {
+      setSelectedCancelPresetId(presetId)
+      setCancelReason(presetLabel)
+    }
+  }
+
+  const handleConfirmCancel = async () => {
     if (!unsubscribeToken && !subscribedEmail) return
+
+    const cleanReason = cancelReason.trim()
+    if (!cleanReason) {
+      toast.error(unsubCopy.reasonRequiredError)
+      return
+    }
 
     setIsCancelling(true)
     try {
@@ -278,6 +308,7 @@ export default function LicenseNotificationCard({
           token: unsubscribeToken || undefined,
           licenseNumber: !unsubscribeToken ? licenseNumber : undefined,
           email: !unsubscribeToken ? subscribedEmail : undefined,
+          reason: cleanReason,
         }),
       })
 
@@ -286,6 +317,9 @@ export default function LicenseNotificationCard({
         setIsCancelled(true)
         setIsSubscribed(false)
         setIsConfirming(false)
+        setIsCancelDialogOpen(false)
+        setCancelReason('')
+        setSelectedCancelPresetId(null)
         toast.success(copy.cancelledSuccessNotice)
       } else {
         toast.error(data.error || data.message || 'Failed to cancel')
@@ -510,19 +544,89 @@ export default function LicenseNotificationCard({
                     .replace('{email}', subscribedEmail)}
                 </p>
 
-                <div className="mt-2.5 flex flex-wrap items-center gap-3">
-                  <button
-                    type="button"
-                    onClick={handleCancel}
-                    disabled={isCancelling}
-                    className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--error)] hover:underline disabled:opacity-50"
-                  >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <line x1="18" y1="6" x2="6" y2="18" />
-                      <line x1="6" y1="6" x2="18" y2="18" />
-                    </svg>
-                    <span>{isCancelling ? (language === 'ne' ? 'रद्द हुँदैछ...' : 'Cancelling...') : copy.cancelAlertLink}</span>
-                  </button>
+                <div className="mt-2.5">
+                  {!isCancelDialogOpen ? (
+                    <button
+                      type="button"
+                      onClick={handleCancelClick}
+                      disabled={isCancelling}
+                      className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--error)] hover:underline disabled:opacity-50 cursor-pointer"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                      <span>{copy.cancelAlertLink}</span>
+                    </button>
+                  ) : (
+                    <div className="mt-2 rounded-xl border border-[var(--error)]/30 bg-[var(--surface-primary)] p-3 text-left">
+                      <div className="flex items-center justify-between">
+                        <label className="text-xs font-bold text-[var(--text-primary)]">
+                          {unsubCopy.reasonLabel} <span className="text-[var(--error)]">*</span>
+                        </label>
+                        <button
+                          type="button"
+                          onClick={() => setIsCancelDialogOpen(false)}
+                          className="text-xs text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                        >
+                          ✕
+                        </button>
+                      </div>
+
+                      {unsubCopy.reasonPresets && unsubCopy.reasonPresets.length > 0 && (
+                        <div className="mt-2 flex flex-wrap gap-1.5">
+                          {unsubCopy.reasonPresets.map((preset) => {
+                            const isSelected = selectedCancelPresetId === preset.id || cancelReason === preset.label
+                            return (
+                              <button
+                                key={preset.id}
+                                type="button"
+                                onClick={() => handleSelectCancelPreset(preset.id, preset.label)}
+                                className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                                  isSelected
+                                    ? 'bg-[var(--error)] text-white shadow-xs'
+                                    : 'border border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                }`}
+                              >
+                                {preset.label}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      )}
+
+                      <div className="mt-2 relative">
+                        <input
+                          type="text"
+                          value={cancelReason}
+                          onChange={(e) => {
+                            setCancelReason(e.target.value)
+                            setSelectedCancelPresetId(null)
+                          }}
+                          placeholder={unsubCopy.reasonPlaceholder}
+                          className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)] px-3 py-1.5 text-xs text-[var(--text-primary)] outline-none focus:border-[var(--error)]"
+                        />
+                      </div>
+
+                      <div className="mt-2.5 flex items-center justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setIsCancelDialogOpen(false)}
+                          className="rounded-lg border border-[var(--border-default)] px-2.5 py-1 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] cursor-pointer"
+                        >
+                          {language === 'ne' ? 'रद्द नगर्नुहोस्' : 'Keep alert'}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={handleConfirmCancel}
+                          disabled={isCancelling || !cancelReason.trim()}
+                          className="inline-flex items-center gap-1.5 rounded-lg bg-[var(--error)] px-3 py-1 text-xs font-bold text-white transition hover:bg-[var(--error)]/90 disabled:opacity-50 cursor-pointer"
+                        >
+                          {isCancelling ? unsubCopy.cancellingButton : unsubCopy.cancelButton}
+                        </button>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
@@ -579,7 +683,7 @@ export default function LicenseNotificationCard({
                 type="button"
                 onClick={handleEditEmail}
                 disabled={isSubmitting}
-                className="ml-2 flex-shrink-0 text-xs font-semibold text-[var(--nepal-blue)] hover:underline"
+                className="ml-2 flex-shrink-0 text-xs font-semibold text-[var(--nepal-blue)] hover:underline cursor-pointer"
               >
                 {copy.confirmEmailEditButton}
               </button>
@@ -595,7 +699,7 @@ export default function LicenseNotificationCard({
                 <button
                   type="button"
                   onClick={applySuggestedTypo}
-                  className="ml-2 flex-shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-amber-700"
+                  className="ml-2 flex-shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-amber-700 cursor-pointer"
                 >
                   {copy.typoSuggestionButton} {suggestedFix.split('@')[1]}
                 </button>
@@ -624,7 +728,7 @@ export default function LicenseNotificationCard({
                   type="button"
                   onClick={handleEditEmail}
                   disabled={isSubmitting}
-                  className="inline-flex items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition disabled:opacity-50"
+                  className="inline-flex items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] transition disabled:opacity-50 cursor-pointer"
                 >
                   {copy.confirmEmailEditButton}
                 </button>
@@ -633,7 +737,7 @@ export default function LicenseNotificationCard({
                   type="button"
                   onClick={handleConfirmSubscription}
                   disabled={isSubmitting}
-                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--nepal-blue)] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-mid)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--nepal-blue)] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-mid)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                 >
                   {isSubmitting ? (
                     <>
@@ -656,10 +760,14 @@ export default function LicenseNotificationCard({
             </div>
           </div>
         ) : (
-          /* Step 1: Initial Email Input Form */
-          <form onSubmit={handleInitiateSubscription} className="space-y-3">
-            <div className="flex flex-col gap-2 sm:flex-row">
-              <div className="relative flex-1">
+          /* Step 1: Initial Email Input Form (No reason required to subscribe) */
+          <form onSubmit={handleInitiateSubscription} className="space-y-3.5">
+            {/* Email Field */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center justify-between">
+                <span>{language === 'ne' ? 'इमेल ठेगाना' : 'Email Address'} <span className="text-[var(--error)]">*</span></span>
+              </label>
+              <div className="relative">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[var(--text-muted)]">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -677,19 +785,20 @@ export default function LicenseNotificationCard({
                   className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none transition focus:border-[var(--nepal-blue)] focus:ring-2 focus:ring-[var(--nepal-blue)]/20 disabled:opacity-60"
                 />
               </div>
-
-              <button
-                type="submit"
-                disabled={isSubmitting || !email.trim()}
-                className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-mid)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
-                <span>{copy.submitButton}</span>
-              </button>
             </div>
+
+            {/* Submit Button */}
+            <button
+              type="submit"
+              disabled={isSubmitting || !email.trim()}
+              className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-4 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-mid)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+              </svg>
+              <span>{copy.submitButton}</span>
+            </button>
 
             <div className="flex flex-col gap-1">
               <p className="text-[11px] leading-4 text-[var(--text-muted)]">

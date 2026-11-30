@@ -43,8 +43,8 @@ async function runTests() {
             args: [TEST_LICENSE],
         });
 
-        // Test 2: Create Notification for Unavailable License
-        console.log('Test 2: Registering notification for unavailable license...');
+        // Test 2: Create Notification for Unavailable License (no reason required on subscribe)
+        console.log('Test 2: Registering notification for unavailable license (without reason)...');
         const createRes = await createNotification(db, {
             licenseNumber: TEST_LICENSE,
             email: TEST_EMAIL,
@@ -74,13 +74,23 @@ async function runTests() {
         const masked = maskEmail(tokenRecord.email);
         console.log(`  ✓ Subscription found. Masked Email: ${masked} (Raw: ${tokenRecord.email})\n`);
 
-        // Test 5: Cancel Notification by Token (Feature 8)
-        console.log('Test 5: Cancelling notification via unsubscribe token...');
-        const cancelRes = await cancelNotification(db, { token: createRes.unsubscribeToken });
+        // Test 5: Cancel Notification by Token with required unsubscribe reason
+        console.log('Test 5: Cancelling notification via unsubscribe token with reason...');
+        const cancelRes = await cancelNotification(db, {
+            token: createRes.unsubscribeToken,
+            reason: 'Already received license from office',
+        });
         if (cancelRes.status !== 'success') {
             throw new Error(`Cancellation failed: ${JSON.stringify(cancelRes)}`);
         }
-        console.log('  ✓ Notification cancelled successfully.\n');
+        if (cancelRes.unsubscribeReason !== 'Already received license from office') {
+            throw new Error(`Expected cancelRes.unsubscribeReason 'Already received license from office' but got: ${cancelRes.unsubscribeReason}`);
+        }
+        const cancelledRecord = await getNotificationByToken(db, createRes.unsubscribeToken);
+        if (!cancelledRecord || cancelledRecord.unsubscribe_reason !== 'Already received license from office') {
+            throw new Error(`Expected DB unsubscribe_reason 'Already received license from office' but got: ${cancelledRecord?.unsubscribe_reason}`);
+        }
+        console.log(`  ✓ Notification cancelled with reason '${cancelledRecord.unsubscribe_reason}' successfully recorded.\n`);
 
         // Test 6: Verify Process Pending Notifications does not send email to cancelled
         console.log('Test 6: Verifying processPendingNotifications ignores cancelled subscriptions...');
@@ -103,6 +113,7 @@ async function runTests() {
         const alreadyPrintedRes = await createNotification(db, {
             licenseNumber: TEST_LICENSE,
             email: TEST_EMAIL,
+            reason: 'Checking printed status',
         });
         if (alreadyPrintedRes.status !== 'already_printed') {
             throw new Error(`Expected already_printed but got: ${JSON.stringify(alreadyPrintedRes)}`);
@@ -119,6 +130,7 @@ async function runTests() {
         const sub2 = await createNotification(db, {
             licenseNumber: TEST_LICENSE_2,
             email: TEST_EMAIL,
+            reason: 'Category B license added',
         });
         console.log('  - Subscribed pending user for license:', TEST_LICENSE_2);
 

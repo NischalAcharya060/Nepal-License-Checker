@@ -30,6 +30,8 @@ export async function GET(request: NextRequest) {
       data: {
         licenseNumber: record.license_number,
         maskedEmail: maskEmail(record.email),
+        reason: record.reason || null,
+        unsubscribeReason: record.unsubscribe_reason || null,
         subscriptionStatus: record.status,
         createdAt: record.created_at,
         sentAt: record.sent_at || null,

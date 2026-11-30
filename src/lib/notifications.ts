@@ -9,6 +9,8 @@ export interface NotificationRecord {
   id: string
   license_number: string
   email: string
+  reason?: string | null
+  unsubscribe_reason?: string | null
   status: 'pending' | 'processing' | 'sent' | 'cancelled' | 'failed'
   unsubscribe_token: string
   retry_count?: number
@@ -27,6 +29,7 @@ export interface CreateNotificationResult {
   id?: string
   licenseNumber?: string
   email?: string
+  reason?: string | null
   unsubscribeToken?: string
   license?: {
     license_number: string
@@ -42,6 +45,7 @@ export interface CancelNotificationResult {
   message: string
   licenseNumber?: string
   email?: string
+  unsubscribeReason?: string | null
 }
 
 export async function ensureNotificationsTable() {
@@ -52,6 +56,7 @@ export async function ensureNotificationsTable() {
 export async function createNotification(params: {
   licenseNumber: string
   email: string
+  reason?: string
 }): Promise<CreateNotificationResult> {
   const db = getTurso()
   return notificationService.createNotification(db, params)
@@ -61,6 +66,7 @@ export async function cancelNotification(params: {
   token?: string
   licenseNumber?: string
   email?: string
+  reason?: string
 }): Promise<CancelNotificationResult> {
   const db = getTurso()
   return notificationService.cancelNotification(db, params)
@@ -90,6 +96,8 @@ export interface NotificationLogItem {
   id: string
   license_number: string
   email: string
+  reason?: string | null
+  unsubscribe_reason?: string | null
   status: 'pending' | 'processing' | 'sent' | 'cancelled' | 'failed'
   retry_count?: number
   last_error?: string | null

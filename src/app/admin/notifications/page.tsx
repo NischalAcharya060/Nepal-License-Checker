@@ -187,7 +187,7 @@ export default function AdminNotifications(props: any) {
                             setNotifSearchFilter(e.target.value)
                             startTransition(() => setNotifPage(1))
                         }}
-                        placeholder="Filter by email, license number, or holder name..."
+                        placeholder="Filter by email, license number, reason, or holder name..."
                         className="h-9 sm:h-10 w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] pl-9.5 pr-9 text-xs text-[var(--text-primary)] transition focus:border-[var(--nepal-blue)] focus:bg-[var(--surface-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--nepal-blue)]/20 sm:text-sm"
                     />
                     {notifSearchFilter && (
@@ -551,6 +551,30 @@ export default function AdminNotifications(props: any) {
                                                         </button>
                                                     </div>
 
+                                                    {/* Reason (Mobile View) */}
+                                                    {log.reason && (
+                                                        <div className="mt-1 flex items-center gap-1.5 text-xs">
+                                                            <span className="rounded bg-[var(--bg-secondary)] border border-[var(--border-default)] px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)]">
+                                                                Reason:
+                                                            </span>
+                                                            <span className="truncate font-medium text-[var(--text-primary)]" title={log.reason}>
+                                                                {log.reason}
+                                                            </span>
+                                                        </div>
+                                                    )}
+
+                                                    {/* Unsubscribe Reason (Mobile View) */}
+                                                    {log.unsubscribe_reason && (
+                                                        <div className="mt-1 flex items-center gap-1.5 text-xs">
+                                                            <span className="rounded bg-red-500/10 border border-red-500/25 px-1.5 py-0.5 text-[10px] font-semibold text-red-600 dark:text-red-400">
+                                                                Unsub Reason:
+                                                            </span>
+                                                            <span className="truncate font-medium text-red-600 dark:text-red-400" title={log.unsubscribe_reason}>
+                                                                {log.unsubscribe_reason}
+                                                            </span>
+                                                        </div>
+                                                    )}
+
                                                     {/* DOTM Match */}
                                                     {log.holder_name && (
                                                         <div className="mt-1.5 flex items-center gap-1.5 text-xs font-semibold text-[var(--text-primary)]">
@@ -684,6 +708,9 @@ export default function AdminNotifications(props: any) {
                                     Subscriber Email
                                 </th>
                                 <th scope="col" className="px-4 py-3.5">
+                                    Reason
+                                </th>
+                                <th scope="col" className="px-4 py-3.5">
                                     Delivery Status
                                 </th>
                                 <th scope="col" className="px-4 py-3.5">
@@ -697,7 +724,7 @@ export default function AdminNotifications(props: any) {
                         <tbody className="divide-y divide-[var(--border-default)]/50">
                             {notifLoading && !notificationLogs.length ? (
                                 <tr>
-                                    <td colSpan={notifSelectMode ? 8 : 7} className="py-16 text-center text-xs text-[var(--text-muted)]">
+                                    <td colSpan={notifSelectMode ? 9 : 8} className="py-16 text-center text-xs text-[var(--text-muted)]">
                                         <div className="flex flex-col items-center justify-center gap-2.5">
                                             <span className="inline-block h-6 w-6 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
                                             <span>Loading email notifications...</span>
@@ -706,7 +733,7 @@ export default function AdminNotifications(props: any) {
                                 </tr>
                             ) : notificationLogs.length === 0 ? (
                                 <tr>
-                                    <td colSpan={notifSelectMode ? 8 : 7} className="py-16 px-4 text-center text-xs text-[var(--text-muted)]">
+                                    <td colSpan={notifSelectMode ? 9 : 8} className="py-16 px-4 text-center text-xs text-[var(--text-muted)]">
                                         <div className="flex flex-col items-center justify-center gap-3">
                                             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] shadow-xs">
                                                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -815,6 +842,35 @@ export default function AdminNotifications(props: any) {
                                                             </svg>
                                                         )}
                                                     </button>
+                                                </div>
+                                            </td>
+
+                                            {/* Reason Column */}
+                                            <td className="max-w-[220px] px-4 py-3.5">
+                                                <div className="flex flex-col gap-1 items-start">
+                                                    {log.reason && (
+                                                        <span
+                                                            className="inline-block max-w-[210px] truncate rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)] px-2 py-0.5 text-[11px] font-medium text-[var(--text-secondary)]"
+                                                            title={`Note: ${log.reason}`}
+                                                        >
+                                                            {log.reason}
+                                                        </span>
+                                                    )}
+                                                    {log.unsubscribe_reason && (
+                                                        <span
+                                                            className="inline-flex items-center gap-1 max-w-[210px] truncate rounded-lg border border-red-500/20 bg-red-500/10 px-2 py-0.5 text-[10px] font-semibold text-red-600 dark:text-red-400"
+                                                            title={`Unsubscribe reason: ${log.unsubscribe_reason}`}
+                                                        >
+                                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
+                                                                <line x1="18" y1="6" x2="6" y2="18" />
+                                                                <line x1="6" y1="6" x2="18" y2="18" />
+                                                            </svg>
+                                                            <span className="truncate">Unsub: {log.unsubscribe_reason}</span>
+                                                        </span>
+                                                    )}
+                                                    {!log.reason && !log.unsubscribe_reason && (
+                                                        <span className="text-[11px] text-[var(--text-muted)]">—</span>
+                                                    )}
                                                 </div>
                                             </td>
 

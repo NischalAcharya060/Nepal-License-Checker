@@ -170,6 +170,7 @@ export async function POST(request: NextRequest) {
             createNotification({
                 licenseNumber: rawNumber,
                 email: user.email,
+                reason: label ? `Dashboard: ${label}` : 'Dashboard tracking',
             }).then(async (notifResult) => {
                 if (notifResult && notifResult.unsubscribeToken) {
                     try {
@@ -339,6 +340,7 @@ export async function PATCH(request: NextRequest) {
                 createNotification({
                     licenseNumber: licNum,
                     email: user.email,
+                    reason: 'Dashboard tracking',
                 }).then(async (notifResult) => {
                     if (notifResult && notifResult.unsubscribeToken) {
                         try {
@@ -361,9 +363,11 @@ export async function PATCH(request: NextRequest) {
                 }).catch((err) => console.error('[UserLicenses PATCH] Notification error:', err))
             } else {
                 // Unsubscribe: cancel pending notification alert
+                const unsubscribeReason = body.reason ? String(body.reason).trim() : 'Unsubscribed from user dashboard'
                 await cancelNotification({
                     licenseNumber: licNum,
                     email: user.email,
+                    reason: unsubscribeReason,
                 }).catch((err) => console.error('[UserLicenses PATCH] Cancel notification error:', err))
             }
         }

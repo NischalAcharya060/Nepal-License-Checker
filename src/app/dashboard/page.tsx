@@ -59,6 +59,8 @@ export default function UserDashboardPage() {
 
     // Unsubscribe from Alerts Confirmation Modal
     const [unsubscribeTarget, setUnsubscribeTarget] = useState<UserSavedLicense | null>(null)
+    const [unsubscribeReason, setUnsubscribeReason] = useState('')
+    const [unsubscribePresetId, setUnsubscribePresetId] = useState<string | null>(null)
     const [togglingNotification, setTogglingNotification] = useState(false)
 
     // Global Toast Feedback State
@@ -606,6 +608,8 @@ export default function UserDashboardPage() {
     const handleAlertClick = (item: UserSavedLicense) => {
         if (item.notify_email) {
             // Currently subscribed: open Unsubscribe confirmation modal
+            setUnsubscribeReason('')
+            setUnsubscribePresetId(null)
             setUnsubscribeTarget(item)
         } else {
             // Currently unsubscribed: subscribe & send welcome email
@@ -654,6 +658,17 @@ export default function UserDashboardPage() {
     // Confirm and Unsubscribe from alerts (from confirmation modal)
     const handleConfirmUnsubscribe = async () => {
         if (!unsubscribeTarget) return
+        const cleanReason = unsubscribeReason.trim()
+        if (!cleanReason) {
+            showToast(
+                language === 'ne'
+                    ? 'कृपया सूचना रद्द गर्नुको कारण खुलाउनुहोस् वा छान्नुहोस्।'
+                    : 'Please select or provide a reason for unsubscribing.',
+                'error'
+            )
+            return
+        }
+
         const target = unsubscribeTarget
         setTogglingNotification(true)
 
@@ -661,7 +676,7 @@ export default function UserDashboardPage() {
             const res = await fetch('/api/user/licenses', {
                 method: 'PATCH',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: target.id, notify_email: false }),
+                body: JSON.stringify({ id: target.id, notify_email: false, reason: cleanReason }),
             })
             const data = await res.json()
             if (res.ok) {
@@ -675,6 +690,8 @@ export default function UserDashboardPage() {
                     'info'
                 )
                 setUnsubscribeTarget(null)
+                setUnsubscribeReason('')
+                setUnsubscribePresetId(null)
             } else {
                 showToast(data.error || 'Failed to unsubscribe.', 'error')
             }
@@ -2583,6 +2600,65 @@ export default function UserDashboardPage() {
                             )}
                         </div>
 
+                        {/* Unsubscribe Reason Required */}
+                        <div className="space-y-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/70 p-3.5 text-xs text-left">
+                            <label className="block text-xs font-bold text-[var(--text-primary)]">
+                                {isNe ? 'सूचना बन्द गर्नुको कारण' : 'Reason for Unsubscribing'} <span className="text-[var(--error)]">*</span>
+                            </label>
+                            <div className="flex flex-wrap gap-1.5">
+                                {(isNe
+                                    ? [
+                                        { id: 'already_received', label: 'कार्यालयबाट लाइसेन्स कार्ड लिइसकेँ' },
+                                        { id: 'printed_on_site', label: 'वेबसाइटमा स्थिति जाँच गरिसकेँ, अब चाहिँदैन' },
+                                        { id: 'wrong_info', label: 'गलत लाइसेन्स नम्बर वा इमेल परेको थियो' },
+                                        { id: 'too_many_emails', label: 'धेरै इमेल वा सूचना आएकाले' },
+                                        { id: 'other', label: 'अन्य कारण' },
+                                      ]
+                                    : [
+                                        { id: 'already_received', label: 'Already received license from office' },
+                                        { id: 'printed_on_site', label: 'Checked status on website, no longer needed' },
+                                        { id: 'wrong_info', label: 'Entered wrong license number or email' },
+                                        { id: 'too_many_emails', label: 'Too many emails or notifications' },
+                                        { id: 'other', label: 'Other reason' },
+                                      ]
+                                ).map((preset) => {
+                                    const isSelected = unsubscribePresetId === preset.id || unsubscribeReason === preset.label
+                                    return (
+                                        <button
+                                            key={preset.id}
+                                            type="button"
+                                            onClick={() => {
+                                                if (unsubscribePresetId === preset.id) {
+                                                    setUnsubscribePresetId(null)
+                                                    setUnsubscribeReason('')
+                                                } else {
+                                                    setUnsubscribePresetId(preset.id)
+                                                    setUnsubscribeReason(preset.label)
+                                                }
+                                            }}
+                                            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                                                isSelected
+                                                    ? 'bg-amber-600 text-white shadow-xs'
+                                                    : 'border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                            }`}
+                                        >
+                                            {preset.label}
+                                        </button>
+                                    )
+                                })}
+                            </div>
+                            <input
+                                type="text"
+                                value={unsubscribeReason}
+                                onChange={(e) => {
+                                    setUnsubscribeReason(e.target.value)
+                                    setUnsubscribePresetId(null)
+                                }}
+                                placeholder={isNe ? 'कारण छान्नुहोस् वा लेख्नुहोस्...' : 'Select or write why you want to cancel alerts...'}
+                                className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none focus:border-amber-500"
+                            />
+                        </div>
+
                         {/* Actions */}
                         <div className="flex items-center justify-end gap-2.5 pt-2">
                             <button
@@ -2595,7 +2671,7 @@ export default function UserDashboardPage() {
                             </button>
                             <button
                                 type="button"
-                                disabled={togglingNotification}
+                                disabled={togglingNotification || !unsubscribeReason.trim()}
                                 onClick={handleConfirmUnsubscribe}
                                 className="inline-flex items-center gap-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 px-4 py-2 text-xs font-bold text-white shadow-sm transition active:scale-95 disabled:opacity-50 cursor-pointer"
                             >

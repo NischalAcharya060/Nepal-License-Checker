@@ -131,6 +131,8 @@ export interface NotificationLog {
     id: string
     license_number: string
     email: string
+    reason?: string | null
+    unsubscribe_reason?: string | null
     status: 'pending' | 'processing' | 'sent' | 'cancelled' | 'failed'
     retry_count?: number
     last_error?: string | null

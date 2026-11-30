@@ -12,6 +12,8 @@ import { sanitizeInput } from '@/utils/sanitize'
 interface SubscriptionData {
   licenseNumber: string
   maskedEmail: string
+  reason?: string | null
+  unsubscribeReason?: string | null
   subscriptionStatus: 'pending' | 'sent' | 'cancelled' | 'processing'
   createdAt: number
 }
@@ -32,11 +34,25 @@ function UnsubscribeContent() {
   const [isCancelled, setIsCancelled] = useState(false)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
+  // Unsubscribe reason state
+  const [reason, setReason] = useState('')
+  const [selectedPresetId, setSelectedPresetId] = useState<string | null>(null)
+
   // Manual form state
   const [manualLicense, setManualLicense] = useState('')
   const [manualEmail, setManualEmail] = useState('')
 
   const copy = translations[language].unsubscribe
+
+  const handleSelectPreset = (presetId: string, presetLabel: string) => {
+    if (selectedPresetId === presetId) {
+      setSelectedPresetId(null)
+      setReason('')
+    } else {
+      setSelectedPresetId(presetId)
+      setReason(presetLabel)
+    }
+  }
 
   useEffect(() => {
     if (!token) return
@@ -72,18 +88,29 @@ function UnsubscribeContent() {
 
   const handleCancelByToken = async () => {
     if (!token) return
+    const cleanReason = reason.trim()
+    if (!cleanReason) {
+      toast.error(copy.reasonRequiredError)
+      return
+    }
+
     setIsCancelling(true)
 
     try {
       const res = await fetch('/api/notifications/cancel', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
+        body: JSON.stringify({ token, reason: cleanReason }),
       })
       const result = await res.json()
 
       if (res.ok && (result.status === 'success' || result.status === 'already_cancelled')) {
         setIsCancelled(true)
+        setData((prev) =>
+          prev
+            ? { ...prev, subscriptionStatus: 'cancelled', unsubscribeReason: cleanReason }
+            : null
+        )
         toast.success(result.message || copy.cancelledTitle)
       } else {
         toast.error(result.error || result.message || 'Failed to cancel')
@@ -99,9 +126,15 @@ function UnsubscribeContent() {
     e.preventDefault()
     const cleanLic = formatLicenseNumber(sanitizeInput(manualLicense).toUpperCase())
     const cleanMail = manualEmail.trim().toLowerCase()
+    const cleanReason = reason.trim()
 
     if (!cleanLic || !cleanMail) {
       toast.error(copy.invalidInputError)
+      return
+    }
+
+    if (!cleanReason) {
+      toast.error(copy.reasonRequiredError)
       return
     }
 
@@ -113,6 +146,7 @@ function UnsubscribeContent() {
         body: JSON.stringify({
           licenseNumber: cleanLic,
           email: cleanMail,
+          reason: cleanReason,
         }),
       })
       const result = await res.json()
@@ -123,6 +157,7 @@ function UnsubscribeContent() {
           licenseNumber: cleanLic,
           maskedEmail: cleanMail,
           subscriptionStatus: 'cancelled',
+          unsubscribeReason: cleanReason,
           createdAt: Date.now(),
         })
         toast.success(result.message || copy.cancelledTitle)
@@ -200,6 +235,12 @@ function UnsubscribeContent() {
                 <p className="mt-1 text-xs leading-6 text-[var(--text-secondary)] sm:text-sm">
                   {copy.cancelledDescription.replace('{licenseNumber}', data?.licenseNumber || manualLicense || '')}
                 </p>
+                {(data?.unsubscribeReason || reason) && (
+                  <div className="mt-3 inline-flex max-w-full items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-3.5 py-2 text-xs text-[var(--text-secondary)]">
+                    <span className="font-semibold text-[var(--text-primary)]">{copy.cancelledReasonLabel}</span>
+                    <span className="truncate italic">&ldquo;{data?.unsubscribeReason || reason}&rdquo;</span>
+                  </div>
+                )}
               </div>
 
               <div className="pt-2">
@@ -231,6 +272,12 @@ function UnsubscribeContent() {
                     <span className="text-[var(--text-secondary)]">{copy.emailLabel}:</span>
                     <span className="font-semibold text-[var(--text-primary)]">{data.maskedEmail}</span>
                   </div>
+                  {data.reason && (
+                    <div className="flex justify-between border-b border-[var(--border-default)]/60 pb-2">
+                      <span className="text-[var(--text-secondary)]">Reason:</span>
+                      <span className="font-medium text-[var(--text-primary)]">{data.reason}</span>
+                    </div>
+                  )}
                   <div className="flex justify-between pt-1">
                     <span className="text-[var(--text-secondary)]">Status:</span>
                     <span className="inline-flex items-center gap-1.5 font-bold text-[var(--nepal-blue)]">
@@ -245,11 +292,50 @@ function UnsubscribeContent() {
                 {copy.tokenLookupDescription}
               </p>
 
+              {/* Reason required to unsubscribe */}
+              <div className="space-y-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-4 text-left">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                  {copy.reasonLabel} <span className="text-[var(--error)]">*</span>
+                </label>
+                {copy.reasonPresets && copy.reasonPresets.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5">
+                    {copy.reasonPresets.map((preset) => {
+                      const isSelected = selectedPresetId === preset.id || reason === preset.label
+                      return (
+                        <button
+                          key={preset.id}
+                          type="button"
+                          onClick={() => handleSelectPreset(preset.id, preset.label)}
+                          className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                            isSelected
+                              ? 'bg-[var(--error)] text-white shadow-xs'
+                              : 'border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                          }`}
+                        >
+                          {preset.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                )}
+                <input
+                  type="text"
+                  value={reason}
+                  onChange={(e) => {
+                    setReason(e.target.value)
+                    setSelectedPresetId(null)
+                  }}
+                  placeholder={copy.reasonPlaceholder}
+                  required
+                  className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none focus:border-[var(--error)] focus:ring-2 focus:ring-[var(--error)]/20 sm:text-sm"
+                />
+              </div>
+
               <button
                 type="button"
                 onClick={handleCancelByToken}
-                disabled={isCancelling}
-                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--error)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#b91c1c] disabled:opacity-60"
+                disabled={isCancelling || !reason.trim()}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--error)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#b91c1c] disabled:opacity-50 cursor-pointer"
               >
                 {isCancelling ? copy.cancellingButton : copy.cancelButton}
               </button>
@@ -311,10 +397,49 @@ function UnsubscribeContent() {
                   />
                 </div>
 
+                {/* Reason required to unsubscribe */}
+                <div className="space-y-2 text-left">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-[var(--text-primary)]">
+                    {copy.reasonLabel} <span className="text-[var(--error)]">*</span>
+                  </label>
+                  {copy.reasonPresets && copy.reasonPresets.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {copy.reasonPresets.map((preset) => {
+                        const isSelected = selectedPresetId === preset.id || reason === preset.label
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => handleSelectPreset(preset.id, preset.label)}
+                            className={`rounded-lg px-2.5 py-1 text-xs font-medium transition cursor-pointer ${
+                              isSelected
+                                ? 'bg-[var(--error)] text-white shadow-xs'
+                                : 'border border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                            }`}
+                          >
+                            {preset.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                  )}
+                  <input
+                    type="text"
+                    value={reason}
+                    onChange={(e) => {
+                      setReason(e.target.value)
+                      setSelectedPresetId(null)
+                    }}
+                    placeholder={copy.reasonPlaceholder}
+                    required
+                    className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] px-3.5 py-2.5 text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none focus:border-[var(--error)] focus:ring-2 focus:ring-[var(--error)]/20 sm:text-sm"
+                  />
+                </div>
+
                 <button
                   type="submit"
-                  disabled={isCancelling}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--error)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#b91c1c] disabled:opacity-60"
+                  disabled={isCancelling || !manualLicense.trim() || !manualEmail.trim() || !reason.trim()}
+                  className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--error)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[#b91c1c] disabled:opacity-50 cursor-pointer"
                 >
                   {isCancelling ? copy.cancellingButton : copy.manualCancelButton}
                 </button>
