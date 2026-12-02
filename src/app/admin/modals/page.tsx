@@ -30,6 +30,8 @@ import DeleteResolvedFeedbackModal from './DeleteResolvedFeedbackModal'
 import PruneInactiveUsersModal from './PruneInactiveUsersModal'
 import PurgeRevokedKeysModal from './PurgeRevokedKeysModal'
 import ClearRejectedTestimonialsModal from './ClearRejectedTestimonialsModal'
+import ExportModal from './ExportModal'
+import type { ExportDatasetKey } from '../exportUtils'
 
 export interface AdminModalsProps {
     selectedFeedbackMessage?: FeedbackLog | null
@@ -115,6 +117,10 @@ export interface AdminModalsProps {
     testimonialInitialLogs?: TestimonialLog[]
     testimonialStats?: TestimonialStatsData | null
     onClearRejectedTestimonialsSuccess?: (deletedCount: number, message: string) => void
+
+    exportModalOpen?: boolean
+    setExportModalOpen?: (open: boolean) => void
+    exportInitialDataset?: ExportDatasetKey
 }
 
 interface ConfirmDeleteModalProps {
@@ -385,6 +391,9 @@ export default function AdminModals(props: any) {
         testimonialInitialLogs = [],
         testimonialStats = null,
         onClearRejectedTestimonialsSuccess = () => {},
+        exportModalOpen = false,
+        setExportModalOpen = () => {},
+        exportInitialDataset = 'searches',
     }: AdminModalsProps = props || {}
 
     return (
@@ -732,6 +741,17 @@ export default function AdminModals(props: any) {
                 />
             )}
 
+            {/* Custom Export Modal (PDF & CSV with Date & Column Customization) */}
+            {exportModalOpen && (
+                <ExportModal
+                    isOpen={true}
+                    onClose={() => setExportModalOpen(false)}
+                    initialDataset={exportInitialDataset}
+                    privacyMode={privacyMode}
+                    showToast={showToast}
+                />
+            )}
+
             {/* Inactivity Auto-Logout Warning Modal */}
             {inactivityWarningOpen && (
                 <div
@@ -809,41 +829,47 @@ export default function AdminModals(props: any) {
 
             {/* Floating Toast Notification */}
             {toast && (
-                <div className="fixed bottom-3 left-3 right-3 sm:bottom-5 sm:right-5 sm:left-auto z-50 flex items-center gap-3 rounded-2xl dev-glass-card border border-[var(--border-strong)] px-4 py-3 text-xs font-bold shadow-2xl backdrop-blur-xl sm:max-w-md animate-in slide-in-from-bottom-4 duration-200">
-                    {toast.type === 'success' ? (
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-xl bg-[var(--success-bg)] text-[var(--success)] shadow-xs">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <polyline points="20 6 9 17 4 12" />
-                            </svg>
-                        </span>
-                    ) : toast.type === 'info' ? (
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] shadow-xs">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                <circle cx="12" cy="12" r="10" />
-                                <line x1="12" y1="16" x2="12" y2="12" />
-                                <line x1="12" y1="8" x2="12.01" y2="8" />
-                            </svg>
-                        </span>
-                    ) : (
-                        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-xl bg-[var(--error-bg)] text-[var(--error)] shadow-xs">
-                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <div
+                    role="status"
+                    aria-live="polite"
+                    className="fixed top-16 sm:top-20 left-3 right-3 sm:left-auto sm:right-6 z-[60] pointer-events-none flex justify-end"
+                >
+                    <div className="pointer-events-auto flex w-full sm:w-auto sm:min-w-[280px] sm:max-w-md items-center gap-3 rounded-2xl dev-glass-card border border-[var(--border-strong)] px-4 py-3 text-xs font-bold shadow-2xl backdrop-blur-xl animate-in fade-in slide-in-from-top-3 duration-200">
+                        {toast.type === 'success' ? (
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-xl bg-[var(--success-bg)] text-[var(--success)] shadow-xs">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <polyline points="20 6 9 17 4 12" />
+                                </svg>
+                            </span>
+                        ) : toast.type === 'info' ? (
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] shadow-xs">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <circle cx="12" cy="12" r="10" />
+                                    <line x1="12" y1="16" x2="12" y2="12" />
+                                    <line x1="12" y1="8" x2="12.01" y2="8" />
+                                </svg>
+                            </span>
+                        ) : (
+                            <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-xl bg-[var(--error-bg)] text-[var(--error)] shadow-xs">
+                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                    <line x1="18" y1="6" x2="6" y2="18" />
+                                    <line x1="6" y1="6" x2="18" y2="18" />
+                                </svg>
+                            </span>
+                        )}
+                        <span className="text-[var(--text-primary)] flex-1 min-w-0 break-words">{toast.message}</span>
+                        <button
+                            type="button"
+                            onClick={() => setToast(null)}
+                            className="ml-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 p-1 transition cursor-pointer"
+                            aria-label="Dismiss notification"
+                        >
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <line x1="18" y1="6" x2="6" y2="18" />
                                 <line x1="6" y1="6" x2="18" y2="18" />
                             </svg>
-                        </span>
-                    )}
-                    <span className="text-[var(--text-primary)] flex-1 min-w-0 break-words">{toast.message}</span>
-                    <button
-                        type="button"
-                        onClick={() => setToast(null)}
-                        className="ml-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] shrink-0 p-1 transition cursor-pointer"
-                        aria-label="Dismiss notification"
-                    >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <line x1="18" y1="6" x2="6" y2="18" />
-                            <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                    </button>
+                        </button>
+                    </div>
                 </div>
             )}
         </>

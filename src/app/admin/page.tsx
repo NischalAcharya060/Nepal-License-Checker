@@ -58,6 +58,7 @@ import AdminOcr from './ocr/page'
 import AdminUpdates from './updates/page'
 import AdminLogin from './login/page'
 import AdminModals from './modals/page'
+import type { ExportDatasetKey } from './exportUtils'
 
 export default function AdminPage() {
     const [authLoading, setAuthLoading] = useState(true)
@@ -227,6 +228,15 @@ export default function AdminPage() {
 
     // Clear Rejected Testimonials Modal State
     const [clearRejectedTestimonialsModalOpen, setClearRejectedTestimonialsModalOpen] = useState(false)
+
+    // Custom Export Modal State
+    const [exportModalOpen, setExportModalOpen] = useState(false)
+    const [exportInitialDataset, setExportInitialDataset] = useState<ExportDatasetKey>('searches')
+
+    const openExportModal = (dataset: ExportDatasetKey = activeTab) => {
+        setExportInitialDataset(dataset)
+        setExportModalOpen(true)
+    }
 
     // Inactivity Auto-Logout State
     const [inactivityWarningOpen, setInactivityWarningOpen] = useState(false)
@@ -2856,6 +2866,7 @@ export default function AdminPage() {
                 dataLoading={dataLoading}
                 handleManualRefresh={handleManualRefresh}
                 activeTab={activeTab}
+                onOpenExportModal={() => openExportModal(activeTab)}
                 exportCsv={exportCsv}
                 exportNotificationCsv={exportNotificationCsv}
                 exportPushCsv={exportPushCsv}
@@ -2879,7 +2890,7 @@ export default function AdminPage() {
                 showToast={showToast}
             />
 
-            <main className="relative mx-auto max-w-7xl px-3 sm:px-6 pt-4 sm:pt-6">
+            <main className="relative w-full px-3 sm:px-6 lg:px-8 pt-4 sm:pt-6">
                 {/* Analytics & KPI Overview */}
                 <AdminAnalytics
                     stats={stats}
@@ -3394,7 +3405,7 @@ export default function AdminPage() {
                         handleDeleteRejectedTestimonials={handleDeleteRejectedTestimonials}
                         handleDeleteAllTestimonials={handleDeleteAllTestimonials}
                         onOpenClearRejectedModal={() => setClearRejectedTestimonialsModalOpen(true)}
-                        exportTestimonialsCsv={exportTestimonialsCsv}
+                        exportTestimonialsCsv={() => openExportModal('testimonials')}
                         startTransition={startTransition}
                     />
                 ) : activeTab === 'developers' ? (
@@ -3417,7 +3428,7 @@ export default function AdminPage() {
                         handleUpdateRateLimit={handleUpdateDeveloperRateLimit}
                         handleDeleteKey={handleDeleteDeveloperKey}
                         onOpenPurgeRevokedKeysModal={() => setPurgeRevokedKeysModalOpen(true)}
-                        exportDevelopersCsv={exportDevelopersCsv}
+                        exportDevelopersCsv={() => openExportModal('developers')}
                         startTransition={startTransition}
                     />
                 ) : activeTab === 'users' ? (
@@ -3447,7 +3458,7 @@ export default function AdminPage() {
                             setPruneUsersInitialStatus(status)
                             setPruneUsersModalOpen(true)
                         }}
-                        exportUsersCsv={exportUsersCsv}
+                        exportUsersCsv={() => openExportModal('users')}
                         startTransition={startTransition}
                     />
                 ) : activeTab === 'ocr' ? (
@@ -3483,7 +3494,7 @@ export default function AdminPage() {
                             setClearOcrInitialStatus(status)
                             setClearOcrModalOpen(true)
                         }}
-                        exportOcrCsv={exportOcrCsv}
+                        exportOcrCsv={() => openExportModal('ocr')}
                         startTransition={startTransition}
                     />
                 ) : (
@@ -3617,6 +3628,9 @@ export default function AdminPage() {
                         setRefreshKey((k) => k + 1)
                         showToast(msg || `Successfully purged ${count} rejected testimonials`, 'success')
                     }}
+                    exportModalOpen={exportModalOpen}
+                    setExportModalOpen={setExportModalOpen}
+                    exportInitialDataset={exportInitialDataset}
                     showToast={showToast}
                 />
             </main>

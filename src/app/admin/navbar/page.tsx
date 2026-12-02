@@ -14,6 +14,7 @@ export interface AdminNavbarProps {
     dataLoading?: boolean
     handleManualRefresh?: () => void
     activeTab?: 'searches' | 'notifications' | 'push' | 'feedback' | 'testimonials' | 'developers' | 'ocr' | 'updates' | 'users'
+    onOpenExportModal?: () => void
     exportCsv?: () => void
     exportNotificationCsv?: () => void
     exportPushCsv?: () => void
@@ -49,6 +50,7 @@ export default function AdminNavbar(props: any) {
         dataLoading = false,
         handleManualRefresh = () => {},
         activeTab = 'searches',
+        onOpenExportModal,
         exportCsv = () => {},
         exportNotificationCsv = () => {},
         exportPushCsv = () => {},
@@ -73,7 +75,7 @@ export default function AdminNavbar(props: any) {
     }: AdminNavbarProps = props || {}
     return (
         <header className="sticky top-0 z-30 border-b border-[var(--border-default)] bg-[var(--surface-primary)]/80 backdrop-blur-xl shadow-xs transition-colors">
-            <div className="mx-auto flex max-w-7xl items-center justify-between px-3 py-2.5 sm:px-6 sm:py-3">
+            <div className="flex w-full items-center justify-between px-3 py-2.5 sm:px-6 lg:px-8 sm:py-3">
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
                     <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">
                         <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-1 shadow-2xs group-hover:border-[var(--nepal-blue)] transition">
@@ -86,22 +88,9 @@ export default function AdminNavbar(props: any) {
                             />
                         </div>
                         <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                                <h1 className="text-xs sm:text-base font-black tracking-tight truncate text-[var(--text-primary)]">
-                                    Admin Console
-                                </h1>
-                                <span className="hidden sm:inline-flex rounded-full bg-[var(--nepal-blue)]/10 px-2 py-0.5 text-xs font-bold text-[var(--nepal-blue)] border border-[var(--nepal-blue)]/20 font-mono">
-                                    v2.0
-                                </span>
-                            </div>
-                            <span className="flex items-center gap-1.5 text-xs font-medium text-[var(--text-muted)] truncate">
-                                <span className="relative flex h-2 w-2">
-                                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                                    <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-                                </span>
-                                <span className="hidden sm:inline">Turso Edge DB Active</span>
-                                <span className="sm:hidden">Connected</span>
-                            </span>
+                            <h1 className="text-xs sm:text-base font-black tracking-tight truncate text-[var(--text-primary)]">
+                                Admin Console
+                            </h1>
                         </div>
                     </Link>
                 </div>
@@ -230,11 +219,13 @@ export default function AdminNavbar(props: any) {
                         <span className="hidden md:inline">Refresh</span>
                     </button>
 
-                    {/* Export CSV */}
+                    {/* Export PDF / CSV */}
                     <button
                         type="button"
                         onClick={
-                            activeTab === 'searches'
+                            onOpenExportModal
+                                ? onOpenExportModal
+                                : activeTab === 'searches'
                                 ? exportCsv
                                 : activeTab === 'notifications'
                                 ? exportNotificationCsv
@@ -251,7 +242,8 @@ export default function AdminNavbar(props: any) {
                                 : exportOcrCsv
                         }
                         disabled={
-                            activeTab === 'searches'
+                            !onOpenExportModal &&
+                            (activeTab === 'searches'
                                 ? !hasLogs
                                 : activeTab === 'notifications'
                                 ? !hasNotificationLogs
@@ -265,23 +257,11 @@ export default function AdminNavbar(props: any) {
                                 ? !hasDeveloperLogs
                                 : activeTab === 'users'
                                 ? !hasUserLogs
-                                : !hasOcrLogs
+                                : !hasOcrLogs)
                         }
                         className="inline-flex min-h-[38px] sm:h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 sm:px-3 text-xs font-semibold text-[var(--text-secondary)] shadow-2xs transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
-                        title={
-                            activeTab === 'searches'
-                                ? 'Export search queries to CSV'
-                                : activeTab === 'notifications'
-                                ? 'Export notification logs to CSV'
-                                : activeTab === 'feedback'
-                                ? 'Export feedback inquiries to CSV'
-                                : activeTab === 'testimonials'
-                                ? 'Export testimonials to CSV'
-                                : activeTab === 'developers'
-                                ? 'Export developer accounts to CSV'
-                                : 'Export OCR scan logs to CSV'
-                        }
-                        aria-label="Export to CSV"
+                        title="Customize & export PDF or CSV report"
+                        aria-label="Export report"
                     >
                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                             <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />

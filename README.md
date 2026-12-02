@@ -25,11 +25,7 @@
 
 Watch how fast and simple it is to check your smart card print status, read the result, and set up automated email notifications:
 
-<video src="public/tutorial/tutorial.mp4" poster="public/tutorial/tutorial-poster.jpg" controls width="100%"></video>
-
-
 https://github.com/user-attachments/assets/58cce5be-d689-43db-af01-6afe31b6a8c5
-
 
 ---
 

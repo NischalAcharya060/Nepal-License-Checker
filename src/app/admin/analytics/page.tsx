@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
+import { useState, useMemo, useEffect, useRef } from 'react'
 import { SearchStats } from '../types'
 
 export interface AdminAnalyticsProps {
@@ -71,9 +71,6 @@ export default function AdminAnalytics(props: any) {
     const [rangeCache, setRangeCache] = useState<Record<string, SearchStats>>({})
     const [isFetchingRange, setIsFetchingRange] = useState<boolean>(false)
 
-    // UI Feedback States
-    const [copiedSummary, setCopiedSummary] = useState(false)
-
     // Standalone data fetch if props.stats is omitted
     useEffect(() => {
         if (!stats && !hasFetchedStandalone.current) {
@@ -112,7 +109,6 @@ export default function AdminAnalytics(props: any) {
         notFoundPeriod,
         avgDaily,
         peakDay,
-        lowestDay,
         periodFoundRate,
         maxDay,
         firstDate,
@@ -125,10 +121,6 @@ export default function AdminAnalytics(props: any) {
         const avgD = trend.length > 0 ? Math.round(totalP / trend.length) : 0
         const peak = trend.reduce(
             (max, d) => (d.total > (max?.total || 0) ? d : max),
-            trend[0] || null
-        )
-        const lowest = trend.reduce(
-            (min, d) => (d.total < (min?.total ?? Infinity) ? d : min),
             trend[0] || null
         )
         const rate = totalP > 0 ? Math.round((foundP / totalP) * 100) : 0
@@ -159,7 +151,6 @@ export default function AdminAnalytics(props: any) {
             notFoundPeriod: notFoundP,
             avgDaily: avgD,
             peakDay: peak,
-            lowestDay: lowest,
             periodFoundRate: rate,
             maxDay: mDay,
             firstDate: fDate,
@@ -244,49 +235,6 @@ export default function AdminAnalytics(props: any) {
         }
     }
 
-    // Export trend data as CSV
-    const handleExportCsv = useCallback(() => {
-        if (!trend || trend.length === 0) return
-        const headers = ['Date', 'Day', 'Total Lookups', 'Verified Found', 'Not Found', 'Resolution Rate (%)']
-        const rows = trend.map((d) => {
-            const rate = d.total > 0 ? Math.round((d.found / d.total) * 100) : 0
-            return [d.date, d.label, d.total, d.found, d.notFound, `${rate}%`]
-        })
-        const csvContent = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n')
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' })
-        const url = URL.createObjectURL(blob)
-        const link = document.createElement('a')
-        link.href = url
-        link.setAttribute('download', `nepal-license-telemetry-${rangeMode}-${formatDateYMD(new Date())}.csv`)
-        document.body.appendChild(link)
-        link.click()
-        document.body.removeChild(link)
-        URL.revokeObjectURL(url)
-    }, [trend, rangeMode])
-
-    // Copy executive summary to clipboard
-    const handleCopySummary = useCallback(() => {
-        const currentStats = activeStats || stats
-        const text = [
-            `🇳🇵 Nepal License Verification Telemetry (${firstDate || 'Start'} to ${lastDate || 'Now'})`,
-            `----------------------------------------------------`,
-            `• All-Time Total Queries: ${currentStats ? currentStats.total.toLocaleString() : '—'}`,
-            `• Period Verification Volume: ${totalPeriod.toLocaleString()} lookups`,
-            `• Daily Average Volume: ${avgDaily.toLocaleString()} lookups/day`,
-            `• Peak Activity Day: ${peakDay ? `${peakDay.label} (${peakDay.date}): ${peakDay.total} lookups` : '—'}`,
-            `• Lowest Activity Day: ${lowestDay ? `${lowestDay.label} (${lowestDay.date}): ${lowestDay.total} lookups` : '—'}`,
-            `• Verified Matches: ${foundPeriod.toLocaleString()} printed`,
-            `• Unmatched Queries: ${notFoundPeriod.toLocaleString()} not found`,
-            `• System Match Rate: ${currentStats ? `${currentStats.foundRate}%` : '—'} (${currentStats ? currentStats.found.toLocaleString() : 0} verified printed)`,
-            `• Unique Client Network Origins: ${currentStats ? currentStats.uniqueIps.toLocaleString() : '—'} IPs`,
-        ].join('\n')
-
-        navigator.clipboard.writeText(text).then(() => {
-            setCopiedSummary(true)
-            setTimeout(() => setCopiedSummary(false), 2200)
-        })
-    }, [activeStats, stats, firstDate, lastDate, totalPeriod, avgDaily, peakDay, lowestDay, foundPeriod, notFoundPeriod])
-
     // Chart Dimensions (Optimized for smooth high-DPI rendering)
     const svgW = 740
     const svgH = 160
@@ -349,7 +297,7 @@ export default function AdminAnalytics(props: any) {
     const displayStats = activeStats || stats
 
     return (
-        <section aria-label="Verification Intelligence & Telemetry" className="space-y-4 sm:space-y-5">
+        <section aria-label="Search Overview" className="space-y-4 sm:space-y-5">
             {/* ── Section Header Toolbar ── */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -361,61 +309,12 @@ export default function AdminAnalytics(props: any) {
                             </svg>
                         </div>
                         <h2 className="text-base sm:text-lg font-bold tracking-tight text-[var(--text-primary)]">
-                            Verification Intelligence
+                            Search Overview
                         </h2>
-                        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            <span className="relative flex h-1.5 w-1.5">
-                                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-                                <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-emerald-500" />
-                            </span>
-                            Live Telemetry
-                        </span>
                     </div>
                     <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                        Observability, DOTM match accuracy, and licensing office telemetry
+                        Daily searches, printed vs not printed results, and office activity
                     </p>
-                </div>
-
-                {/* Quick Utility Actions */}
-                <div className="flex flex-wrap items-center gap-2">
-                    <button
-                        type="button"
-                        onClick={handleCopySummary}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)]/80 bg-[var(--surface-primary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] shadow-2xs transition-all hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] active:scale-95 cursor-pointer"
-                        title="Copy analytics summary to clipboard"
-                    >
-                        {copiedSummary ? (
-                            <>
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500">
-                                    <polyline points="20 6 9 17 4 12" />
-                                </svg>
-                                <span className="text-emerald-600 dark:text-emerald-400 font-bold">Copied!</span>
-                            </>
-                        ) : (
-                            <>
-                                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                    <rect width="14" height="14" x="8" y="8" rx="2" ry="2" />
-                                    <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2" />
-                                </svg>
-                                <span>Copy Summary</span>
-                            </>
-                        )}
-                    </button>
-
-                    <button
-                        type="button"
-                        onClick={handleExportCsv}
-                        disabled={trend.length === 0}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)]/80 bg-[var(--surface-primary)] px-2.5 py-1.5 text-xs font-semibold text-[var(--text-secondary)] shadow-2xs transition-all hover:bg-[var(--bg-secondary)] hover:text-[var(--text-primary)] disabled:opacity-50 active:scale-95 cursor-pointer"
-                        title="Export current trend dataset as CSV"
-                    >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
-                            <polyline points="7 10 12 15 17 10" />
-                            <line x1="12" y1="15" x2="12" y2="3" />
-                        </svg>
-                        <span>Export CSV</span>
-                    </button>
                 </div>
             </div>
 
@@ -453,7 +352,7 @@ export default function AdminAnalytics(props: any) {
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-sky-500 to-transparent opacity-80" />
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                            Today&apos;s Lookups
+                            Today&apos;s Searches
                         </span>
                         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--info-bg)] text-[var(--info-text)] border border-[var(--info-border)] shadow-2xs transition-transform duration-300 group-hover:scale-105">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -479,12 +378,12 @@ export default function AdminAnalytics(props: any) {
                     <p className="mt-1 text-[11px] text-[var(--text-muted)]">Since midnight local NPT (+05:45)</p>
                 </div>
 
-                {/* 3. Printed Resolution Rate */}
+                {/* 3. Total Printed */}
                 <div className="dev-glass-card group relative overflow-hidden rounded-2xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-4 sm:p-5 shadow-xs transition-all duration-300 hover:border-emerald-500/50 hover:shadow-md">
                     <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-emerald-500 to-transparent opacity-80" />
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                            Match Accuracy
+                            Total Printed
                         </span>
                         <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-[var(--success-bg)] text-[var(--success)] border border-[var(--success-border)] shadow-2xs transition-transform duration-300 group-hover:scale-105">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -493,55 +392,51 @@ export default function AdminAnalytics(props: any) {
                             </svg>
                         </span>
                     </div>
-                    <div className="mt-2.5 flex items-baseline justify-between">
+                    <div className="mt-2.5 flex items-baseline justify-between gap-2">
                         <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums tracking-tight text-emerald-600 dark:text-emerald-400">
-                            {displayStats ? `${displayStats.foundRate}%` : '—'}
+                            {displayStats ? displayStats.found.toLocaleString() : '—'}
                         </p>
-                        <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                            {displayStats ? displayStats.found.toLocaleString() : 0} printed
+                        <span className="inline-flex items-center rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold font-mono text-emerald-600 dark:text-emerald-400">
+                            {displayStats ? `${displayStats.foundRate}%` : '0%'}
                         </span>
                     </div>
-                    {/* Visual Segmented Progress Bar */}
-                    <div className="mt-2 flex h-1.5 w-full overflow-hidden rounded-full bg-[var(--bg-secondary)]">
-                        <div
-                            className="h-full bg-emerald-500 transition-all duration-500"
-                            style={{ width: `${displayStats ? displayStats.foundRate : 0}%` }}
-                            title={`Found: ${displayStats ? displayStats.foundRate : 0}%`}
-                        />
-                        <div
-                            className="h-full bg-[var(--nepal-blue)]/50 transition-all duration-500"
-                            style={{ width: `${displayStats ? 100 - displayStats.foundRate : 0}%` }}
-                            title={`Not found: ${displayStats ? 100 - displayStats.foundRate : 0}%`}
-                        />
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                        <span>Verified DOTM printed</span>
+                        <span className="font-mono font-medium text-[var(--text-secondary)]">
+                            {foundPeriod > 0 ? `${foundPeriod.toLocaleString()} in view` : ''}
+                        </span>
                     </div>
                 </div>
 
-                {/* 4. Unique Client Network Origins */}
-                <div className="dev-glass-card group relative overflow-hidden rounded-2xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-4 sm:p-5 shadow-xs transition-all duration-300 hover:border-purple-500/50 hover:shadow-md">
-                    <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-purple-500 to-transparent opacity-80" />
+                {/* 4. Total Not Printed */}
+                <div className="dev-glass-card group relative overflow-hidden rounded-2xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-4 sm:p-5 shadow-xs transition-all duration-300 hover:border-amber-500/50 hover:shadow-md">
+                    <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-amber-500 to-transparent opacity-80" />
                     <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-secondary)]">
-                            Unique Clients
+                            Total Not Printed
                         </span>
-                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-purple-500/10 text-purple-600 dark:text-purple-400 border border-purple-500/20 shadow-2xs transition-transform duration-300 group-hover:scale-105">
+                        <span className="flex h-7 w-7 items-center justify-center rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20 shadow-2xs transition-transform duration-300 group-hover:scale-105">
                             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <circle cx="12" cy="12" r="10" />
-                                <line x1="2" y1="12" x2="22" y2="12" />
-                                <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
+                                <line x1="12" y1="8" x2="12" y2="12" />
+                                <line x1="12" y1="16" x2="12.01" y2="16" />
                             </svg>
                         </span>
                     </div>
-                    <div className="mt-2.5 flex items-baseline justify-between">
-                        <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums tracking-tight text-[var(--text-primary)]">
-                            {displayStats ? displayStats.uniqueIps.toLocaleString() : '—'}
+                    <div className="mt-2.5 flex items-baseline justify-between gap-2">
+                        <p className="text-2xl sm:text-3xl font-black font-mono tabular-nums tracking-tight text-amber-600 dark:text-amber-400">
+                            {displayStats ? Math.max(0, displayStats.total - displayStats.found).toLocaleString() : '—'}
                         </p>
-                        <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                            {displayStats && displayStats.uniqueIps > 0
-                                ? `~${(displayStats.total / displayStats.uniqueIps).toFixed(1)} req/IP`
-                                : ''}
+                        <span className="inline-flex items-center rounded-full bg-amber-500/10 px-2 py-0.5 text-[10px] font-bold font-mono text-amber-600 dark:text-amber-400">
+                            {displayStats && displayStats.total > 0 ? `${Math.max(0, 100 - displayStats.foundRate)}%` : '0%'}
                         </span>
                     </div>
-                    <p className="mt-1 text-[11px] text-[var(--text-muted)]">Distinct IP network addresses</p>
+                    <div className="mt-1 flex items-center justify-between text-[11px] text-[var(--text-muted)]">
+                        <span>Pending or unmatched</span>
+                        <span className="font-mono font-medium text-[var(--text-secondary)]">
+                            {notFoundPeriod > 0 ? `${notFoundPeriod.toLocaleString()} in view` : ''}
+                        </span>
+                    </div>
                 </div>
             </div>
 
@@ -565,7 +460,7 @@ export default function AdminAnalytics(props: any) {
                                     <h3 className="text-lg sm:text-xl font-extrabold tracking-tight text-[var(--text-primary)]">
                                         Analytics
                                     </h3>
-                                    {isFetchingRange ? (
+                                    {isFetchingRange && (
                                         <span className="inline-flex items-center gap-1 rounded-full bg-[var(--nepal-blue-soft)] px-2 py-0.5 text-[10px] font-semibold text-[var(--nepal-blue)] animate-pulse">
                                             <svg className="animate-spin h-2.5 w-2.5" viewBox="0 0 24 24" fill="none">
                                                 <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
@@ -573,16 +468,11 @@ export default function AdminAnalytics(props: any) {
                                             </svg>
                                             Updating...
                                         </span>
-                                    ) : (
-                                        <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                                            Live Telemetry
-                                        </span>
                                     )}
                                 </div>
                                 <p className="mt-0.5 text-xs text-[var(--text-muted)]">
-                                    {firstDate && lastDate ? `${firstDate} — ${lastDate}` : 'Historical daily query activity'}
-                                    {trend.length > 0 && ` (${trend.length} days plotted)`}
+                                    {firstDate && lastDate ? `${firstDate} — ${lastDate}` : 'Historical daily search activity'}
+                                    {trend.length > 0 && ` (${trend.length} days)`}
                                 </p>
                             </div>
                         </div>
@@ -623,7 +513,7 @@ export default function AdminAnalytics(props: any) {
                                             ? 'bg-purple-600 text-white shadow-xs font-bold'
                                             : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                                     }`}
-                                    title="Show match rate percentage trajectory"
+                                    title="Show match rate percentage trend"
                                 >
                                     Match Rate %
                                 </button>
@@ -827,12 +717,12 @@ export default function AdminAnalytics(props: any) {
                             <path d="M3 9h18" />
                             <path d="M9 21V9" />
                         </svg>
-                        <p className="font-medium text-[var(--text-secondary)]">No telemetry records available for this period</p>
-                        <p className="text-[11px]">Select another time horizon or custom date range</p>
+                        <p className="font-medium text-[var(--text-secondary)]">No search records available for this period</p>
+                        <p className="text-[11px]">Select another time range or custom dates</p>
                     </div>
                 ) : (
                     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 sm:gap-5">
-                        {/* ── Left Column: Line Graph (Trajectory & Trend) ── */}
+                        {/* ── Left Column: Line Graph (Trend) ── */}
                         <div className="dev-glass-card group relative flex flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-4 sm:p-5 shadow-xs backdrop-blur-md transition-all duration-300 hover:border-blue-500/40 hover:shadow-md">
                             <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-blue-500/70 to-transparent" />
 
@@ -847,10 +737,10 @@ export default function AdminAnalytics(props: any) {
                                     </div>
                                     <div>
                                         <h4 className="text-sm font-bold text-[var(--text-primary)]">
-                                            Verification Trajectory
+                                            Daily Search Trend
                                         </h4>
                                         <p className="text-[11px] text-[var(--text-muted)]">
-                                            Continuous volume spline & verification momentum
+                                            Daily searches vs printed licenses
                                         </p>
                                     </div>
                                 </div>
@@ -1082,7 +972,7 @@ export default function AdminAnalytics(props: any) {
                                             Daily Breakdown
                                         </h4>
                                         <p className="text-[11px] text-[var(--text-muted)]">
-                                            Pillar telemetry & resolution per weekday
+                                            Total vs printed count by day
                                         </p>
                                     </div>
                                 </div>
@@ -1267,8 +1157,8 @@ export default function AdminAnalytics(props: any) {
                             {/* Card Footer Micro-Bar */}
                             <div className="mt-2 flex items-center justify-between border-t border-[var(--border-default)]/40 pt-2.5 text-[11px] text-[var(--text-muted)] font-mono">
                                 <span>Verified: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{foundPeriod.toLocaleString()}</strong></span>
-                                <span>Resolution: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{periodFoundRate}%</strong></span>
-                                <span>Days Plotted: <strong className="text-[var(--text-primary)] font-bold">{trend.length}</strong></span>
+                                <span>Match Rate: <strong className="text-emerald-600 dark:text-emerald-400 font-bold">{periodFoundRate}%</strong></span>
+                                <span>Days Shown: <strong className="text-[var(--text-primary)] font-bold">{trend.length}</strong></span>
                             </div>
                         </div>
                     </div>
@@ -1360,7 +1250,7 @@ export default function AdminAnalytics(props: any) {
                                         <th className="py-2.5 px-3.5 text-right">Total Lookups</th>
                                         <th className="py-2.5 px-3.5 text-right">Printed (Found)</th>
                                         <th className="py-2.5 px-3.5 text-right">Not Found</th>
-                                        <th className="py-2.5 px-3.5 text-right">Resolution Rate</th>
+                                        <th className="py-2.5 px-3.5 text-right">Match Rate</th>
                                         <th className="py-2.5 px-3.5 text-right">Daily Share</th>
                                     </tr>
                                 </thead>
