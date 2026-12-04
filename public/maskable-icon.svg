@@ -2,11 +2,11 @@
   <defs>
     <style>
       .bg {
-        fill: #ffffff;
+        fill: #edf1f7;
       }
       @media (prefers-color-scheme: dark) {
         .bg {
-          fill: #000000;
+          fill: #0b1220;
         }
       }
     </style>

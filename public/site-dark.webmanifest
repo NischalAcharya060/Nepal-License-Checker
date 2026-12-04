@@ -11,7 +11,7 @@
   "display_override": ["standalone", "minimal-ui", "browser"],
   "orientation": "any",
   "theme_color": "#0b1220",
-  "background_color": "#000000",
+  "background_color": "#0b1220",
   "categories": ["government", "utilities", "productivity"],
   "prefer_related_applications": false,
   "icons": [
@@ -38,12 +38,6 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"
-    },
-    {
-      "src": "/maskable-icon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
-      "purpose": "maskable any"
     },
     {
       "src": "/apple-touch-icon.png",
