@@ -130,7 +130,7 @@ export default function OfficesModal({ isOpen, onClose, copy, language }: Office
         />
         <div
           style={modalStyle}
-          className="relative flex max-h-[83vh] sm:max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[28px] sm:rounded-3xl dev-glass-card shadow-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+          className="public-acrylic-modal relative flex max-h-[83vh] sm:max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
           onClick={(e) => e.stopPropagation()}
         >
           {/* Mobile handle indicator & Swipe Down zone */}
@@ -146,7 +146,7 @@ export default function OfficesModal({ isOpen, onClose, copy, language }: Office
 
           {/* Header */}
           <div
-            className="flex items-start justify-between border-b border-[var(--border-default)] bg-gradient-to-r from-[var(--nepal-blue-soft)] to-transparent p-4 sm:p-5 select-none"
+            className="flex items-start justify-between border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/65 p-4 sm:p-5 select-none"
           >
             <div>
               <div className="flex items-center gap-2">
@@ -334,13 +334,13 @@ export default function OfficesModal({ isOpen, onClose, copy, language }: Office
         >
           <div
             style={{ zIndex: 2001 }}
-            className="relative flex max-h-[83vh] sm:max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:rounded-3xl dev-glass-card shadow-2xl animate-rise-in"
+            className="public-acrylic-modal relative flex max-h-[83vh] sm:max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[24px] sm:rounded-2xl animate-rise-in"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="w-10 h-1 bg-[var(--border-default)] rounded-full mx-auto my-2 sm:hidden" aria-hidden />
 
             {/* Header */}
-            <div className="flex items-start justify-between border-b border-[var(--border-default)] bg-gradient-to-r from-[var(--nepal-blue-soft)] to-transparent p-4 sm:p-5">
+            <div className="flex items-start justify-between border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/65 p-4 sm:p-5">
               <div className="flex items-center gap-3">
                 <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue)] text-white font-mono text-base font-bold shadow-sm">
                   {selectedOffice.code}

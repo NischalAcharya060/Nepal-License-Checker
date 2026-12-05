@@ -106,10 +106,10 @@ export default function EducationalSection({
         {infoTiles.map((tile, i) => (
           <div
             key={tile.key}
-            className={`group hover-lift animate-rise-in rounded-2xl border dev-glass-card p-5 shadow-sm transition-all duration-300 hover:border-[var(--nepal-blue)]/50 ${
+            className={`group public-paper-card public-paper-card-hover hover-lift animate-rise-in rounded-2xl p-5 ${
               tile.highlight
-                ? 'border-[var(--nepal-blue)]/40 bg-gradient-to-b from-[var(--surface-primary)] to-[var(--nepal-blue-soft)]/30'
-                : 'border-[var(--border-default)]/70'
+                ? 'border-[var(--nepal-blue)]/40 bg-[var(--nepal-blue-soft)]/35'
+                : ''
             }`}
             style={{ animationDelay: `${i * 0.06}s` }}
           >
@@ -170,7 +170,7 @@ export default function EducationalSection({
       </div>
 
       {/* Regional Offices & Provinces Coverage Strip - High SEO & User Value */}
-      <div className="mt-4 rounded-2xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)]/80 p-4 shadow-2xs backdrop-blur-sm sm:p-5">
+      <div className="public-paper-card mt-4 rounded-2xl p-4 sm:p-5">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)]">

@@ -130,10 +130,10 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
   return (
     <section
       id="faq"
-      className="mt-8 overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] shadow-sm"
+      className="public-paper-card mt-8 overflow-hidden rounded-2xl"
       aria-labelledby="faq-heading"
     >
-      <div className="border-b border-[var(--border-default)] px-5 py-4 sm:px-6">
+      <div className="border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/55 px-5 py-4 sm:px-6">
         <div className="mb-1 flex items-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full bg-[var(--nepal-red)]/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-[0.08em] text-[var(--nepal-red)]">
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -170,7 +170,7 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
           {faqs.map((f, idx) => (
             <details
               key={idx}
-              className="group rounded-xl border border-[var(--border-default)]/70 bg-[var(--surface-primary)] p-4 sm:p-5 transition-all duration-200 hover-lift hover:border-[var(--nepal-blue)]/50 hover:bg-[var(--bg-secondary)]/30 shadow-2xs"
+              className="group public-paper-card public-paper-card-hover rounded-xl p-4 sm:p-5 hover-lift"
             >
               <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-sm font-bold text-[var(--text-primary)]">
                 <span className="min-w-0 flex-1">{f.q}</span>

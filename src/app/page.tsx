@@ -384,23 +384,9 @@ export default function Home() {
   }, [])
 
   return (
-    <main className="relative min-h-screen overflow-hidden print:min-h-0 print:overflow-visible print:static">
+    <main className="public-canvas relative min-h-screen overflow-hidden print:bg-white print:bg-none print:min-h-0 print:overflow-visible print:static">
       {/* Offline / connection-lost notice */}
       <OfflineBanner language={language} />
-
-      {/* Background ambient depth & grid */}
-      <div className="pointer-events-none absolute inset-0 -z-0 print:hidden overflow-hidden" aria-hidden="true">
-        <div className="absolute inset-0 dev-dot-pattern opacity-35 [mask-image:radial-gradient(ellipse_60%_50%_at_50%_20%,#000_70%,transparent_100%)]" />
-        <div className="animate-float-soft absolute -top-24 -left-24 h-96 w-96 rounded-full bg-[var(--nepal-blue)]/12 blur-3xl" />
-        <div
-          className="animate-float-soft absolute top-20 -right-24 h-96 w-96 rounded-full bg-[var(--nepal-red)]/10 blur-3xl"
-          style={{ animationDelay: '0.8s' }}
-        />
-        <div
-          className="animate-float-soft absolute bottom-1/4 left-1/3 h-80 w-80 rounded-full bg-[var(--nepal-blue)]/8 blur-3xl"
-          style={{ animationDelay: '1.4s' }}
-        />
-      </div>
 
       {/* Modular Navbar */}
       <Navbar
@@ -424,7 +410,7 @@ export default function Home() {
           <div
             role="status"
             aria-live="polite"
-            className="mx-auto mb-4 w-full max-w-3xl lg:max-w-4xl rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 sm:p-3.5 text-xs shadow-md shadow-amber-500/5 backdrop-blur-md animate-fade-in"
+            className="mx-auto mb-4 w-full max-w-3xl lg:max-w-4xl rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 sm:p-3.5 text-xs shadow-xs animate-fade-in"
           >
             <div className="flex items-center gap-2.5 sm:gap-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-amber-500/20 text-amber-700 dark:text-amber-400">
@@ -473,22 +459,16 @@ export default function Home() {
           />
 
           {/* License Query Form */}
-          <div className="relative mx-auto w-full max-w-3xl lg:max-w-4xl print:hidden group">
-            <div
-              className="pointer-events-none absolute -inset-1 rounded-3xl bg-gradient-to-r from-[var(--nepal-blue)]/15 via-[var(--nepal-red)]/10 to-[var(--nepal-blue)]/15 opacity-50 blur-xl transition-opacity duration-700 group-hover:opacity-85 animate-soft-glow"
-              aria-hidden="true"
+          <div className="relative mx-auto w-full max-w-3xl lg:max-w-4xl print:hidden">
+            <LicenseForm
+              onSubmit={checkLicense}
+              onReset={reset}
+              loading={searchState === 'loading'}
+              copy={copy.form}
+              language={language}
+              externalNumber={externalNumber}
+              lockoutUntil={lockoutUntil}
             />
-            <div className="relative">
-              <LicenseForm
-                onSubmit={checkLicense}
-                onReset={reset}
-                loading={searchState === 'loading'}
-                copy={copy.form}
-                language={language}
-                externalNumber={externalNumber}
-                lockoutUntil={lockoutUntil}
-              />
-            </div>
           </div>
 
           {/* Result Card */}

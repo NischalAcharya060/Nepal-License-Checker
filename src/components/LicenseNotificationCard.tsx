@@ -332,9 +332,7 @@ export default function LicenseNotificationCard({
   }
 
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-[var(--nepal-blue)]/30 bg-gradient-to-br from-[var(--surface-primary)] via-[var(--surface-primary)] to-[var(--nepal-blue-soft)]/20 p-4 sm:p-5 shadow-sm transition">
-      {/* Decorative background glow */}
-      <div className="pointer-events-none absolute -right-10 -top-10 h-28 w-28 rounded-full bg-[var(--nepal-blue)]/10 blur-2xl" />
+    <div className="public-paper-card relative overflow-hidden rounded-2xl border-[var(--nepal-blue)]/30 p-4 sm:p-5">
 
       {/* Header section with notification bell */}
       <div className="flex items-start gap-3">

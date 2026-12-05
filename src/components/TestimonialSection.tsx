@@ -318,7 +318,7 @@ export default function TestimonialSection({
                         {[1, 2, 3].map((i) => (
                             <div
                                 key={i}
-                                className="shrink-0 w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.85rem)] h-48 rounded-3xl border border-[var(--border-default)]/60 bg-[var(--surface-primary)]/50 p-5 animate-pulse"
+                                className="public-paper-card shrink-0 w-full sm:w-[calc(50%-0.625rem)] lg:w-[calc(33.333%-0.85rem)] h-48 rounded-2xl p-5 animate-pulse"
                             >
                                 <div className="flex items-center gap-3">
                                     <div className="h-10 w-10 rounded-full bg-[var(--border-default)]/60" />
@@ -335,7 +335,7 @@ export default function TestimonialSection({
                         ))}
                     </div>
                 ) : testimonials.length === 0 ? (
-                    <div className="rounded-3xl border border-[var(--border-default)]/70 dev-glass-card p-8 text-center">
+                    <div className="public-paper-card rounded-2xl p-8 text-center">
                         <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] mx-auto mb-3">
                             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -365,15 +365,15 @@ export default function TestimonialSection({
                     // Single item view (no carousel needed)
                     <div className="max-w-md mx-auto py-2">
                         <div
-                            className={`flex flex-col justify-between rounded-3xl border dev-glass-card p-5 sm:p-6 transition hover:shadow-md ${
+                            className={`public-paper-card public-paper-card-hover flex flex-col justify-between rounded-2xl p-5 sm:p-6 ${
                                 testimonials[0].is_featured
-                                    ? 'border-amber-500/40 bg-gradient-to-br from-amber-500/5 via-[var(--surface-primary)] to-[var(--surface-primary)]'
-                                    : 'border-[var(--border-default)] bg-[var(--surface-primary)]'
+                                    ? 'border-amber-500/45 bg-amber-500/[0.04]'
+                                    : ''
                             }`}
                         >
                             <div className="flex items-start justify-between gap-3">
                                 <div className="flex items-center gap-3">
-                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--nepal-blue)] to-indigo-600 text-sm font-black text-white shadow-xs">
+                                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue)] text-sm font-black text-white shadow-xs">
                                         {testimonials[0].name.charAt(0).toUpperCase()}
                                     </div>
                                     <div>
@@ -437,17 +437,17 @@ export default function TestimonialSection({
                                         className="shrink-0 px-2 sm:px-2.5 py-2"
                                     >
                                         <div
-                                            className={`h-full flex flex-col justify-between rounded-3xl border dev-glass-card p-5 sm:p-6 transition duration-300 hover:shadow-xl ${
+                                            className={`public-paper-card public-paper-card-hover h-full flex flex-col justify-between rounded-2xl p-5 sm:p-6 ${
                                                 t.is_featured
-                                                    ? 'border-amber-500/40 bg-gradient-to-br from-amber-500/5 via-[var(--surface-primary)] to-[var(--surface-primary)] shadow-xs'
-                                                    : 'border-[var(--border-default)]/70 bg-[var(--surface-primary)]'
+                                                    ? 'border-amber-500/45 bg-amber-500/[0.04]'
+                                                    : ''
                                             }`}
                                         >
                                             <div>
                                                 {/* Top Row: User Avatar & Info & Stars */}
                                                 <div className="flex items-start justify-between gap-3">
                                                     <div className="flex items-center gap-3">
-                                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-[var(--nepal-blue)] to-indigo-600 text-sm font-black text-white shadow-xs">
+                                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue)] text-sm font-black text-white shadow-xs">
                                                             {t.name.charAt(0).toUpperCase()}
                                                         </div>
                                                         <div>

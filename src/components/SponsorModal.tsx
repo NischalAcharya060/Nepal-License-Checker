@@ -148,7 +148,7 @@ export default function SponsorModal({
       />
       <div
         style={modalStyle}
-        className="relative flex max-h-[83vh] sm:max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:rounded-3xl dev-glass-card shadow-2xl border border-[var(--border-default)] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="public-acrylic-modal relative flex max-h-[83vh] sm:max-h-[88vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile Swipe-to-Close Drag Indicator */}

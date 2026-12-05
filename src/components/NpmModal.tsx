@@ -118,7 +118,7 @@ export default function NpmModal({ isOpen, onClose, language }: NpmModalProps) {
       />
       <div
         style={modalStyle}
-        className="relative flex max-h-[83vh] sm:max-h-[90vh] w-full max-w-5xl xl:max-w-[1080px] flex-col overflow-hidden rounded-t-[28px] sm:rounded-3xl dev-glass-card shadow-2xl border border-[var(--border-default)] pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+        className="public-acrylic-modal relative flex max-h-[83vh] sm:max-h-[90vh] w-full max-w-5xl xl:max-w-[1080px] flex-col overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile handle indicator & Swipe Down zone */}
@@ -133,7 +133,7 @@ export default function NpmModal({ isOpen, onClose, language }: NpmModalProps) {
         </div>
 
         {/* Modal Header */}
-        <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-gradient-to-r from-[var(--nepal-red)]/10 via-[var(--nepal-blue)]/10 to-transparent px-5 py-4 sm:px-7">
+        <div className="flex items-center justify-between border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/65 px-5 py-4 sm:px-7">
           <div className="flex items-center gap-3.5">
             <div
               className={`flex h-11 w-11 items-center justify-center rounded-2xl p-2 shadow-sm shrink-0 transition-all duration-300 ${

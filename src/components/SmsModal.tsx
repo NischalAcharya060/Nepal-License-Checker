@@ -43,7 +43,7 @@ export default function SmsModal({ isOpen, onClose, copy }: SmsModalProps) {
       />
       <div
         style={modalStyle}
-        className="relative flex max-h-[83vh] sm:max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[28px] sm:rounded-3xl dev-glass-card shadow-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="public-acrylic-modal relative flex max-h-[83vh] sm:max-h-[85vh] w-full max-w-lg flex-col overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile handle indicator & Swipe Down zone */}
@@ -59,7 +59,7 @@ export default function SmsModal({ isOpen, onClose, copy }: SmsModalProps) {
 
         {/* Header */}
         <div
-          className="flex items-start justify-between border-b border-[var(--border-default)] bg-gradient-to-r from-[var(--nepal-blue-soft)] to-transparent p-4 sm:p-5 select-none"
+          className="flex items-start justify-between border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/65 p-4 sm:p-5 select-none"
         >
           <div className="flex items-center gap-3">
             <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--nepal-blue)] text-white shadow-sm">

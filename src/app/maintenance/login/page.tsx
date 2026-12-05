@@ -17,13 +17,7 @@ export const dynamic = 'force-static'
 
 export default function MaintenanceLoginPage() {
   return (
-    <main className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg-primary)] px-4 py-8 overflow-hidden">
-      {/* Refined Ambient Background Gradient Glow */}
-      <div className="pointer-events-none absolute inset-0 -z-10 overflow-hidden" aria-hidden="true">
-        <div className="absolute -top-40 -left-40 h-96 w-96 rounded-full bg-[var(--nepal-blue)]/12 blur-3xl" />
-        <div className="absolute -bottom-40 -right-40 h-96 w-96 rounded-full bg-red-500/8 blur-3xl" />
-      </div>
-
+    <main className="public-canvas relative flex min-h-screen flex-col items-center justify-center px-4 py-8 overflow-hidden">
       <div className="relative w-full max-w-md animate-rise-in">
         {/* Brand Header */}
         <div className="mb-8 flex flex-col items-center text-center">
@@ -69,8 +63,8 @@ export default function MaintenanceLoginPage() {
         </div>
 
         {/* Login Card */}
-        <div className="relative overflow-hidden rounded-3xl border border-[var(--border-default)] bg-[var(--surface-primary)]/90 backdrop-blur-xl p-6 sm:p-8 shadow-xl">
-          <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[var(--nepal-blue)] to-transparent opacity-90" />
+        <div className="public-paper-card relative overflow-hidden rounded-2xl p-6 sm:p-8">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[var(--nepal-blue)]" />
 
           <MaintenanceLoginForm />
 

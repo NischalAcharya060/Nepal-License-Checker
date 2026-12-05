@@ -94,7 +94,7 @@ export default function Navbar({
   }
 
   return (
-    <nav className="sticky top-0 z-40 border-b border-[var(--border-default)]/70 bg-[var(--surface-primary)]/80 backdrop-blur-xl shadow-xs print:hidden">
+    <nav className="public-acrylic-bar sticky top-0 z-40 shadow-2xs print:hidden">
       <div className="mx-auto flex w-full max-w-7xl lg:max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 py-2 sm:px-6 lg:px-8 sm:py-2.5">
         {/* Logo & Portal Branding */}
         <Link
@@ -372,7 +372,7 @@ export default function Navbar({
 
       {/* Collapsible Mobile Menu Drawer (<sm) */}
       {isMobileMenuOpen && (
-        <div className="border-t border-[var(--border-default)]/70 bg-[var(--surface-primary)]/95 backdrop-blur-xl px-3.5 py-3 sm:hidden animate-in fade-in slide-in-from-top-2 duration-200 max-h-[calc(100vh-60px)] overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="public-acrylic-modal border-x-0 border-b-0 border-t border-[var(--border-default)] px-3.5 py-3 sm:hidden animate-in fade-in slide-in-from-top-2 duration-200 max-h-[calc(100vh-60px)] overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div className="flex flex-col gap-2">
             {/* Quick Settings & Mode Switcher in Mobile Drawer */}
             <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 p-2">

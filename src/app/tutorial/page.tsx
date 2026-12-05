@@ -116,15 +116,10 @@ const steps = [
 
 export default function TutorialPage() {
   return (
-    <main className="relative min-h-[90vh] overflow-hidden px-4 py-6 sm:px-6 sm:py-10">
+    <main className="public-canvas relative min-h-[90vh] overflow-hidden px-4 py-6 sm:px-6 sm:py-10">
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(videoObject) }}
-      />
-
-      <div
-        className="pointer-events-none absolute -top-32 left-1/2 h-80 w-full max-w-2xl -translate-x-1/2 rounded-full bg-gradient-to-br from-[var(--nepal-blue)]/10 via-[var(--nepal-red)]/5 to-transparent blur-3xl"
-        aria-hidden
       />
 
       <div className="relative mx-auto w-full max-w-5xl animate-rise-in">
@@ -158,7 +153,7 @@ export default function TutorialPage() {
         </header>
 
         {/* Watch page: the video IS the main content of this page */}
-        <div className="overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] shadow-sm">
+        <div className="public-paper-card overflow-hidden rounded-2xl">
           <video
             className="aspect-video w-full bg-black"
             controls
@@ -200,9 +195,9 @@ export default function TutorialPage() {
         {/* Steps recap */}
         <section
           aria-labelledby="steps-heading"
-          className="mt-6 overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] shadow-sm"
+          className="public-paper-card mt-6 overflow-hidden rounded-2xl"
         >
-          <div className="border-b border-[var(--border-default)] bg-gradient-to-r from-[var(--nepal-blue-soft)] to-transparent px-5 py-3.5 sm:px-6">
+          <div className="border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/65 px-5 py-3.5 sm:px-6">
             <h2 id="steps-heading" className="text-base font-extrabold text-[var(--text-primary)] sm:text-lg">
               Steps shown in the video
             </h2>

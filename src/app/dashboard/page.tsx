@@ -973,9 +973,9 @@ export default function UserDashboardPage() {
     const pendingCount = licenses.filter((l) => l.status !== 'ready').length
 
     return (
-        <main className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)] transition-colors pb-20 selection:bg-[var(--nepal-blue)]/20">
+        <main className="public-canvas min-h-screen text-[var(--text-primary)] transition-colors pb-20 selection:bg-[var(--nepal-blue)]/20">
             {/* Top Navigation Bar */}
-            <header className="sticky top-0 z-30 border-b border-[var(--border-default)] bg-[var(--surface-primary)]/85 backdrop-blur-xl transition-all">
+            <header className="public-acrylic-bar sticky top-0 z-30 transition-all">
                 <div className="mx-auto flex w-full max-w-7xl 2xl:max-w-[1440px] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
                     {/* Brand */}
                     <div className="flex items-center gap-3">
@@ -1046,7 +1046,7 @@ export default function UserDashboardPage() {
             {/* Main Container */}
             <div className="mx-auto w-full max-w-7xl 2xl:max-w-[1440px] px-4 pt-5 sm:px-6 lg:px-8 sm:pt-7 space-y-6 sm:space-y-7">
                 {/* Hero Greeting & Stats Banner */}
-                <div className="relative rounded-2xl sm:rounded-3xl border border-[var(--border-default)] bg-gradient-to-br from-[var(--nepal-blue)]/10 via-[var(--surface-primary)] to-[var(--bg-secondary)]/40 p-5 sm:p-7 shadow-xl overflow-hidden">
+                <div className="public-paper-card relative rounded-2xl p-5 sm:p-7 overflow-hidden">
                     {/* Background subtle watermark icon */}
                     <div className="pointer-events-none absolute -right-6 -bottom-6 text-[var(--nepal-blue)]/5 dark:text-[var(--nepal-blue)]/10">
                         <svg width="180" height="180" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1">
@@ -1504,10 +1504,10 @@ export default function UserDashboardPage() {
                                     return (
                                         <div
                                             key={item.id}
-                                            className={`group relative rounded-2xl sm:rounded-3xl border dev-glass-card p-5 sm:p-6 shadow-sm hover:shadow-xl transition-all duration-300 flex flex-col justify-between space-y-5 ${
+                                            className={`public-paper-card public-paper-card-hover group relative rounded-2xl p-5 sm:p-6 flex flex-col justify-between space-y-5 ${
                                                 isRecentlyUpdated
                                                     ? 'border-emerald-500 ring-2 ring-emerald-500/30 bg-emerald-500/5'
-                                                    : 'border-[var(--border-default)] bg-[var(--surface-primary)]'
+                                                    : ''
                                             }`}
                                         >
                                             {/* Top Checking Progress Shimmer */}
@@ -2151,7 +2151,7 @@ export default function UserDashboardPage() {
                         if (e.target === e.currentTarget) setIsAddModalOpen(false)
                     }}
                 >
-                    <div className="w-full max-w-lg rounded-2xl sm:rounded-3xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-6 sm:p-7 shadow-2xl space-y-4">
+                    <div className="public-acrylic-modal w-full max-w-lg rounded-2xl p-6 sm:p-7 space-y-4">
                         <div className="flex items-center justify-between pb-3 border-b border-[var(--border-default)]">
                             <div>
                                 <h3 className="text-base font-extrabold text-[var(--text-primary)]">

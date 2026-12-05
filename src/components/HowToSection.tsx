@@ -70,10 +70,10 @@ export default function HowToSection({ language, lastUpdatedAt }: HowToSectionPr
   return (
     <section
       id="how-to-check"
-      className="mt-8 overflow-hidden rounded-3xl border border-[var(--border-default)] bg-[var(--surface-primary)] shadow-xs"
+      className="public-paper-card mt-8 overflow-hidden rounded-2xl"
       aria-labelledby="how-to-heading"
     >
-      <div className="border-b border-[var(--border-default)] bg-gradient-to-r from-[var(--nepal-blue-soft)]/60 to-transparent px-5 py-5 sm:px-8">
+      <div className="border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/55 px-5 py-5 sm:px-8">
         <div className="mb-2 flex items-center gap-2">
           <span className="inline-flex items-center gap-2 rounded-full bg-[var(--nepal-blue)]/10 px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[var(--nepal-blue)] border border-[var(--nepal-blue)]/20">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -177,7 +177,7 @@ export default function HowToSection({ language, lastUpdatedAt }: HowToSectionPr
               {steps.map((s, idx) => (
                 <li
                   key={idx}
-                  className="group flex gap-3.5 rounded-2xl border border-[var(--border-default)]/70 dev-glass-card p-4 sm:p-4.5 shadow-2xs hover-lift transition-all duration-200 hover:border-[var(--nepal-blue)]/50"
+                  className="group public-paper-card public-paper-card-hover flex gap-3.5 rounded-xl p-4 sm:p-4.5 hover-lift"
                 >
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue)] font-mono tabular-nums text-xs font-black text-white shadow-xs transition-transform duration-200 group-hover:scale-110">
                     {idx + 1}

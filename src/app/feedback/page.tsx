@@ -202,7 +202,7 @@ function FeedbackContent() {
   })
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] px-4 py-8 sm:px-6 sm:py-12 text-[var(--text-primary)]">
+    <div className="public-canvas min-h-screen px-4 py-8 sm:px-6 sm:py-12 text-[var(--text-primary)]">
       <div className="mx-auto max-w-2xl">
         {/* Top Branding */}
         <div className="text-center mb-8">
@@ -242,7 +242,10 @@ function FeedbackContent() {
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <span>✍️</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+            </svg>
             <span>Submit Inquiry / Report</span>
           </button>
           <button
@@ -259,14 +262,17 @@ function FeedbackContent() {
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <span>🔍</span>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
             <span>Track Status (Email / Ref No)</span>
           </button>
         </div>
 
         {/* TAB 1: SUBMIT INQUIRY */}
         {activeTab === 'submit' && (
-          <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-6 sm:p-8 shadow-sm">
+          <div className="public-paper-card rounded-2xl p-6 sm:p-8">
             {isSuccess ? (
               <div className="py-6 text-center">
                 <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[var(--success-bg)] text-3xl text-[var(--success)] shadow-xs">

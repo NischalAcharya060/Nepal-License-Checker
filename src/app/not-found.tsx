@@ -13,13 +13,7 @@ export const metadata: Metadata = {
 
 export default function NotFound() {
   return (
-    <main className="relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden px-4 py-8 sm:px-6">
-      {/* Ambient Lighting Gradients */}
-      <div
-        className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-80 w-full max-w-lg rounded-full bg-gradient-to-br from-[var(--nepal-blue)]/10 via-[var(--nepal-red)]/5 to-transparent blur-3xl"
-        aria-hidden
-      />
-
+    <main className="public-canvas relative flex min-h-[90vh] flex-col items-center justify-center overflow-hidden px-4 py-8 sm:px-6">
       <div className="relative flex w-full max-w-lg flex-col justify-center animate-rise-in text-center">
         {/* Brand Logo & Ribbon */}
         <div className="mb-4 flex flex-col items-center">
@@ -46,8 +40,8 @@ export default function NotFound() {
           </p>
         </div>
 
-        {/* Main 404 Glassmorphic Card */}
-        <div className="rounded-3xl border border-[var(--border-default)] bg-[var(--surface-primary)]/90 p-5 shadow-xl shadow-black/[0.04] backdrop-blur-md sm:p-8">
+        {/* Main 404 Paper Card */}
+        <div className="public-paper-card rounded-2xl p-5 sm:p-8">
           {/* Status Badge */}
           <div className="flex justify-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-1 text-[11px] font-extrabold uppercase tracking-wider text-[var(--warning-text)] shadow-2xs">
@@ -100,7 +94,11 @@ export default function NotFound() {
               href="/?view=offices"
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] hover:text-[var(--nepal-blue)]"
             >
-              <span>🏢</span>
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
+                <path d="M9 22v-4h6v4" />
+                <path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01" />
+              </svg>
               <span>Offices Directory</span>
             </Link>
           </div>

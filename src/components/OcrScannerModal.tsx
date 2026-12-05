@@ -598,7 +598,7 @@ export default function OcrScannerModal({
         aria-label={modalTitle}
         style={modalStyle}
         {...containerProps}
-        className="relative w-full max-w-lg overflow-hidden rounded-t-[28px] sm:rounded-3xl dev-glass-card shadow-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] max-h-[92vh] sm:max-h-[90vh] flex flex-col"
+        className="public-acrylic-modal relative w-full max-w-lg overflow-hidden rounded-t-[24px] sm:rounded-2xl max-h-[92vh] sm:max-h-[90vh] flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Mobile handle indicator & Swipe Down zone */}
@@ -631,7 +631,7 @@ export default function OcrScannerModal({
           {...handleProps}
         >
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--nepal-blue)] to-[var(--nepal-blue-mid)] text-white shadow-xs shrink-0">
+            <div className="flex h-9 w-9 min-[380px]:h-10 min-[380px]:w-10 items-center justify-center rounded-xl bg-[var(--nepal-blue)] text-white shadow-xs shrink-0">
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
@@ -866,7 +866,7 @@ export default function OcrScannerModal({
                 type="button"
                 onClick={() => processOcr(previewImage)}
                 disabled={scanning}
-                className="flex-1 inline-flex h-10 min-[380px]:h-11 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[var(--nepal-blue)] to-[var(--nepal-blue-mid)] px-3 text-xs min-[380px]:text-sm font-bold text-white shadow-md transition hover:brightness-110 active:scale-95 disabled:opacity-50 cursor-pointer"
+                className="flex-1 inline-flex h-10 min-[380px]:h-11 items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-3 text-xs min-[380px]:text-sm font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-dark)] active:scale-95 disabled:opacity-50 cursor-pointer"
               >
                 {scanning ? (
                   <>
@@ -892,7 +892,7 @@ export default function OcrScannerModal({
                   type="button"
                   onClick={capturePhotoFromVideo}
                   disabled={scanning}
-                  className="w-full sm:flex-1 inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[var(--nepal-blue)] to-[var(--nepal-blue-mid)] px-4 text-xs min-[380px]:text-sm font-bold text-white shadow-md transition hover:scale-101 hover:brightness-110 active:scale-98 cursor-pointer"
+                  className="w-full sm:flex-1 inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-4 text-xs min-[380px]:text-sm font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-dark)] active:scale-98 cursor-pointer"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
                     <circle cx="12" cy="12" r="10" />
@@ -908,7 +908,7 @@ export default function OcrScannerModal({
                 <button
                   type="button"
                   onClick={() => cameraInputRef.current?.click()}
-                  className="w-full sm:flex-1 inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-[var(--nepal-blue)] to-[var(--nepal-blue-mid)] px-4 text-xs min-[380px]:text-sm font-bold text-white shadow-md transition hover:brightness-110 active:scale-98 cursor-pointer"
+                  className="w-full sm:flex-1 inline-flex h-11 sm:h-12 items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-4 text-xs min-[380px]:text-sm font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-dark)] active:scale-98 cursor-pointer"
                 >
                   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />

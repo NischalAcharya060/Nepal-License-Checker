@@ -369,7 +369,7 @@ export default function LoginPage() {
     const isNe = language === 'ne'
 
     return (
-        <main className="relative flex min-h-screen flex-col items-center justify-center bg-[var(--bg-primary)] px-3 py-6 sm:px-4 sm:py-10 text-[var(--text-primary)] transition-colors">
+        <main className="public-canvas relative flex min-h-screen flex-col items-center justify-center px-3 py-6 sm:px-4 sm:py-10 text-[var(--text-primary)] transition-colors">
             <div className="w-full max-w-4xl lg:max-w-5xl space-y-3.5 sm:space-y-4">
                 {/* Header Navigation & Language Switch */}
                 <div className="flex items-center justify-between px-1">
@@ -407,10 +407,10 @@ export default function LoginPage() {
                     </div>
                 </div>
 
-                {/* Wide 2-Column Authentication Card (Matches media_1795181957762_eafbd416.jpg) */}
-                <div className="rounded-2xl sm:rounded-3xl border border-[var(--border-default)] bg-[var(--surface-primary)] dev-glass-card shadow-xl sm:shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
+                {/* Wide 2-Column Authentication Paper Card */}
+                <div className="public-paper-card rounded-2xl overflow-hidden grid grid-cols-1 md:grid-cols-12">
                     {/* Left Panel: Desktop Showcase Only (Hidden on mobile to eliminate clutter) */}
-                    <div className="hidden md:flex md:col-span-5 p-7 lg:p-10 bg-gradient-to-br from-[var(--nepal-blue)]/10 via-[var(--bg-secondary)]/40 to-transparent flex-col justify-between space-y-6">
+                    <div className="hidden md:flex md:col-span-5 p-7 lg:p-10 bg-[var(--bg-secondary)]/55 border-r border-[var(--border-default)] flex-col justify-between space-y-6">
                         <div>
                             {/* Logo & Platform Name */}
                             <div className="flex items-center gap-3 mb-6">

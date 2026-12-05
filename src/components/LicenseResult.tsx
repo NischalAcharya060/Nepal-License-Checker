@@ -190,8 +190,8 @@ export default function LicenseResult({
   // 1. Error state
   if (state === 'error') {
     return (
-      <div className="animate-rise-in overflow-hidden rounded-2xl border border-[var(--error-border)] bg-[var(--surface-primary)] shadow-sm print:hidden">
-        <div className="flex items-center justify-between gap-3 bg-gradient-to-r from-[var(--error)] to-[#e74c3c] px-4 py-5 sm:px-6">
+      <div className="public-paper-card animate-rise-in overflow-hidden rounded-2xl border-[var(--error-border)] print:hidden">
+        <div className="flex items-center justify-between gap-3 bg-[var(--error)] px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white/20">
               <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -276,8 +276,8 @@ export default function LicenseResult({
   // 2. Not Found state
   if (state === 'not_found') {
     return (
-      <div className="animate-rise-in overflow-hidden rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] shadow-sm print:hidden">
-        <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[#c0392b] to-[#d35400] px-4 py-5 sm:px-6">
+      <div className="public-paper-card animate-rise-in overflow-hidden rounded-2xl print:hidden">
+        <div className="flex flex-wrap items-center justify-between gap-3 bg-[#b45309] dark:bg-[#92400e] px-4 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white/20">
               <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -432,9 +432,9 @@ export default function LicenseResult({
     return (
       <>
         {/* ─── 1. INTERACTIVE SCREEN CARD (Visible on Screen, Hidden during Print) ─── */}
-        <div className="dev-glass-card hover-lift animate-rise-in overflow-hidden rounded-3xl border border-[var(--success-border)] bg-[var(--surface-primary)] shadow-xl print:hidden">
+        <div className="public-paper-card animate-rise-in overflow-hidden rounded-2xl border-[var(--success-border)] print:hidden">
           {/* Verification banner */}
-          <div className="flex flex-wrap items-center justify-between gap-3 bg-gradient-to-r from-[var(--success)] via-[#14a366] to-[#0d7348] px-4 py-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 bg-[var(--success)] px-4 py-4 sm:px-6">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white/20 shadow-inner">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">

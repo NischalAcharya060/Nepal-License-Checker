@@ -167,7 +167,7 @@ export default function ScrollProgressButton({ threshold = 40 }: ScrollProgressB
         ref={buttonRef}
         type="button"
         onClick={handleScrollToTop}
-        className="group relative flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-full bg-[var(--surface-primary)]/90 backdrop-blur-md shadow-md border border-[var(--border-default)] text-[var(--text-primary)] transition-[color,border-color,box-shadow] duration-200 hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] hover:shadow-lg active:scale-95 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--nepal-blue)] focus-visible:ring-offset-2"
+        className="public-acrylic-pill group relative flex h-12 w-12 sm:h-13 sm:w-13 items-center justify-center rounded-full text-[var(--text-primary)] hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--nepal-blue)] focus-visible:ring-offset-2"
         aria-label={`Scroll back to top (${percentTooltip}% scrolled)`}
         title={`Back to top (${percentTooltip}%)`}
       >

@@ -277,9 +277,9 @@ export default function UpdatesPage() {
   }, [offices, selectedProvince, search, sortBy, officeCounts, language])
 
   return (
-    <div className="min-h-screen bg-[var(--bg-primary)] text-[var(--text-primary)]">
+    <div className="public-canvas min-h-screen text-[var(--text-primary)]">
       {/* Top Header Navigation */}
-      <header className="sticky top-0 z-40 border-b border-[var(--border-default)]/70 bg-[var(--bg-primary)]/85 backdrop-blur-md">
+      <header className="public-acrylic-bar sticky top-0 z-40">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
           <Link href="/" className="flex items-center gap-2.5 transition hover:opacity-90">
             <Image
@@ -333,7 +333,7 @@ export default function UpdatesPage() {
       <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 sm:py-10">
         {/* Breadcrumb Navigation below navbar */}
         <nav aria-label="Breadcrumb" className="mb-6 flex items-center text-xs font-medium">
-          <ol className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)]/80 px-3 py-1 shadow-2xs backdrop-blur-md">
+          <ol className="public-acrylic-pill inline-flex items-center gap-1.5 rounded-full px-3 py-1">
             <li className="inline-flex items-center">
               <Link
                 href="/"
@@ -451,35 +451,41 @@ export default function UpdatesPage() {
         {/* 2 Clean Executive Metric Cards */}
         <div className="mb-8 grid grid-cols-1 gap-4 sm:grid-cols-2 animate-rise-in">
           {/* Card 1: Total Records */}
-          <div className="relative overflow-hidden rounded-2xl border border-[var(--border-default)] bg-gradient-to-br from-[var(--surface-primary)] to-[var(--nepal-blue-soft)]/20 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+          <div className="public-paper-card relative overflow-hidden rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {language === 'ne' ? 'कुल दर्ता लाइसेन्स अभिलेख' : 'Total Printed Records Indexed'}
                 </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--nepal-blue)] text-white text-base font-bold shadow-xs">
-                  📋
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--nepal-blue)] text-white shadow-xs">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
+                    <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
+                  </svg>
                 </span>
               </div>
-              <div className="mt-4 font-mono text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)]">
+              <div className="mt-4 font-mono tabular-nums text-3xl sm:text-4xl font-black tracking-tight text-[var(--text-primary)]">
                 {isLoading ? '...' : totalRecords.toLocaleString(dateLocale)}
               </div>
             </div>
             <div className="mt-4 flex items-center gap-2 text-xs text-[var(--text-secondary)]">
-              <span className="inline-flex h-2 w-2 rounded-full bg-[var(--success)] animate-glow-pulse" />
+              <span className="inline-flex h-2 w-2 rounded-full bg-[var(--success)]" />
               <span>{language === 'ne' ? '३५ वटै कार्यालयहरूको आधिकारिक विवरण समावेश' : 'Indexed across all 35 transport offices in Nepal'}</span>
             </div>
           </div>
 
           {/* Card 2: Next Scheduled Sync */}
-          <div className="relative overflow-hidden rounded-2xl border border-[var(--border-default)] bg-gradient-to-br from-[var(--surface-primary)] to-[var(--success)]/10 p-5 sm:p-6 shadow-xs flex flex-col justify-between">
+          <div className="public-paper-card relative overflow-hidden rounded-2xl p-5 sm:p-6 flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
                 <span className="text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {language === 'ne' ? 'अर्को तालिकाबद्ध सिङ्क' : 'Next Automated Synchronization'}
                 </span>
-                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--success)] text-white text-base font-bold shadow-xs">
-                  ⏱️
+                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--success)] text-white shadow-xs">
+                  <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <circle cx="12" cy="12" r="10" />
+                    <polyline points="12 6 12 12 16 14" />
+                  </svg>
                 </span>
               </div>
               <div className="mt-4 font-mono text-2xl sm:text-3xl font-black tracking-tight text-[var(--nepal-blue)]">
@@ -704,7 +710,7 @@ export default function UpdatesPage() {
                     {/* Date Item Body */}
                     {entry.saved === 0 ? (
                       /* CASE 1: No licenses added */
-                      <div className="p-6 sm:p-8 text-center bg-gradient-to-b from-[var(--surface-primary)] to-[var(--bg-secondary)]/20">
+                      <div className="p-6 sm:p-8 text-center bg-[var(--bg-secondary)]/30">
                         <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nepal-blue-soft)] text-xl shadow-2xs mb-3">
                           📋
                         </div>
@@ -748,7 +754,7 @@ export default function UpdatesPage() {
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="flex items-start gap-3 min-w-0 flex-1">
-                                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--nepal-blue-soft)] to-transparent font-mono text-xs font-black text-[var(--nepal-blue)] border border-[var(--nepal-blue)]/25">
+                                    <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue-soft)] font-mono text-xs font-black text-[var(--nepal-blue)] border border-[var(--nepal-blue)]/25">
                                       {office ? office.code : '🏛️'}
                                     </span>
                                     <div className="min-w-0 flex-1">
@@ -891,7 +897,7 @@ export default function UpdatesPage() {
                     >
                       {/* Left: Code, Name, Location */}
                       <div className="flex items-start gap-3.5 min-w-0 flex-1">
-                        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[var(--nepal-blue-soft)] to-transparent font-mono text-sm font-black text-[var(--nepal-blue)] border border-[var(--nepal-blue)]/25 shadow-2xs">
+                        <span className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue-soft)] font-mono text-sm font-black text-[var(--nepal-blue)] border border-[var(--nepal-blue)]/25">
                           {office.code}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -963,9 +969,12 @@ export default function UpdatesPage() {
         )}
 
         {/* Bottom Closing CTA Card */}
-        <div className="mt-12 overflow-hidden rounded-2xl border border-[var(--border-default)] bg-gradient-to-br from-[var(--surface-primary)] via-[var(--surface-primary)] to-[var(--nepal-blue-soft)]/25 p-6 sm:p-8 text-center shadow-xs">
-          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-[var(--nepal-blue)] text-white text-xl shadow-xs mb-3">
-            🔍
+        <div className="public-paper-card mt-12 overflow-hidden rounded-2xl p-6 sm:p-8 text-center">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-[var(--nepal-blue)] text-white shadow-xs mb-3">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
           </div>
           <h3 className="text-base sm:text-lg font-black tracking-tight text-[var(--text-primary)]">
             {language === 'ne'

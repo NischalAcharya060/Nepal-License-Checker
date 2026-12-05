@@ -97,9 +97,9 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
         aria-label={copy.popupTitle}
         className="fixed bottom-3 inset-x-3 z-40 mx-auto max-w-md animate-in fade-in slide-in-from-bottom-5 duration-300 sm:hidden print:hidden"
       >
-        <div className="relative overflow-hidden rounded-2xl border border-[var(--nepal-blue)]/40 bg-[var(--surface-primary)]/95 p-4 shadow-2xl backdrop-blur-md">
-          {/* Subtle top accent gradient */}
-          <div className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-[var(--nepal-blue)] via-blue-500 to-[var(--nepal-red)]" />
+        <div className="public-acrylic-modal relative overflow-hidden rounded-2xl border-[var(--nepal-blue)]/35 p-4">
+          {/* Crisp civic top rule */}
+          <div className="absolute inset-x-0 top-0 h-[3px] bg-[var(--nepal-blue)]" />
 
           {/* Close / Dismiss Button */}
           <button

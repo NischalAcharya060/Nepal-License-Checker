@@ -44,7 +44,7 @@ export default function SampleModal({ isOpen, onClose, language }: SampleModalPr
         aria-label="License format guide"
         style={modalStyle}
         {...containerProps}
-        className="relative w-full max-w-xl overflow-hidden rounded-t-[28px] sm:rounded-3xl dev-glass-card shadow-2xl border border-[var(--border-default)] pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="public-acrylic-modal relative w-full max-w-xl overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(1rem,env(safe-area-inset-bottom))]"
         onClick={(event) => event.stopPropagation()}
       >
         {/* Mobile handle indicator & Swipe Down zone */}

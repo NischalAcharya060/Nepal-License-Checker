@@ -26,13 +26,7 @@ export const dynamic = 'force-static'
 
 export default function MaintenancePage() {
   return (
-    <main className="relative flex h-dvh max-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-3 sm:px-6">
-      {/* Ambient Lighting Gradients */}
-      <div
-        className="pointer-events-none absolute -top-32 left-1/2 -translate-x-1/2 h-80 w-full max-w-lg rounded-full bg-gradient-to-br from-[var(--nepal-blue)]/10 via-[var(--nepal-red)]/5 to-transparent blur-3xl"
-        aria-hidden
-      />
-
+    <main className="public-canvas relative flex h-dvh max-h-dvh flex-col items-center justify-center overflow-hidden px-4 py-3 sm:px-6">
       <div className="relative flex w-full max-w-lg flex-col justify-center animate-rise-in">
         {/* Brand Header */}
         <div className="mb-2.5 flex flex-col items-center text-center sm:mb-3">
@@ -59,8 +53,8 @@ export default function MaintenancePage() {
           </p>
         </div>
 
-        {/* Main Glassmorphic Card */}
-        <div className="rounded-3xl border border-[var(--border-default)] bg-[var(--surface-primary)]/90 p-4 shadow-xl shadow-black/[0.04] backdrop-blur-md sm:p-6">
+        {/* Main Paper Card */}
+        <div className="public-paper-card rounded-2xl p-4 sm:p-6">
           {/* Status Badge */}
           <div className="flex justify-center">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--warning-border)] bg-[var(--warning-bg)] px-3 py-1 text-[10px] font-extrabold uppercase tracking-wider text-[var(--warning-text)] shadow-2xs">

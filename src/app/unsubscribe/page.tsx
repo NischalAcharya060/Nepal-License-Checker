@@ -194,10 +194,10 @@ function UnsubscribeContent() {
       </div>
 
       {/* Main card */}
-      <div className="overflow-hidden rounded-3xl border border-[var(--border-default)] bg-[var(--surface-primary)] shadow-sm">
+      <div className="public-paper-card overflow-hidden rounded-2xl">
         {/* Header banner */}
-        <div className="bg-gradient-to-r from-[var(--nepal-blue)] to-[#001f52] px-6 py-6 text-white text-center">
-          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-white/10 backdrop-blur-sm">
+        <div className="bg-[var(--nepal-blue)] px-6 py-6 text-white text-center">
+          <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
             <Image
               src="/License-Checker-Nepal-logo.png"
               alt="Logo"
@@ -463,7 +463,7 @@ function UnsubscribeContent() {
 
 export default function UnsubscribePage() {
   return (
-    <main className="min-h-screen bg-[var(--bg-primary)]">
+    <main className="public-canvas min-h-screen">
       <Toaster position="top-center" />
       <Suspense
         fallback={

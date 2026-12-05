@@ -207,7 +207,7 @@ export default function FeedbackModal({
       />
       <div
         style={modalStyle}
-        className="relative flex flex-col max-h-[83vh] sm:max-h-[88vh] w-full max-w-lg rounded-t-[28px] sm:rounded-3xl dev-glass-card shadow-2xl overflow-hidden pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className="public-acrylic-modal relative flex flex-col max-h-[83vh] sm:max-h-[88vh] w-full max-w-lg rounded-t-[24px] sm:rounded-2xl overflow-hidden pb-[max(1rem,env(safe-area-inset-bottom))]"
       >
         {/* Mobile handle indicator & Swipe Down zone */}
         <div

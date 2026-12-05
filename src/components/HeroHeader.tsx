@@ -84,12 +84,12 @@ export default function HeroHeader({
         </p>
       </header>
 
-      {/* Trust & Authority Stats Bar (Clean High-Precision Card) */}
+      {/* Trust & Authority Stats Bar (Crisp Minimal Paper Bar) */}
       <div
-        className="relative overflow-hidden mx-auto mb-6 flex max-w-4xl flex-wrap items-center justify-center gap-x-6 gap-y-2.5 rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)]/90 backdrop-blur-md px-5 py-3 text-xs font-medium text-[var(--text-secondary)] shadow-xs animate-rise-in transition-all duration-300 print:hidden"
+        className="public-paper-card relative overflow-hidden mx-auto mb-6 flex max-w-4xl flex-wrap items-center justify-center gap-x-6 gap-y-2.5 rounded-xl px-5 py-3 text-xs font-medium text-[var(--text-secondary)] animate-rise-in print:hidden"
         style={{ animationDelay: '0.16s' }}
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-gradient-to-r from-transparent via-[var(--nepal-blue)] to-transparent opacity-75" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[2px] bg-[var(--nepal-blue)] opacity-85" />
         <span className="inline-flex items-center gap-1.5">
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--nepal-blue)]">
             <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -137,7 +137,7 @@ export default function HeroHeader({
         )}
 
         <span className="inline-flex items-center gap-1.5" title={lastUpdatedAt ? new Date(lastUpdatedAt).toISOString() : undefined}>
-          <span className="inline-flex h-2 w-2 rounded-full bg-[var(--success)] animate-glow-pulse" />
+          <span className="inline-flex h-2 w-2 rounded-full bg-[var(--success)]" />
           <span className="text-[var(--text-muted)]">{(language === 'ne' ? 'स्रोत' : 'Source')}:</span>
           <span className="font-mono text-[var(--text-secondary)] font-semibold">dotm.gov.np</span>
         </span>

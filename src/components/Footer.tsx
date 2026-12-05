@@ -111,7 +111,7 @@ export default function Footer({
   const currentYear = 2026
 
   return (
-    <footer className="w-full border-t border-[var(--border-default)]/80 bg-[var(--bg-primary)]/95 pt-10 pb-12 print:hidden text-xs text-[var(--text-secondary)]">
+    <footer className="w-full border-t border-[var(--border-default)] bg-[var(--surface-primary)] pt-10 pb-12 print:hidden text-xs text-[var(--text-secondary)]">
       <div className="mx-auto w-full max-w-7xl lg:max-w-[1440px] px-4 sm:px-6 lg:px-8">
         {/* Top Landscape Header: Brand Info + Operational Status + Action Buttons */}
         <div className="pb-8 border-b border-[var(--border-default)]/70 space-y-5">
@@ -686,7 +686,7 @@ export default function Footer({
           />
           <div
             style={docsSwipe.modalStyle}
-            className="relative flex flex-col w-full max-w-xl max-h-[83vh] sm:max-h-[85vh] overflow-hidden rounded-t-[28px] sm:rounded-3xl bg-[var(--surface-primary)] dev-glass-card shadow-2xl border border-[var(--border-default)] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+            className="public-acrylic-modal relative flex flex-col w-full max-w-xl max-h-[83vh] sm:max-h-[85vh] overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile handle indicator & Swipe Down zone */}
@@ -852,7 +852,7 @@ export default function Footer({
           />
           <div
             style={categoriesSwipe.modalStyle}
-            className="relative flex flex-col w-full max-w-2xl max-h-[83vh] sm:max-h-[85vh] overflow-hidden rounded-t-[28px] sm:rounded-3xl bg-[var(--surface-primary)] dev-glass-card shadow-2xl border border-[var(--border-default)] pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+            className="public-acrylic-modal relative flex flex-col w-full max-w-2xl max-h-[83vh] sm:max-h-[85vh] overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile handle indicator & Swipe Down zone */}

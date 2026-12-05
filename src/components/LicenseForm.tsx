@@ -339,9 +339,9 @@ export default function LicenseForm({
   return (
     <div>
       <div
-        className="relative overflow-hidden antigravity-card animate-rise-in rounded-3xl p-5 sm:p-7 transition-all duration-300 border border-[var(--border-default)]"
+        className="public-paper-card animate-rise-in relative overflow-hidden rounded-2xl p-5 sm:p-7"
       >
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-transparent via-[var(--nepal-blue)] to-transparent opacity-80" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[var(--nepal-blue)]" />
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div className="flex items-center justify-between">
             <label htmlFor="license-number" className="block text-xs font-bold uppercase tracking-wider text-[var(--text-secondary)]">
@@ -383,14 +383,14 @@ export default function LicenseForm({
                 maxLength={14}
                 inputMode="numeric"
                 aria-invalid={!!error}
-                className={`h-12 w-full rounded-2xl border pl-11 font-mono text-[16px] font-semibold tracking-[0.08em] outline-none transition-all duration-300 sm:h-[54px] sm:text-[17px] shadow-2xs ${
+                className={`h-12 w-full rounded-xl border pl-11 font-mono text-[16px] font-semibold tracking-[0.08em] outline-none transition-all duration-200 sm:h-[54px] sm:text-[17px] ${
                   licenseNumber ? 'pr-12' : 'pr-24'
                 } ${
                   error
-                    ? 'border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error)] shadow-[0_0_0_4px_rgba(220,20,60,0.14)]'
+                    ? 'border-[var(--error)] bg-[var(--error-bg)] text-[var(--error)] ring-2 ring-[var(--error)]/20'
                     : focused
-                    ? 'border-[var(--nepal-blue)] bg-[var(--surface-primary)] shadow-[0_0_0_4px_rgba(0,56,147,0.14)]'
-                    : 'border-[var(--border-default)] bg-[var(--bg-secondary)]/70 text-[var(--text-primary)] hover:border-[var(--border-default)]/90'
+                    ? 'border-[var(--nepal-blue)] bg-[var(--surface-primary)] ring-2 ring-[var(--nepal-blue)]/20'
+                    : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-primary)] hover:border-[var(--nepal-blue)]/45'
                 } ${loading ? 'opacity-70' : ''}`}
               />
               {!licenseNumber && !loading && (
@@ -398,7 +398,7 @@ export default function LicenseForm({
                   type="button"
                   disabled={isLockedOut}
                   onClick={handlePasteFromClipboard}
-                  className="antigravity-glass-pill absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-[38px] items-center gap-1.5 rounded-xl px-3.5 py-1.5 text-xs font-bold text-[var(--text-secondary)] shadow-xs transition hover:scale-104 hover:border-[var(--nepal-blue)]/50 hover:text-[var(--nepal-blue)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                  className="public-acrylic-pill absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   aria-label={language === 'ne' ? 'क्लिपबोर्डबाट पेस्ट गर्नुहोस्' : 'Paste license number from clipboard'}
                   title={language === 'ne' ? 'क्लिपबोर्डबाट पेस्ट गर्नुहोस्' : 'Paste from clipboard'}
                 >
@@ -435,7 +435,7 @@ export default function LicenseForm({
                 type="button"
                 disabled={loading || isLockedOut}
                 onClick={() => setIsScanModalOpen(true)}
-                className="group/scan flex h-12 w-12 sm:h-[54px] sm:w-[54px] shrink-0 items-center justify-center rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--nepal-blue)] shadow-xs transition-all duration-300 hover:-translate-y-0.5 hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-light)]/40 hover:shadow-md active:translate-y-0 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                className="group/scan flex h-12 w-12 sm:h-[54px] sm:w-[54px] shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--nepal-blue)] shadow-2xs transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:translate-y-0 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                 aria-label={copy.scanTitle || (language === 'ne' ? 'लाइसेन्स वा रसिद स्क्यान गर्नुहोस्' : 'Scan license or receipt')}
                 title={copy.scanTitle || (language === 'ne' ? 'लाइसेन्स वा रसिद स्क्यान गर्नुहोस्' : 'Scan license or receipt')}
               >
@@ -461,7 +461,7 @@ export default function LicenseForm({
               <button
                 type="submit"
                 disabled={loading || isLockedOut || !!error || !licenseNumber}
-                className="inline-flex h-12 flex-1 sm:flex-initial sm:min-w-[155px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[var(--nepal-blue)] to-[var(--nepal-blue-mid)] px-6 text-sm font-bold text-white shadow-md transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:brightness-110 active:translate-y-0 disabled:cursor-not-allowed disabled:bg-[var(--text-muted)] disabled:from-[var(--text-muted)] disabled:to-[var(--text-muted)] disabled:shadow-none sm:h-[54px] cursor-pointer"
+                className="inline-flex h-12 flex-1 sm:flex-initial sm:min-w-[155px] items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-6 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--nepal-blue-dark)] hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:bg-[var(--text-muted)] disabled:shadow-none sm:h-[54px] cursor-pointer"
               >
                 {isLockedOut ? (
                   <span className="flex items-center gap-1.5 font-mono text-white/95">

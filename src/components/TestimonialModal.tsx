@@ -134,7 +134,7 @@ export default function TestimonialModal({
             />
             <div
                 style={modalStyle}
-                className="relative w-full max-w-lg rounded-t-[28px] sm:rounded-3xl dev-glass-card p-5 sm:p-7 shadow-2xl max-h-[83vh] sm:max-h-[88vh] overflow-y-auto no-scrollbar pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+                className="public-acrylic-modal relative w-full max-w-lg rounded-t-[24px] sm:rounded-2xl p-5 sm:p-7 max-h-[83vh] sm:max-h-[88vh] overflow-y-auto no-scrollbar pb-[max(1.5rem,env(safe-area-inset-bottom))]"
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Mobile handle indicator & Swipe Down zone */}
