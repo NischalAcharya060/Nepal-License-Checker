@@ -56,6 +56,8 @@ export default function AdminAnalytics(props: any) {
     const [rangeMode, setRangeMode] = useState<'7d' | '30d' | '90d' | 'custom'>('7d')
     const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
     const [selectedIndex, setSelectedIndex] = useState<number | null>(null)
+    const [tableSortKey, setTableSortKey] = useState<'date' | 'total' | 'found' | 'notFound' | 'rate'>('date')
+    const [tableSortDir, setTableSortDir] = useState<'desc' | 'asc'>('desc')
 
     // Custom Date Range State
     const [showCustomPicker, setShowCustomPicker] = useState<boolean>(false)
@@ -101,6 +103,15 @@ export default function AdminAnalytics(props: any) {
     }, [rangeMode, stats, standaloneStats, rangeCache, customStart, customEnd])
 
     const trend = useMemo(() => activeStats?.dailyTrend || [], [activeStats?.dailyTrend])
+
+    const handleTableSort = (key: 'date' | 'total' | 'found' | 'notFound' | 'rate') => {
+        if (tableSortKey === key) {
+            setTableSortDir((prev) => (prev === 'desc' ? 'asc' : 'desc'))
+        } else {
+            setTableSortKey(key)
+            setTableSortDir('desc')
+        }
+    }
 
     // Range-aware metrics calculation
     const {
@@ -172,6 +183,24 @@ export default function AdminAnalytics(props: any) {
                 : trend.length - 1
         return trend[activeIdx] || trend[trend.length - 1]
     }, [trend, hoveredIndex, selectedIndex])
+
+    const sortedTableRows = useMemo(() => {
+        const withMeta = trend.map((day, originalIndex) => {
+            const rate = day.total > 0 ? Math.round((day.found / day.total) * 100) : 0
+            const share = totalPeriod > 0 ? Math.round((day.total / totalPeriod) * 100) : 0
+            return { day, originalIndex, rate, share }
+        })
+
+        return withMeta.sort((a, b) => {
+            let diff = 0
+            if (tableSortKey === 'date') diff = a.originalIndex - b.originalIndex
+            else if (tableSortKey === 'total') diff = a.day.total - b.day.total
+            else if (tableSortKey === 'found') diff = a.day.found - b.day.found
+            else if (tableSortKey === 'notFound') diff = a.day.notFound - b.day.notFound
+            else if (tableSortKey === 'rate') diff = a.rate - b.rate
+            return tableSortDir === 'desc' ? -diff : diff
+        })
+    }, [trend, totalPeriod, tableSortKey, tableSortDir])
 
     // Fetch range data from backend
     const handleSelectRange = async (
@@ -295,6 +324,17 @@ export default function AdminAnalytics(props: any) {
     }, [trend, maxDay, usableW, usableH, px, pt])
 
     const displayStats = activeStats || stats
+    const todayTrendBucket = trend.find((d) => d.label === 'Today')
+    const todayPrinted =
+        displayStats?.todayFound !== undefined
+            ? displayStats.todayFound
+            : todayTrendBucket?.found ?? 0
+    const todayNotPrinted =
+        displayStats?.todayNotFound !== undefined
+            ? displayStats.todayNotFound
+            : displayStats
+            ? Math.max(0, displayStats.today - todayPrinted)
+            : 0
 
     return (
         <section aria-label="Search Overview" className="space-y-4 sm:space-y-5">
@@ -373,6 +413,16 @@ export default function AdminAnalytics(props: any) {
                                 : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
                         }`}>
                             {deltaYesterday.positive ? '↑' : '↓'} {deltaYesterday.text.replace(' vs yesterday', '')}
+                        </span>
+                    </div>
+                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] font-mono tabular-nums">
+                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-1.5 py-0.5 font-semibold text-emerald-600 dark:text-emerald-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" aria-hidden="true" />
+                            {displayStats ? todayPrinted.toLocaleString() : '—'} Printed
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-md bg-amber-500/10 px-1.5 py-0.5 font-semibold text-amber-600 dark:text-amber-400">
+                            <span className="h-1.5 w-1.5 rounded-full bg-amber-500" aria-hidden="true" />
+                            {displayStats ? todayNotPrinted.toLocaleString() : '—'} Not Printed
                         </span>
                     </div>
                     <p className="mt-1 text-[11px] text-[var(--text-muted)]">Since midnight local NPT (+05:45)</p>
@@ -720,8 +770,9 @@ export default function AdminAnalytics(props: any) {
                         <p className="font-medium text-[var(--text-secondary)]">No search records available for this period</p>
                         <p className="text-[11px]">Select another time range or custom dates</p>
                     </div>
-                ) : (
-                    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 sm:gap-5">
+                ) : !showLedgerTable ? (
+                    <>
+                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 sm:gap-5">
                         {/* ── Left Column: Line Graph (Trend) ── */}
                         <div className="dev-glass-card group relative flex flex-col justify-between overflow-hidden rounded-2xl sm:rounded-3xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-4 sm:p-5 shadow-xs backdrop-blur-md transition-all duration-300 hover:border-blue-500/40 hover:shadow-md">
                             <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-blue-500/70 to-transparent" />
@@ -1162,9 +1213,7 @@ export default function AdminAnalytics(props: any) {
                             </div>
                         </div>
                     </div>
-                )}
-
-                {/* ── Active Inspection Capsule Bar (Dynamic Island) ── */}
+                    {/* ── Active Inspection Capsule Bar (Dynamic Island) ── */}
                 {activeInspection && (
                     <div className="flex flex-wrap items-center justify-between gap-3.5 rounded-2xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-3 sm:px-4 sm:py-3 text-xs shadow-xs backdrop-blur-md transition-all">
                         <div className="flex flex-wrap items-center gap-2 sm:gap-3">
@@ -1220,98 +1269,286 @@ export default function AdminAnalytics(props: any) {
                         </div>
                     </div>
                 )}
+                    </>
+                ) : (
+                    /* ── Collapsible Ledger Table View ── */
+                    <div className="dev-glass-card relative overflow-hidden rounded-2xl sm:rounded-3xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-4 sm:p-5 shadow-xs backdrop-blur-md animate-in fade-in duration-200">
+                        <div className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[var(--nepal-blue)]/70 to-transparent" />
 
-                {/* ── Collapsible Ledger Table View ── */}
-                {showLedgerTable && (
-                    <div className="dev-glass-card rounded-2xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-4 shadow-sm backdrop-blur-md animate-in fade-in duration-200">
-                        <div className="flex items-center justify-between border-b border-[var(--border-default)]/60 pb-3 mb-3">
-                            <div className="flex items-center gap-2">
-                                <div className="flex h-6 w-6 items-center justify-center rounded-lg bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] font-bold text-xs">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-default)]/60 pb-3.5 mb-3.5">
+                            <div className="flex items-center gap-2.5">
+                                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] border border-[var(--nepal-blue)]/20 shadow-2xs">
+                                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                         <path d="M3 6h18" />
                                         <path d="M3 12h18" />
                                         <path d="M3 18h18" />
                                     </svg>
                                 </div>
-                                <h4 className="text-xs font-bold text-[var(--text-primary)] uppercase tracking-wider">
-                                    Historical Query Table
-                                </h4>
+                                <div>
+                                    <h4 className="text-sm font-bold text-[var(--text-primary)]">
+                                        Historical Query Table
+                                    </h4>
+                                    <p className="text-[11px] text-[var(--text-muted)]">
+                                        Day-by-day search volume, printed split, and period share
+                                    </p>
+                                </div>
                             </div>
-                            <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                                {trend.length} records in scope
-                            </span>
+
+                            <div className="flex flex-wrap items-center gap-2">
+                                <span className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)]/70 bg-[var(--bg-secondary)]/60 px-2.5 py-1 text-[11px] font-mono text-[var(--text-secondary)]">
+                                    <span className="h-1.5 w-1.5 rounded-full bg-[var(--nepal-blue)]" aria-hidden="true" />
+                                    {trend.length} {trend.length === 1 ? 'day' : 'days'}
+                                </span>
+                                <span className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)]/70 bg-[var(--bg-secondary)]/60 px-2.5 py-1 text-[11px] font-mono text-[var(--text-secondary)]">
+                                    Avg: <strong className="text-[var(--text-primary)]">{avgDaily.toLocaleString()}</strong>/day
+                                </span>
+                                <button
+                                    type="button"
+                                    onClick={() => setShowLedgerTable(false)}
+                                    className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-1 text-[11px] font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--nepal-blue)]/50 transition cursor-pointer"
+                                    title="Switch back to chart view"
+                                >
+                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                        <path d="M3 3v18h18" />
+                                        <path d="m19 9-5 5-4-4-3 3" />
+                                    </svg>
+                                    Charts
+                                </button>
+                            </div>
                         </div>
 
-                        <div className="max-h-72 overflow-y-auto rounded-xl border border-[var(--border-default)]/70 bg-[var(--bg-secondary)]/30 shadow-2xs">
-                            <table className="w-full text-left border-collapse text-xs">
-                                <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)] text-[var(--text-secondary)] font-semibold border-b border-[var(--border-default)]">
+                        {/* Mobile Compact Card List (< sm) */}
+                        <div className="space-y-2 sm:hidden max-h-[26rem] overflow-y-auto pr-0.5">
+                            {sortedTableRows.map(({ day, originalIndex, rate, share }) => {
+                                const isToday = day.label === 'Today'
+                                const isPeak = Boolean(peakDay && peakDay.date === day.date && day.total > 0)
+                                const isRowSelected = selectedIndex === originalIndex
+
+                                return (
+                                    <button
+                                        key={`${day.date}-${originalIndex}`}
+                                        type="button"
+                                        onClick={() =>
+                                            setSelectedIndex(isRowSelected ? null : originalIndex)
+                                        }
+                                        className={`w-full text-left rounded-xl border p-3 transition cursor-pointer ${
+                                            isRowSelected
+                                                ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue-soft)]/30'
+                                                : 'border-[var(--border-default)]/70 bg-[var(--bg-secondary)]/35 hover:bg-[var(--bg-secondary)]/60'
+                                        }`}
+                                    >
+                                        <div className="flex items-center justify-between gap-2">
+                                            <div className="flex items-center gap-1.5 min-w-0">
+                                                <span className="text-xs font-bold text-[var(--text-primary)]">
+                                                    {day.date}
+                                                </span>
+                                                {isToday ? (
+                                                    <span className="rounded-md bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                                                        Today
+                                                    </span>
+                                                ) : (
+                                                    <span className="text-[11px] text-[var(--text-muted)]">
+                                                        ({day.label})
+                                                    </span>
+                                                )}
+                                                {isPeak && (
+                                                    <span className="rounded-md bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-bold text-purple-600 dark:text-purple-400">
+                                                        Peak
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <span className="font-mono text-sm font-black tabular-nums text-[var(--text-primary)]">
+                                                {day.total.toLocaleString()}
+                                            </span>
+                                        </div>
+
+                                        <div className="mt-2 flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums">
+                                            <div className="flex items-center gap-2">
+                                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold">
+                                                    {day.found.toLocaleString()} printed
+                                                </span>
+                                                <span className="text-[var(--text-muted)]">·</span>
+                                                <span className="text-amber-600 dark:text-amber-400 font-semibold">
+                                                    {day.notFound.toLocaleString()} not printed
+                                                </span>
+                                            </div>
+                                            <span className="text-[var(--text-muted)]">
+                                                {day.total > 0 ? `${rate}%` : '—'} · {share}% share
+                                            </span>
+                                        </div>
+
+                                        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-[var(--border-default)]/50">
+                                            <div
+                                                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-300"
+                                                style={{ width: `${day.total > 0 ? rate : 0}%` }}
+                                            />
+                                        </div>
+                                    </button>
+                                )
+                            })}
+                        </div>
+
+                        {/* Desktop & Tablet Data Table (>= sm) */}
+                        <div className="hidden sm:block max-h-[26rem] overflow-auto rounded-2xl border border-[var(--border-default)]/70 bg-[var(--bg-secondary)]/25 shadow-2xs">
+                            <table className="admin-data-table w-full min-w-[640px] text-left border-collapse text-xs">
+                                <thead className="sticky top-0 z-10 bg-[var(--bg-secondary)]/95 backdrop-blur-md text-[var(--text-secondary)] border-b border-[var(--border-default)]">
                                     <tr>
-                                        <th className="py-2.5 px-3.5">Date & Weekday</th>
-                                        <th className="py-2.5 px-3.5 text-right">Total Lookups</th>
-                                        <th className="py-2.5 px-3.5 text-right">Printed (Found)</th>
-                                        <th className="py-2.5 px-3.5 text-right">Not Found</th>
-                                        <th className="py-2.5 px-3.5 text-right">Match Rate</th>
-                                        <th className="py-2.5 px-3.5 text-right">Daily Share</th>
+                                        {(
+                                            [
+                                                { key: 'date', label: 'Date & Weekday', align: 'left' },
+                                                { key: 'total', label: 'Total Lookups', align: 'right' },
+                                                { key: 'found', label: 'Printed', align: 'right' },
+                                                { key: 'notFound', label: 'Not Printed', align: 'right' },
+                                                { key: 'rate', label: 'Match Rate', align: 'right' },
+                                            ] as const
+                                        ).map((col) => {
+                                            const active = tableSortKey === col.key
+                                            return (
+                                                <th
+                                                    key={col.key}
+                                                    className={`px-3.5 ${col.align === 'right' ? 'text-right' : 'text-left'}`}
+                                                >
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => handleTableSort(col.key)}
+                                                        className={`inline-flex items-center gap-1 uppercase tracking-[0.12em] font-bold transition cursor-pointer ${
+                                                            col.align === 'right' ? 'justify-end ml-auto' : ''
+                                                        } ${
+                                                            active
+                                                                ? 'text-[var(--nepal-blue)]'
+                                                                : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                                        }`}
+                                                    >
+                                                        <span>{col.label}</span>
+                                                        <span className="text-[10px] leading-none">
+                                                            {active ? (tableSortDir === 'desc' ? '↓' : '↑') : '↕'}
+                                                        </span>
+                                                    </button>
+                                                </th>
+                                            )
+                                        })}
+                                        <th className="px-3.5 text-right text-[var(--text-muted)]">
+                                            Daily Share
+                                        </th>
                                     </tr>
                                 </thead>
-                                <tbody className="divide-y divide-[var(--border-default)]/50 font-mono text-[var(--text-secondary)]">
-                                    {[...trend].reverse().map((day, i) => {
-                                        const rate =
-                                            day.total > 0
-                                                ? Math.round((day.found / day.total) * 100)
-                                                : 0
-                                        const share =
-                                            totalPeriod > 0
-                                                ? Math.round((day.total / totalPeriod) * 100)
-                                                : 0
+                                <tbody className="divide-y divide-[var(--border-default)]/45 font-mono tabular-nums text-[var(--text-secondary)]">
+                                    {sortedTableRows.map(({ day, originalIndex, rate, share }) => {
+                                        const isToday = day.label === 'Today'
+                                        const isPeak = Boolean(peakDay && peakDay.date === day.date && day.total > 0)
+                                        const isRowSelected = selectedIndex === originalIndex
+                                        const shareBarPct = maxDay > 0 ? Math.round((day.total / maxDay) * 100) : 0
 
                                         return (
                                             <tr
-                                                key={i}
-                                                onClick={() => {
-                                                    const originalIndex = trend.findIndex(
-                                                        (t) => t.date === day.date
-                                                    )
-                                                    if (originalIndex !== -1)
-                                                        setSelectedIndex(originalIndex)
-                                                }}
-                                                className="hover:bg-[var(--bg-secondary)]/60 transition cursor-pointer"
+                                                key={`${day.date}-${originalIndex}`}
+                                                onClick={() =>
+                                                    setSelectedIndex(isRowSelected ? null : originalIndex)
+                                                }
+                                                className={`cursor-pointer ${
+                                                    isRowSelected
+                                                        ? 'bg-[var(--nepal-blue-soft)]/35'
+                                                        : isToday
+                                                        ? 'bg-sky-500/[0.04] hover:bg-sky-500/[0.08]'
+                                                        : 'hover:bg-[var(--bg-secondary)]/65'
+                                                }`}
                                             >
-                                                <td className="py-2.5 px-3.5 font-sans font-medium text-[var(--text-primary)]">
-                                                    <span className="font-semibold">{day.date}</span>{' '}
-                                                    <span className="text-[var(--text-muted)] text-[11px]">
-                                                        ({day.label})
-                                                    </span>
+                                                <td className="px-3.5 font-sans font-medium text-[var(--text-primary)] whitespace-nowrap">
+                                                    <div className="flex items-center gap-2">
+                                                        <span className="font-semibold">{day.date}</span>
+                                                        {isToday ? (
+                                                            <span className="inline-flex items-center rounded-md bg-sky-500/15 px-1.5 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-400">
+                                                                Today
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-[11px] text-[var(--text-muted)]">
+                                                                {day.label}
+                                                            </span>
+                                                        )}
+                                                        {isPeak && (
+                                                            <span className="inline-flex items-center rounded-md bg-purple-500/15 px-1.5 py-0.5 text-[10px] font-bold text-purple-600 dark:text-purple-400">
+                                                                Peak
+                                                            </span>
+                                                        )}
+                                                    </div>
                                                 </td>
-                                                <td className="py-2.5 px-3.5 text-right font-bold text-[var(--text-primary)]">
+                                                <td className="px-3.5 text-right font-bold text-[var(--text-primary)]">
                                                     {day.total.toLocaleString()}
                                                 </td>
-                                                <td className="py-2.5 px-3.5 text-right text-emerald-600 dark:text-emerald-400 font-semibold">
+                                                <td className="px-3.5 text-right text-emerald-600 dark:text-emerald-400 font-semibold">
                                                     {day.found.toLocaleString()}
                                                 </td>
-                                                <td className="py-2.5 px-3.5 text-right text-[var(--nepal-blue)]">
+                                                <td className="px-3.5 text-right text-amber-600 dark:text-amber-400 font-medium">
                                                     {day.notFound.toLocaleString()}
                                                 </td>
-                                                <td className="py-2.5 px-3.5 text-right">
-                                                    <span
-                                                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                                            rate >= 75
-                                                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                                                : rate >= 50
-                                                                ? 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                                                                : 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                                                        }`}
-                                                    >
-                                                        {rate}%
-                                                    </span>
+                                                <td className="px-3.5 text-right">
+                                                    <div className="inline-flex items-center justify-end gap-2">
+                                                        <div className="hidden md:block h-1.5 w-14 overflow-hidden rounded-full bg-[var(--border-default)]/50">
+                                                            <div
+                                                                className={`h-full rounded-full transition-all duration-300 ${
+                                                                    rate >= 50
+                                                                        ? 'bg-emerald-500'
+                                                                        : rate >= 15
+                                                                        ? 'bg-sky-500'
+                                                                        : 'bg-amber-500'
+                                                                }`}
+                                                                style={{ width: `${day.total > 0 ? rate : 0}%` }}
+                                                            />
+                                                        </div>
+                                                        <span
+                                                            className={`inline-flex min-w-[2.5rem] justify-center items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                                                                day.total === 0
+                                                                    ? 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'
+                                                                    : rate >= 50
+                                                                    ? 'bg-emerald-500/12 text-emerald-600 dark:text-emerald-400'
+                                                                    : rate >= 15
+                                                                    ? 'bg-sky-500/12 text-sky-600 dark:text-sky-400'
+                                                                    : 'bg-amber-500/12 text-amber-600 dark:text-amber-400'
+                                                            }`}
+                                                        >
+                                                            {day.total > 0 ? `${rate}%` : '—'}
+                                                        </span>
+                                                    </div>
                                                 </td>
-                                                <td className="py-2.5 px-3.5 text-right text-[var(--text-muted)] text-[11px]">
-                                                    {share}%
+                                                <td className="px-3.5 text-right text-[var(--text-muted)] text-[11px]">
+                                                    <div className="inline-flex items-center justify-end gap-2">
+                                                        <div className="hidden lg:block h-1.5 w-12 overflow-hidden rounded-full bg-[var(--border-default)]/40">
+                                                            <div
+                                                                className="h-full rounded-full bg-[var(--nepal-blue)]/70"
+                                                                style={{ width: `${shareBarPct}%` }}
+                                                            />
+                                                        </div>
+                                                        <span className="min-w-[2.25rem] text-right">{share}%</span>
+                                                    </div>
                                                 </td>
                                             </tr>
                                         )
                                     })}
                                 </tbody>
+                                <tfoot className="sticky bottom-0 z-10 border-t border-[var(--border-default)] bg-[var(--bg-secondary)]/95 backdrop-blur-md font-mono tabular-nums text-xs">
+                                    <tr>
+                                        <td className="py-2.5 px-3.5 font-sans font-bold text-[var(--text-primary)]">
+                                            Period Total ({trend.length}d)
+                                        </td>
+                                        <td className="py-2.5 px-3.5 text-right font-black text-[var(--text-primary)]">
+                                            {totalPeriod.toLocaleString()}
+                                        </td>
+                                        <td className="py-2.5 px-3.5 text-right font-bold text-emerald-600 dark:text-emerald-400">
+                                            {foundPeriod.toLocaleString()}
+                                        </td>
+                                        <td className="py-2.5 px-3.5 text-right font-bold text-amber-600 dark:text-amber-400">
+                                            {notFoundPeriod.toLocaleString()}
+                                        </td>
+                                        <td className="py-2.5 px-3.5 text-right">
+                                            <span className="inline-flex items-center rounded-full bg-emerald-500/12 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                                {periodFoundRate}%
+                                            </span>
+                                        </td>
+                                        <td className="py-2.5 px-3.5 text-right font-semibold text-[var(--text-secondary)] text-[11px]">
+                                            {totalPeriod > 0 ? '100%' : '0%'}
+                                        </td>
+                                    </tr>
+                                </tfoot>
                             </table>
                         </div>
                     </div>

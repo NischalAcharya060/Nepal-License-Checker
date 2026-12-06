@@ -41,6 +41,8 @@ export interface SearchLog {
 export interface SearchStats {
     total: number
     today: number
+    todayFound?: number
+    todayNotFound?: number
     found: number
     uniqueIps: number
     foundRate: number

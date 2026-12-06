@@ -221,6 +221,8 @@ export async function getSearchLogs({
 export interface SearchLogsStats {
     total: number
     today: number
+    todayFound: number
+    todayNotFound: number
     found: number
     uniqueIps: number
     foundRate: number
@@ -292,7 +294,7 @@ export async function getSearchStats(options?: GetSearchStatsOptions): Promise<S
             [
                 `SELECT COUNT(*) as total FROM search_logs`,
                 {
-                    sql: `SELECT COUNT(*) as today FROM search_logs WHERE created_at >= ?`,
+                    sql: `SELECT COUNT(*) as today, COALESCE(SUM(CASE WHEN status = 'found' THEN 1 ELSE 0 END), 0) as today_found FROM search_logs WHERE created_at >= ?`,
                     args: [todayTimestamp],
                 },
                 `SELECT COUNT(*) as found FROM search_logs WHERE status = 'found'`,
@@ -357,6 +359,8 @@ export async function getSearchStats(options?: GetSearchStatsOptions): Promise<S
 
         const total = Number(batchResults[0]?.rows[0]?.total || 0)
         const today = Number(batchResults[1]?.rows[0]?.today || 0)
+        const todayFound = Number(batchResults[1]?.rows[0]?.today_found || 0)
+        const todayNotFound = Math.max(0, today - todayFound)
         const found = Number(batchResults[2]?.rows[0]?.found || 0)
         const uniqueIps = Number(batchResults[3]?.rows[0]?.unique_ips || 0)
         const foundRate = total > 0 ? Math.round((found / total) * 100) : 0
@@ -433,6 +437,8 @@ export async function getSearchStats(options?: GetSearchStatsOptions): Promise<S
         return {
             total,
             today,
+            todayFound,
+            todayNotFound,
             found,
             uniqueIps,
             foundRate,
@@ -450,6 +456,8 @@ export async function getSearchStats(options?: GetSearchStatsOptions): Promise<S
         return {
             total: 0,
             today: 0,
+            todayFound: 0,
+            todayNotFound: 0,
             found: 0,
             uniqueIps: 0,
             foundRate: 0,
