@@ -4,11 +4,12 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { formatTimeAgo, maskLicenseNumber, maskIpAddress } from '../helpers'
 import { formatNepalDateTime } from '@/lib/cronHelper'
 import { AdminOcrLog, AdminOcrStatsData } from '../types'
+import DestructiveVerificationBox, { buildDestructiveAuthHeaders } from './DestructiveVerificationBox'
 
 interface ClearOcrLogsModalProps {
     isOpen: boolean
     onClose: () => void
-    initialStatus?: 'not_found' | 'errors' | 'all'
+    initialStatus?: 'not_found' | 'errors' | 'success' | 'all'
     stats?: AdminOcrStatsData | null
     privacyMode?: boolean
     onSuccess?: (deletedCount: number, message: string) => void
@@ -24,7 +25,7 @@ export default function ClearOcrLogsModal({
     onSuccess = () => {},
     showToast = () => {},
 }: ClearOcrLogsModalProps) {
-    const [activeCategory, setActiveCategory] = useState<'not_found' | 'errors' | 'all'>(initialStatus)
+    const [activeCategory, setActiveCategory] = useState<'not_found' | 'errors' | 'success' | 'all'>(initialStatus)
     const [logs, setLogs] = useState<AdminOcrLog[]>([])
     const [loading, setLoading] = useState(true)
     const [deletingAll, setDeletingAll] = useState(false)
@@ -32,6 +33,9 @@ export default function ClearOcrLogsModal({
     const [searchQuery, setSearchQuery] = useState('')
     const [unmaskAll, setUnmaskAll] = useState(false)
     const [confirmPhase, setConfirmPhase] = useState(false)
+    const [phraseInput, setPhraseInput] = useState('')
+    const [passwordInput, setPasswordInput] = useState('')
+    const [verifyError, setVerifyError] = useState<string | null>(null)
 
     // Load matching logs from API
     useEffect(() => {
@@ -129,9 +133,17 @@ export default function ClearOcrLogsModal({
     }
 
     // Purge all matching scan logs
+    // Only require 2-step phrase + password verification for Extracted ('success') and All Scans ('all')
+    const requiresExtraSecurity = activeCategory === 'all' || activeCategory === 'success'
+    const requiredPhrase = 'clear all'
+    const isVerificationReady =
+        !requiresExtraSecurity ||
+        (phraseInput.trim().toLowerCase() === requiredPhrase && passwordInput.length > 0)
+
     const handlePurgeCategory = async () => {
-        if (deletingAll || logs.length === 0) return
+        if (deletingAll || logs.length === 0 || !isVerificationReady) return
         setDeletingAll(true)
+        setVerifyError(null)
         try {
             const endpoint =
                 activeCategory === 'all'
@@ -139,6 +151,7 @@ export default function ClearOcrLogsModal({
                     : `/api/admin/ocr?status=${activeCategory}`
             const res = await fetch(endpoint, {
                 method: 'DELETE',
+                headers: requiresExtraSecurity ? buildDestructiveAuthHeaders(passwordInput) : undefined,
             })
             const data = await res.json().catch(() => null)
             if (res.ok) {
@@ -148,13 +161,15 @@ export default function ClearOcrLogsModal({
                 setLogs([])
                 onClose()
             } else {
-                showToast(data?.error || 'Failed to clear scan logs', 'error')
+                const err = data?.error || 'Failed to clear scan logs'
+                setVerifyError(err)
+                showToast(err, 'error')
             }
         } catch {
+            setVerifyError('Network error while clearing scan logs')
             showToast('Network error while clearing scan logs', 'error')
         } finally {
             setDeletingAll(false)
-            setConfirmPhase(false)
         }
     }
 
@@ -226,12 +241,15 @@ export default function ClearOcrLogsModal({
                         <span className="text-xs font-bold text-[var(--text-secondary)] uppercase tracking-wider mr-1 hidden sm:inline">
                             Clear Target:
                         </span>
-                        <div className="inline-flex rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-1 text-xs font-semibold">
+                        <div className="inline-flex flex-wrap rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-1 text-xs font-semibold gap-0.5">
                             <button
                                 type="button"
                                 onClick={() => {
                                     setActiveCategory('not_found')
                                     setConfirmPhase(false)
+                                    setPhraseInput('')
+                                    setPasswordInput('')
+                                    setVerifyError(null)
                                 }}
                                 className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
                                     activeCategory === 'not_found'
@@ -246,6 +264,9 @@ export default function ClearOcrLogsModal({
                                 onClick={() => {
                                     setActiveCategory('errors')
                                     setConfirmPhase(false)
+                                    setPhraseInput('')
+                                    setPasswordInput('')
+                                    setVerifyError(null)
                                 }}
                                 className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
                                     activeCategory === 'errors'
@@ -258,8 +279,28 @@ export default function ClearOcrLogsModal({
                             <button
                                 type="button"
                                 onClick={() => {
+                                    setActiveCategory('success')
+                                    setConfirmPhase(false)
+                                    setPhraseInput('')
+                                    setPasswordInput('')
+                                    setVerifyError(null)
+                                }}
+                                className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
+                                    activeCategory === 'success'
+                                        ? 'bg-emerald-600 text-white shadow-xs font-bold'
+                                        : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                                }`}
+                            >
+                                Extracted ({stats?.successCount ?? 0})
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => {
                                     setActiveCategory('all')
                                     setConfirmPhase(false)
+                                    setPhraseInput('')
+                                    setPasswordInput('')
+                                    setVerifyError(null)
                                 }}
                                 className={`rounded-lg px-3 py-1.5 transition cursor-pointer ${
                                     activeCategory === 'all'
@@ -294,7 +335,7 @@ export default function ClearOcrLogsModal({
                                 {stats ? stats.successCount.toLocaleString() : 'Safe'}
                             </span>
                             <span className="text-[10px] text-emerald-600/80 dark:text-emerald-400/80 mt-0.5 block">
-                                {activeCategory === 'all' ? 'Will be cleared' : 'Safely preserved'}
+                                {requiresExtraSecurity ? 'Will be cleared' : 'Safely preserved'}
                             </span>
                         </div>
 
@@ -511,6 +552,29 @@ export default function ClearOcrLogsModal({
                     </div>
                 </div>
 
+                {/* 2-Step Verification Panel (only shown for Extracted or All Scans) */}
+                {confirmPhase && requiresExtraSecurity && logs.length > 0 && (
+                    <div className="border-t border-[var(--border-default)] px-4 sm:px-6 py-3.5 bg-[var(--surface-primary)] shrink-0">
+                        <DestructiveVerificationBox
+                            requiredPhrase={requiredPhrase}
+                            phraseInput={phraseInput}
+                            onPhraseChange={(val) => {
+                                setPhraseInput(val)
+                                if (verifyError) setVerifyError(null)
+                            }}
+                            passwordInput={passwordInput}
+                            onPasswordChange={(val) => {
+                                setPasswordInput(val)
+                                if (verifyError) setVerifyError(null)
+                            }}
+                            requirePassword={true}
+                            error={verifyError}
+                            disabled={deletingAll}
+                            onSubmitShortcut={handlePurgeCategory}
+                        />
+                    </div>
+                )}
+
                 {/* MODAL FOOTER (Sticky Bottom) */}
                 <div className="border-t border-[var(--border-default)] p-4 sm:p-5 shrink-0 bg-[var(--surface-primary)]/90 backdrop-blur-md flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <div className="text-xs text-[var(--text-muted)]">
@@ -538,7 +602,12 @@ export default function ClearOcrLogsModal({
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setConfirmPhase(false)}
+                                        onClick={() => {
+                                            setConfirmPhase(false)
+                                            setPhraseInput('')
+                                            setPasswordInput('')
+                                            setVerifyError(null)
+                                        }}
                                         disabled={deletingAll}
                                         className="h-9 rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-muted)] cursor-pointer"
                                     >
@@ -547,8 +616,8 @@ export default function ClearOcrLogsModal({
                                     <button
                                         type="button"
                                         onClick={handlePurgeCategory}
-                                        disabled={deletingAll}
-                                        className="h-9 inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 text-xs font-bold text-white shadow-xs transition active:scale-95 disabled:opacity-50 cursor-pointer"
+                                        disabled={deletingAll || !isVerificationReady}
+                                        className="h-9 inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 text-xs font-bold text-white shadow-xs transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                     >
                                         {deletingAll ? (
                                             <>

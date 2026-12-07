@@ -31,6 +31,7 @@ import PruneInactiveUsersModal from './PruneInactiveUsersModal'
 import PurgeRevokedKeysModal from './PurgeRevokedKeysModal'
 import ClearRejectedTestimonialsModal from './ClearRejectedTestimonialsModal'
 import ExportModal from './ExportModal'
+import DestructiveVerificationBox from './DestructiveVerificationBox'
 import type { ExportDatasetKey } from '../exportUtils'
 
 export interface AdminModalsProps {
@@ -85,7 +86,7 @@ export interface AdminModalsProps {
     onDeleteCancelledSuccess?: (deletedCount: number, message: string) => void
     clearOcrModalOpen?: boolean
     setClearOcrModalOpen?: (open: boolean) => void
-    clearOcrInitialStatus?: 'not_found' | 'errors' | 'all'
+    clearOcrInitialStatus?: 'not_found' | 'errors' | 'success' | 'all'
     ocrStats?: AdminOcrStatsData | null
     onClearOcrSuccess?: (deletedCount: number, message: string) => void
 
@@ -131,17 +132,30 @@ interface ConfirmDeleteModalProps {
 
 function ConfirmDeleteModal({ dialog, onClose, isSubmitting }: ConfirmDeleteModalProps) {
     const [phraseInput, setPhraseInput] = useState('')
+    const [passwordInput, setPasswordInput] = useState('')
+    const [localSubmitting, setLocalSubmitting] = useState(false)
+    const [errorMsg, setErrorMsg] = useState<string | null>(null)
+
+    const effectiveSubmitting = isSubmitting || localSubmitting
 
     const isPhraseMatched =
         !dialog.requiredPhrase ||
         phraseInput.trim().toLowerCase() === dialog.requiredPhrase.trim().toLowerCase()
+    const isPasswordSatisfied = !dialog.requirePassword || passwordInput.length > 0
+    const canExecute = isPhraseMatched && isPasswordSatisfied
 
     const handleExecute = async () => {
-        if (isSubmitting || !isPhraseMatched) return
+        if (effectiveSubmitting || !canExecute) return
+        setLocalSubmitting(true)
+        setErrorMsg(null)
         try {
-            await dialog.onConfirm()
-        } finally {
+            await dialog.onConfirm(passwordInput)
             onClose()
+        } catch (err: unknown) {
+            const msg = err instanceof Error ? err.message : 'Verification failed. Please try again.'
+            setErrorMsg(msg)
+        } finally {
+            setLocalSubmitting(false)
         }
     }
 
@@ -149,7 +163,7 @@ function ConfirmDeleteModal({ dialog, onClose, isSubmitting }: ConfirmDeleteModa
         <div
             className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-slate-950/75 dark:bg-black/85 p-0 sm:p-4 backdrop-blur-xl animate-fade-in"
             onClick={() => {
-                if (!isSubmitting) onClose()
+                if (!effectiveSubmitting) onClose()
             }}
             role="alertdialog"
             aria-modal="true"
@@ -219,53 +233,31 @@ function ConfirmDeleteModal({ dialog, onClose, isSubmitting }: ConfirmDeleteModa
                     </div>
                 )}
 
-                {dialog.requiredPhrase && (
-                    <div className="mt-4 rounded-2xl border border-[var(--error-border)]/60 bg-[var(--error-bg)]/30 p-3.5">
-                        <label htmlFor="confirm-phrase-input" className="block text-xs font-semibold text-[var(--text-secondary)]">
-                            To confirm deletion, please type{' '}
-                            <span className="font-mono font-bold text-[var(--error)] bg-[var(--surface-primary)] px-1.5 py-0.5 rounded-md border border-[var(--error-border)] select-all">
-                                {dialog.requiredPhrase}
-                            </span>{' '}
-                            below:
-                        </label>
-                        <div className="relative mt-2">
-                            <input
-                                id="confirm-phrase-input"
-                                type="text"
-                                autoFocus
-                                value={phraseInput}
-                                onChange={(e) => setPhraseInput(e.target.value)}
-                                onKeyDown={async (e) => {
-                                    if (e.key === 'Enter' && isPhraseMatched && !isSubmitting) {
-                                        e.preventDefault()
-                                        await handleExecute()
-                                    }
-                                }}
-                                placeholder={`Type "${dialog.requiredPhrase}"`}
-                                autoComplete="off"
-                                spellCheck={false}
-                                className={`h-10 w-full rounded-xl border bg-[var(--surface-primary)] px-3 pr-24 text-xs font-mono font-bold text-[var(--text-primary)] outline-none transition placeholder:text-[var(--text-muted)] focus:ring-2 ${
-                                    isPhraseMatched && phraseInput
-                                        ? 'border-[var(--success-border)] focus:border-[var(--success)] focus:ring-[var(--success)]/20'
-                                        : 'border-[var(--border-default)] focus:border-[var(--error)] focus:ring-[var(--error)]/20'
-                                }`}
-                            />
-                            {isPhraseMatched && phraseInput && (
-                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] font-bold text-[var(--success)] flex items-center gap-1 select-none pointer-events-none font-mono">
-                                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                        <polyline points="20 6 9 17 4 12" />
-                                    </svg>
-                                    <span>Matched</span>
-                                </span>
-                            )}
-                        </div>
-                    </div>
+                {(dialog.requiredPhrase || dialog.requirePassword) && (
+                    <DestructiveVerificationBox
+                        className="mt-4"
+                        requiredPhrase={dialog.requiredPhrase || 'delete all'}
+                        phraseInput={phraseInput}
+                        onPhraseChange={(val) => {
+                            setPhraseInput(val)
+                            if (errorMsg) setErrorMsg(null)
+                        }}
+                        passwordInput={passwordInput}
+                        onPasswordChange={(val) => {
+                            setPasswordInput(val)
+                            if (errorMsg) setErrorMsg(null)
+                        }}
+                        requirePassword={Boolean(dialog.requirePassword)}
+                        error={errorMsg}
+                        disabled={effectiveSubmitting}
+                        onSubmitShortcut={handleExecute}
+                    />
                 )}
 
                 <div className="mt-6 flex flex-col-reverse sm:flex-row sm:items-center sm:justify-end gap-2.5 border-t border-[var(--border-default)] pt-4">
                     <button
                         type="button"
-                        disabled={isSubmitting}
+                        disabled={effectiveSubmitting}
                         onClick={onClose}
                         className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-2 text-xs font-bold text-[var(--text-secondary)] transition hover:border-[var(--text-muted)] hover:text-[var(--text-primary)] active:scale-95 disabled:opacity-50 text-center cursor-pointer shadow-2xs"
                     >
@@ -273,15 +265,19 @@ function ConfirmDeleteModal({ dialog, onClose, isSubmitting }: ConfirmDeleteModa
                     </button>
                     <button
                         type="button"
-                        disabled={isSubmitting || !isPhraseMatched}
+                        disabled={effectiveSubmitting || !canExecute}
                         onClick={handleExecute}
                         className="w-full sm:w-auto min-h-[42px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--error)] px-4.5 py-2 text-xs font-bold text-white shadow-xs transition hover:opacity-90 active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                     >
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                            <polyline points="3 6 5 6 21 6" />
-                            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                        </svg>
-                        <span>{isSubmitting ? 'Processing...' : dialog.confirmLabel}</span>
+                        {effectiveSubmitting ? (
+                            <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                        ) : (
+                            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <polyline points="3 6 5 6 21 6" />
+                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+                            </svg>
+                        )}
+                        <span>{effectiveSubmitting ? 'Verifying & Deleting...' : dialog.confirmLabel}</span>
                     </button>
                 </div>
             </div>

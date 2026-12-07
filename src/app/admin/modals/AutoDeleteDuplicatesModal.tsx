@@ -215,7 +215,7 @@ export default function AutoDeleteDuplicatesModal({
                 onSuccess(count, `Cleaned ${count} duplicate search records`)
                 onClose()
             } else {
-                showToast('Failed to auto-clean duplicate searches', 'error')
+                showToast(data?.error || 'Failed to auto-clean duplicate searches', 'error')
             }
         } catch {
             showToast('Failed to auto-clean duplicate searches', 'error')

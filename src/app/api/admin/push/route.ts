@@ -5,6 +5,7 @@ import {
   getAdminSecret,
   verifyAdminSessionToken,
 } from '@/lib/adminAuth'
+import { requireDestructiveAdminPassword } from '@/lib/adminDestructiveAuth'
 import {
   getPushLogs,
   getPushStats,
@@ -176,6 +177,8 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (statusParam === 'all_inactive') {
+      const pwErr = await requireDestructiveAdminPassword(request)
+      if (pwErr) return pwErr
       const resExp = await deletePushSubscriptionsByStatus('expired')
       const resUnsub = await deletePushSubscriptionsByStatus('unsubscribed')
       const totalAffected = (resExp.affected || 0) + (resUnsub.affected || 0)
@@ -187,6 +190,8 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (statusParam === 'expired' || statusParam === 'unsubscribed') {
+      const pwErr = await requireDestructiveAdminPassword(request)
+      if (pwErr) return pwErr
       const res = await deletePushSubscriptionsByStatus(statusParam)
       return NextResponse.json({
         status: 'success',

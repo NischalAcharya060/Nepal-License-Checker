@@ -5,6 +5,7 @@ import {
     ADMIN_SESSION_MAX_AGE,
     createAdminSessionToken,
     getAdminSecret,
+    verifyAdminPasswordConstantTime,
     verifyAdminSessionToken,
 } from '@/lib/adminAuth'
 
@@ -57,12 +58,14 @@ export async function POST(request: NextRequest) {
         )
     }
 
-    if (!password || password !== secret) {
+    if (!password || !(await verifyAdminPasswordConstantTime(password, secret))) {
         return NextResponse.json(
             { status: 'error', error: 'Incorrect password.' },
             { status: 401 }
         )
     }
+
+    loginLimiter.clear(ip)
 
     const response = NextResponse.json({ status: 'success' })
     response.cookies.set(ADMIN_COOKIE, await createAdminSessionToken(secret), {

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { getFlag, formatTimeAgo, maskLicenseNumber, maskIpAddress } from '../helpers'
 import { formatNepalDateTime } from '@/lib/cronHelper'
 import { PruneLogsPreviewResult } from '../types'
+import DestructiveVerificationBox, { buildDestructiveAuthHeaders } from './DestructiveVerificationBox'
 
 interface PruneOldLogsModalProps {
     isOpen: boolean
@@ -35,6 +36,10 @@ export default function PruneOldLogsModal({
     const [unmaskAll, setUnmaskAll] = useState(false)
     const [copiedKey, setCopiedKey] = useState<string | null>(null)
     const [mountTime] = useState(() => Date.now())
+    const [confirmPhase, setConfirmPhase] = useState(false)
+    const [phraseInput, setPhraseInput] = useState('')
+    const [passwordInput, setPasswordInput] = useState('')
+    const [verifyError, setVerifyError] = useState<string | null>(null)
 
     // Fetch prune preview asynchronously whenever selectedDays changes
     useEffect(() => {
@@ -134,12 +139,26 @@ export default function PruneOldLogsModal({
     }, [previewData, searchQuery, statusFilter])
 
     // Execute pruning
+    const requiredPhrase = 'delete all'
+    const isVerificationReady =
+        phraseInput.trim().toLowerCase() === requiredPhrase && passwordInput.length > 0
+
     const handleExecutePrune = async () => {
         const matchingCount = previewData?.matchingCount || 0
         if (pruning || matchingCount === 0) return
+        if (!confirmPhase) {
+            setConfirmPhase(true)
+            setVerifyError(null)
+            return
+        }
+        if (!isVerificationReady) return
         setPruning(true)
+        setVerifyError(null)
         try {
-            const res = await fetch(`/api/admin/logs?days=${selectedDays}`, { method: 'DELETE' })
+            const res = await fetch(`/api/admin/logs?days=${selectedDays}`, {
+                method: 'DELETE',
+                headers: buildDestructiveAuthHeaders(passwordInput),
+            })
             const data = await res.json().catch(() => null)
             if (res.ok) {
                 const count = data?.deletedCount ?? matchingCount
@@ -150,10 +169,14 @@ export default function PruneOldLogsModal({
                 onSuccess(count, `Pruned ${count} logs older than ${selectedDays} days`)
                 onClose()
             } else {
-                showToast(`Failed to prune search logs older than ${selectedDays} days`, 'error')
+                const err = data?.error || `Failed to prune search logs older than ${selectedDays} days`
+                setVerifyError(err)
+                showToast(err, 'error')
             }
         } catch {
-            showToast(`Failed to prune search logs older than ${selectedDays} days`, 'error')
+            const err = `Failed to prune search logs older than ${selectedDays} days`
+            setVerifyError(err)
+            showToast(err, 'error')
         } finally {
             setPruning(false)
         }
@@ -656,6 +679,29 @@ export default function PruneOldLogsModal({
                     )}
                 </div>
 
+                {/* 2-Step Verification Panel when Prune Confirm is active */}
+                {confirmPhase && matchingCount > 0 && (
+                    <div className="border-t border-[var(--border-default)] px-4 sm:px-6 py-3.5 bg-[var(--surface-primary)] shrink-0">
+                        <DestructiveVerificationBox
+                            requiredPhrase={requiredPhrase}
+                            phraseInput={phraseInput}
+                            onPhraseChange={(val) => {
+                                setPhraseInput(val)
+                                if (verifyError) setVerifyError(null)
+                            }}
+                            passwordInput={passwordInput}
+                            onPasswordChange={(val) => {
+                                setPasswordInput(val)
+                                if (verifyError) setVerifyError(null)
+                            }}
+                            requirePassword={true}
+                            error={verifyError}
+                            disabled={pruning}
+                            onSubmitShortcut={handleExecutePrune}
+                        />
+                    </div>
+                )}
+
                 {/* MODAL FOOTER (Sticky Bottom) */}
                 <div className="border-t border-[var(--border-default)] p-4 sm:p-5 bg-[var(--surface-primary)] shrink-0 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                     <div className="text-xs text-[var(--text-secondary)] leading-relaxed">
@@ -673,6 +719,21 @@ export default function PruneOldLogsModal({
                     </div>
 
                     <div className="flex items-center justify-end gap-2.5 shrink-0">
+                        {confirmPhase && (
+                            <button
+                                type="button"
+                                disabled={pruning}
+                                onClick={() => {
+                                    setConfirmPhase(false)
+                                    setPhraseInput('')
+                                    setPasswordInput('')
+                                    setVerifyError(null)
+                                }}
+                                className="min-h-[40px] px-3.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] transition cursor-pointer"
+                            >
+                                Back
+                            </button>
+                        )}
                         <button
                             type="button"
                             disabled={pruning}
@@ -684,7 +745,7 @@ export default function PruneOldLogsModal({
 
                         <button
                             type="button"
-                            disabled={pruning || matchingCount === 0 || loading}
+                            disabled={pruning || matchingCount === 0 || loading || (confirmPhase && !isVerificationReady)}
                             onClick={handleExecutePrune}
                             className="min-h-[40px] px-4.5 rounded-xl bg-[var(--error)] text-white text-xs font-bold shadow-xs hover:opacity-90 transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer inline-flex items-center gap-1.5"
                         >
@@ -701,7 +762,9 @@ export default function PruneOldLogsModal({
                                     </svg>
                                     <span>
                                         {matchingCount > 0
-                                            ? `Prune Older Than ${selectedDays}d (${matchingCount.toLocaleString()})`
+                                            ? confirmPhase
+                                                ? `Confirm Prune (${matchingCount.toLocaleString()})`
+                                                : `Prune Older Than ${selectedDays}d (${matchingCount.toLocaleString()})`
                                             : `No Logs Older Than ${selectedDays}d`}
                                     </span>
                                 </>

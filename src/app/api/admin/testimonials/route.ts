@@ -5,6 +5,7 @@ import {
     getAdminSecret,
     verifyAdminSessionToken,
 } from '@/lib/adminAuth'
+import { requireDestructiveAdminPassword } from '@/lib/adminDestructiveAuth'
 import {
     getAdminTestimonials,
     getTestimonialStats,
@@ -195,6 +196,8 @@ export async function DELETE(request: NextRequest) {
         }
 
         if (status === 'rejected' || status === 'pending') {
+            const pwErr = await requireDestructiveAdminPassword(request)
+            if (pwErr) return pwErr
             const res = await db.execute({
                 sql: 'DELETE FROM testimonials WHERE status = ?',
                 args: [status],
@@ -206,6 +209,8 @@ export async function DELETE(request: NextRequest) {
         }
 
         if (all === 'true') {
+            const pwErr = await requireDestructiveAdminPassword(request)
+            if (pwErr) return pwErr
             await db.execute('DELETE FROM testimonials')
             return NextResponse.json({
                 status: 'success',

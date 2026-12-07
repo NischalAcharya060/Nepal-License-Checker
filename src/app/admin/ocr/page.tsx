@@ -35,10 +35,10 @@ export interface AdminOcrProps {
   handleSaveOcrConfig?: (params: { apiKey?: string; secondaryApiKey?: string; model?: string; enabled?: boolean }) => Promise<void>
   handleTestOcrKey?: (keyToTest?: string, modelToTest?: string) => Promise<{ success: boolean; latencyMs: number; modelVersion?: string; error?: string }>
   handleDeleteSingleOcrLog?: (log: AdminOcrLog) => void
-  handleClearOcrByStatus?: (status: 'not_found' | 'errors') => void
+  handleClearOcrByStatus?: (status: 'not_found' | 'errors' | 'success') => void
   handleDeleteOcrLogs?: (ids: number[]) => Promise<void>
   handleClearAllOcrLogs?: () => Promise<void>
-  onOpenClearOcrModal?: (status: 'not_found' | 'errors' | 'all') => void
+  onOpenClearOcrModal?: (status: 'not_found' | 'errors' | 'success' | 'all') => void
   exportOcrCsv?: () => void
   startTransition?: (callback: () => void) => void
 }
@@ -871,6 +871,23 @@ export default function AdminOcr(props: any) {
             </svg>
             <span>Clear Errors ({((ocrStats?.errorCount ?? 0) + (ocrStats?.timeoutCount ?? 0)).toLocaleString()})</span>
           </button>
+
+          {/* Clear Extracted Button (shown when Extracted status filter is selected) */}
+          {ocrStatusFilter === 'success' && (
+            <button
+              type="button"
+              onClick={() => onOpenClearOcrModal ? onOpenClearOcrModal('success') : handleClearOcrByStatus('success')}
+              disabled={(ocrStats?.successCount ?? 0) === 0 || ocrLoading}
+              className="inline-flex h-8.5 sm:h-9 items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-2.5 sm:px-3 text-[11px] sm:text-xs font-semibold text-emerald-700 dark:text-emerald-400 transition hover:bg-emerald-500/20 active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+              title="Clear extracted license scan logs (requires 2-step security verification)"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6" />
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
+              </svg>
+              <span>Clear Extracted ({(ocrStats?.successCount ?? 0).toLocaleString()})</span>
+            </button>
+          )}
 
           {/* Clear All Logs Button */}
           <button

@@ -4,6 +4,7 @@ import {
     getAdminSecret,
     verifyAdminSessionToken,
 } from '@/lib/adminAuth'
+import { requireDestructiveAdminPassword } from '@/lib/adminDestructiveAuth'
 import {
     getSearchLogs,
     getSearchStats,
@@ -257,6 +258,8 @@ export async function DELETE(request: NextRequest) {
             }
             return NextResponse.json({ status: 'success', deletedCount: 0 })
         } else if (days > 0) {
+            const pwErr = await requireDestructiveAdminPassword(request)
+            if (pwErr) return pwErr
             const cutoff = Date.now() - days * 24 * 60 * 60 * 1000
             const res = await db.execute({
                 sql: 'DELETE FROM search_logs WHERE created_at < ?',
@@ -265,6 +268,8 @@ export async function DELETE(request: NextRequest) {
             return NextResponse.json({ status: 'success', deletedCount: res.rowsAffected })
         } else {
             // Delete all logs
+            const pwErr = await requireDestructiveAdminPassword(request)
+            if (pwErr) return pwErr
             const res = await db.execute('DELETE FROM search_logs')
             return NextResponse.json({ status: 'success', deletedCount: res.rowsAffected })
         }

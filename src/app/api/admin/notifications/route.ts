@@ -6,6 +6,7 @@ import {
   getAdminSecret,
   verifyAdminSessionToken,
 } from '@/lib/adminAuth'
+import { requireDestructiveAdminPassword } from '@/lib/adminDestructiveAuth'
 import {
   getNotificationLogs,
   getNotificationStats,
@@ -100,6 +101,8 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (status === 'cancelled' || status === 'sent' || status === 'pending' || status === 'failed') {
+      const pwErr = await requireDestructiveAdminPassword(request)
+      if (pwErr) return pwErr
       await db.execute({
         sql: 'DELETE FROM license_notifications WHERE status = ?',
         args: [status],
@@ -108,6 +111,8 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (all === 'true') {
+      const pwErr = await requireDestructiveAdminPassword(request)
+      if (pwErr) return pwErr
       await db.execute('DELETE FROM license_notifications')
       return NextResponse.json({ status: 'success', message: 'All notifications deleted.' })
     }

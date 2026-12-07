@@ -1,6 +1,7 @@
 // src/app/api/admin/users/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { ADMIN_COOKIE, getAdminSecret, verifyAdminSessionToken } from '@/lib/adminAuth'
+import { requireDestructiveAdminPassword } from '@/lib/adminDestructiveAuth'
 import {
     getAdminUsersList,
     getAdminUserStats,
@@ -121,6 +122,8 @@ export async function DELETE(request: NextRequest) {
         }
 
         if (statusParam === 'unverified' || statusParam === 'banned' || statusParam === 'all_inactive') {
+            const pwErr = await requireDestructiveAdminPassword(request)
+            if (pwErr) return pwErr
             const count = await adminPruneUsersByStatus(statusParam)
             return NextResponse.json({
                 status: 'success',
@@ -136,6 +139,10 @@ export async function DELETE(request: NextRequest) {
             : []
 
         if (idsToDelete.length > 0) {
+            if (searchParams.get('purgeAll') === 'true') {
+                const pwErr = await requireDestructiveAdminPassword(request, body.adminPassword)
+                if (pwErr) return pwErr
+            }
             const count = await adminDeleteUsers(idsToDelete)
             return NextResponse.json({
                 status: 'success',

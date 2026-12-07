@@ -58,6 +58,7 @@ import AdminOcr from './ocr/page'
 import AdminUpdates from './updates/page'
 import AdminLogin from './login/page'
 import AdminModals from './modals/page'
+import { buildDestructiveAuthHeaders } from './modals/DestructiveVerificationBox'
 import type { ExportDatasetKey } from './exportUtils'
 
 export default function AdminPage() {
@@ -208,7 +209,7 @@ export default function AdminPage() {
 
     // Clear OCR Logs Modal State
     const [clearOcrModalOpen, setClearOcrModalOpen] = useState(false)
-    const [clearOcrInitialStatus, setClearOcrInitialStatus] = useState<'not_found' | 'errors' | 'all'>('not_found')
+    const [clearOcrInitialStatus, setClearOcrInitialStatus] = useState<'not_found' | 'errors' | 'success' | 'all'>('not_found')
 
     // Clean Inactive Push Subscriptions Modal State
     const [cleanPushModalOpen, setCleanPushModalOpen] = useState(false)
@@ -1255,21 +1256,23 @@ export default function AdminPage() {
             note: 'All historical IP addresses, locations, and search timestamps will be erased.',
             confirmLabel: `Yes, Delete All (${total.toLocaleString()})`,
             requiredPhrase: 'delete all',
-            onConfirm: async () => {
-                try {
-                    const res = await fetch('/api/admin/logs', { method: 'DELETE' })
-                    if (res.ok) {
-                        setLogs([])
-                        setSelectedSearchIds([])
-                        setSearchSelectMode(false)
-                        setTotal(0)
-                        setPage(1)
-                        setRefreshKey((k) => k + 1)
-                        showToast('All search logs deleted')
-                    }
-                } catch {
-                    // Error
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch('/api/admin/logs', {
+                    method: 'DELETE',
+                    headers: buildDestructiveAuthHeaders(adminPassword),
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || 'Failed to delete all search logs')
                 }
+                setLogs([])
+                setSelectedSearchIds([])
+                setSearchSelectMode(false)
+                setTotal(0)
+                setPage(1)
+                setRefreshKey((k) => k + 1)
+                showToast('All search logs deleted')
             },
         })
     }
@@ -1401,21 +1404,22 @@ export default function AdminPage() {
                 ? 'These users previously clicked unsubscribe or cancelled their alert request.'
                 : 'Delivered or failed log entries will be purged from the archive.',
             confirmLabel: `Yes, Delete ${isCancelled ? 'Cancelled' : label} (${count.toLocaleString()})`,
-            onConfirm: async () => {
-                try {
-                    const res = await fetch(`/api/admin/notifications?status=${status}`, {
-                        method: 'DELETE',
-                    })
-                    if (res.ok) {
-                        setSelectedNotifIds([])
-                        setNotifSelectMode(false)
-                        setNotifPage(1)
-                        setRefreshKey((k) => k + 1)
-                        showToast(`Deleted all ${label} notifications (${count.toLocaleString()})`)
-                    }
-                } catch {
-                    // Error
+            requiredPhrase: 'delete all',
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch(`/api/admin/notifications?status=${status}`, {
+                    method: 'DELETE',
+                    headers: buildDestructiveAuthHeaders(adminPassword),
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || `Failed to delete ${label} notifications`)
                 }
+                setSelectedNotifIds([])
+                setNotifSelectMode(false)
+                setNotifPage(1)
+                setRefreshKey((k) => k + 1)
+                showToast(`Deleted all ${label} notifications (${count.toLocaleString()})`)
             },
         })
     }
@@ -1428,21 +1432,23 @@ export default function AdminPage() {
             message: `This will permanently delete ALL ${totalCount.toLocaleString()} email notification subscriptions and logs. This action cannot be undone.`,
             confirmLabel: `Yes, Delete All (${totalCount.toLocaleString()})`,
             requiredPhrase: 'delete all',
-            onConfirm: async () => {
-                try {
-                    const res = await fetch('/api/admin/notifications?all=true', { method: 'DELETE' })
-                    if (res.ok) {
-                        setNotificationLogs([])
-                        setSelectedNotifIds([])
-                        setNotifSelectMode(false)
-                        setNotifTotal(0)
-                        setNotifPage(1)
-                        setRefreshKey((k) => k + 1)
-                        showToast('All notification logs deleted')
-                    }
-                } catch {
-                    // Error
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch('/api/admin/notifications?all=true', {
+                    method: 'DELETE',
+                    headers: buildDestructiveAuthHeaders(adminPassword),
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || 'Failed to delete all notification logs')
                 }
+                setNotificationLogs([])
+                setSelectedNotifIds([])
+                setNotifSelectMode(false)
+                setNotifTotal(0)
+                setNotifPage(1)
+                setRefreshKey((k) => k + 1)
+                showToast('All notification logs deleted')
             },
         })
     }
@@ -1631,9 +1637,12 @@ export default function AdminPage() {
         }
     }
 
-    const handleCleanExpiredPush = async (status: 'expired' | 'unsubscribed') => {
+    const handleCleanExpiredPush = async (status: 'expired' | 'unsubscribed', adminPassword?: string) => {
         try {
-            const res = await fetch(`/api/admin/push?status=${status}`, { method: 'DELETE' })
+            const res = await fetch(`/api/admin/push?status=${status}`, {
+                method: 'DELETE',
+                headers: buildDestructiveAuthHeaders(adminPassword),
+            })
             const data = await res.json()
             if (res.ok) {
                 showToast(data.message || `Cleaned up ${status} subscriptions`, 'success')
@@ -1643,8 +1652,12 @@ export default function AdminPage() {
                 showToast(data.error || 'Failed to clean subscriptions', 'error')
                 throw new Error(data.error || 'Failed')
             }
-        } catch {
+        } catch (err: unknown) {
+            if (err instanceof Error && err.message !== 'Failed') {
+                throw err
+            }
             showToast('Failed to clean push subscriptions', 'error')
+            throw new Error('Failed to clean push subscriptions')
         }
     }
 
@@ -1928,18 +1941,21 @@ export default function AdminPage() {
             title: 'Delete all resolved feedback?',
             message: 'Are you sure you want to permanently delete all resolved feedback inquiries? Unread/new inquiries will be kept.',
             confirmLabel: 'Yes, Delete Resolved',
-            onConfirm: async () => {
-                try {
-                    const res = await fetch('/api/admin/feedback?status=resolved', { method: 'DELETE' })
-                    if (res.ok) {
-                        setSelectedFeedbackIds([])
-                        setFeedbackPage(1)
-                        setRefreshKey((k) => k + 1)
-                        showToast('Deleted all resolved feedback')
-                    }
-                } catch {
-                    // Error
+            requiredPhrase: 'delete all',
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch('/api/admin/feedback?status=resolved', {
+                    method: 'DELETE',
+                    headers: buildDestructiveAuthHeaders(adminPassword),
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || 'Failed to delete resolved feedback')
                 }
+                setSelectedFeedbackIds([])
+                setFeedbackPage(1)
+                setRefreshKey((k) => k + 1)
+                showToast('Deleted all resolved feedback')
             },
         })
     }
@@ -1952,20 +1968,22 @@ export default function AdminPage() {
             message: `This will permanently delete ALL ${totalCount.toLocaleString()} user feedback inquiries. This action cannot be undone.`,
             confirmLabel: `Yes, Delete All (${totalCount.toLocaleString()})`,
             requiredPhrase: 'delete all',
-            onConfirm: async () => {
-                try {
-                    const res = await fetch('/api/admin/feedback?all=true', { method: 'DELETE' })
-                    if (res.ok) {
-                        setFeedbackLogs([])
-                        setSelectedFeedbackIds([])
-                        setFeedbackTotal(0)
-                        setFeedbackPage(1)
-                        setRefreshKey((k) => k + 1)
-                        showToast('All feedback inquiries deleted')
-                    }
-                } catch {
-                    // Error
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch('/api/admin/feedback?all=true', {
+                    method: 'DELETE',
+                    headers: buildDestructiveAuthHeaders(adminPassword),
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || 'Failed to delete all feedback inquiries')
                 }
+                setFeedbackLogs([])
+                setSelectedFeedbackIds([])
+                setFeedbackTotal(0)
+                setFeedbackPage(1)
+                setRefreshKey((k) => k + 1)
+                showToast('All feedback inquiries deleted')
             },
         })
     }
@@ -2102,18 +2120,21 @@ export default function AdminPage() {
             title: 'Delete all rejected testimonials?',
             message: 'Are you sure you want to permanently delete all rejected testimonials? Approved and pending ones will remain safe.',
             confirmLabel: 'Yes, Delete Rejected',
-            onConfirm: async () => {
-                try {
-                    const res = await fetch('/api/admin/testimonials?status=rejected', { method: 'DELETE' })
-                    if (res.ok) {
-                        setSelectedTestimonialIds([])
-                        setTestimonialPage(1)
-                        setRefreshKey((k) => k + 1)
-                        showToast('Deleted all rejected testimonials')
-                    }
-                } catch {
-                    showToast('Failed to delete rejected testimonials', 'error')
+            requiredPhrase: 'delete all',
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch('/api/admin/testimonials?status=rejected', {
+                    method: 'DELETE',
+                    headers: buildDestructiveAuthHeaders(adminPassword),
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || 'Failed to delete rejected testimonials')
                 }
+                setSelectedTestimonialIds([])
+                setTestimonialPage(1)
+                setRefreshKey((k) => k + 1)
+                showToast('Deleted all rejected testimonials')
             },
         })
     }
@@ -2126,20 +2147,22 @@ export default function AdminPage() {
             message: `This will permanently delete ALL ${totalCount.toLocaleString()} testimonials. This action cannot be undone.`,
             confirmLabel: `Yes, Delete All (${totalCount.toLocaleString()})`,
             requiredPhrase: 'delete all',
-            onConfirm: async () => {
-                try {
-                    const res = await fetch('/api/admin/testimonials?all=true', { method: 'DELETE' })
-                    if (res.ok) {
-                        setTestimonialLogs([])
-                        setSelectedTestimonialIds([])
-                        setTestimonialTotal(0)
-                        setTestimonialPage(1)
-                        setRefreshKey((k) => k + 1)
-                        showToast('All testimonials deleted')
-                    }
-                } catch {
-                    showToast('Failed to delete testimonials', 'error')
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch('/api/admin/testimonials?all=true', {
+                    method: 'DELETE',
+                    headers: buildDestructiveAuthHeaders(adminPassword),
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || 'Failed to delete all testimonials')
                 }
+                setTestimonialLogs([])
+                setSelectedTestimonialIds([])
+                setTestimonialTotal(0)
+                setTestimonialPage(1)
+                setRefreshKey((k) => k + 1)
+                showToast('All testimonials deleted')
             },
         })
     }
@@ -2578,41 +2601,54 @@ export default function AdminPage() {
         })
     }
 
-    const handleClearOcrByStatus = (status: 'not_found' | 'errors') => {
+    const handleClearOcrByStatus = (status: 'not_found' | 'errors' | 'success') => {
         const isNotFound = status === 'not_found'
+        const isSuccess = status === 'success'
         const count = isNotFound
             ? (ocrStats?.notFoundCount ?? 0)
+            : isSuccess
+            ? (ocrStats?.successCount ?? 0)
             : ((ocrStats?.errorCount ?? 0) + (ocrStats?.timeoutCount ?? 0))
-        const label = isNotFound ? 'No DL Found' : 'Error & Timeout'
+        const label = isNotFound ? 'No DL Found' : isSuccess ? 'Extracted' : 'Error & Timeout'
 
         setConfirmDialog({
             title: `Clear All ${label} Scans?`,
-            badge: `${count.toLocaleString()} ${isNotFound ? 'NO DL' : 'ERRORS'}`,
-            message: `Are you sure you want to permanently delete all ${count.toLocaleString()} ${label.toLowerCase()} scan logs? Successful license recognition scans will remain safe.`,
+            badge: `${count.toLocaleString()} ${isNotFound ? 'NO DL' : isSuccess ? 'EXTRACTED' : 'ERRORS'}`,
+            message: isSuccess
+                ? `Are you sure you want to permanently delete all ${count.toLocaleString()} extracted scan logs? This action cannot be undone.`
+                : `Are you sure you want to permanently delete all ${count.toLocaleString()} ${label.toLowerCase()} scan logs? Successful license recognition scans will remain safe.`,
             details: [
-                { label: 'Target Category', value: isNotFound ? 'No DL Found (Unrecognized)' : 'Errors & Timeouts', highlight: isNotFound ? 'amber' : 'error' },
+                {
+                    label: 'Target Category',
+                    value: isNotFound ? 'No DL Found (Unrecognized)' : isSuccess ? 'Extracted (Success)' : 'Errors & Timeouts',
+                    highlight: isNotFound ? 'amber' : isSuccess ? 'success' : 'error',
+                },
                 { label: 'Records to Purge', value: `${count.toLocaleString()} scan logs`, highlight: 'error' },
-                { label: 'Extracted Scans Safe', value: `${(ocrStats?.successCount ?? 0).toLocaleString()} successful kept safe`, highlight: 'success' },
+                ...(!isSuccess
+                    ? [{ label: 'Extracted Scans Safe', value: `${(ocrStats?.successCount ?? 0).toLocaleString()} successful kept safe`, highlight: 'success' as const }]
+                    : []),
             ],
             note: isNotFound
                 ? 'Only images where Gemini did not detect a valid Nepal driver license will be erased.'
+                : isSuccess
+                ? 'All successfully extracted OCR scan records will be permanently removed from telemetry.'
                 : 'Failed and timed-out API calls will be removed from logs.',
             confirmLabel: `Yes, Clear ${label} (${count.toLocaleString()})`,
-            onConfirm: async () => {
-                try {
-                    const res = await fetch(`/api/admin/ocr?status=${status}`, { method: 'DELETE' })
-                    if (res.ok) {
-                        setSelectedOcrIds([])
-                        setOcrSelectMode(false)
-                        setOcrPage(1)
-                        setRefreshKey((k) => k + 1)
-                        showToast(`Cleared ${count.toLocaleString()} ${label} scan logs`)
-                    } else {
-                        showToast(`Failed to clear ${label} logs`, 'error')
-                    }
-                } catch {
-                    showToast(`Network error while clearing ${label} logs`, 'error')
+            ...(isSuccess ? { requiredPhrase: 'clear all', requirePassword: true } : {}),
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch(`/api/admin/ocr?status=${status}`, {
+                    method: 'DELETE',
+                    headers: isSuccess ? buildDestructiveAuthHeaders(adminPassword) : undefined,
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || `Failed to clear ${label} logs`)
                 }
+                setSelectedOcrIds([])
+                setOcrSelectMode(false)
+                setOcrPage(1)
+                setRefreshKey((k) => k + 1)
+                showToast(`Cleared ${count.toLocaleString()} ${label} scan logs`)
             },
         })
     }
@@ -2673,28 +2709,29 @@ export default function AdminPage() {
             ],
             note: 'All historical recognition rates, latency telemetry, and image scan records will be cleared.',
             confirmLabel: 'Yes, Clear All Logs',
-            requiredPhrase: 'clear all logs',
-            onConfirm: async () => {
-                try {
-                    const res = await fetch('/api/admin/ocr', {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({
-                            action: 'clear_logs',
-                        }),
-                    })
-                    if (res.ok) {
-                        setOcrLogs([])
-                        setSelectedOcrIds([])
-                        setOcrTotal(0)
-                        setRefreshKey((k) => k + 1)
-                        showToast('All OCR scan logs cleared')
-                    } else {
-                        showToast('Failed to clear OCR logs', 'error')
-                    }
-                } catch {
-                    showToast('Network error while clearing OCR logs', 'error')
+            requiredPhrase: 'clear all',
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
+                const res = await fetch('/api/admin/ocr', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        ...buildDestructiveAuthHeaders(adminPassword),
+                    },
+                    body: JSON.stringify({
+                        action: 'clear_logs',
+                        adminPassword,
+                    }),
+                })
+                const data = await res.json().catch(() => null)
+                if (!res.ok) {
+                    throw new Error(data?.error || 'Failed to clear all OCR logs')
                 }
+                setOcrLogs([])
+                setSelectedOcrIds([])
+                setOcrTotal(0)
+                setRefreshKey((k) => k + 1)
+                showToast('All OCR scan logs cleared')
             },
         })
     }
@@ -3490,7 +3527,7 @@ export default function AdminPage() {
                         handleClearOcrByStatus={handleClearOcrByStatus}
                         handleDeleteOcrLogs={handleDeleteOcrLogs}
                         handleClearAllOcrLogs={handleClearAllOcrLogs}
-                        onOpenClearOcrModal={(status: 'not_found' | 'errors' | 'all') => {
+                        onOpenClearOcrModal={(status: 'not_found' | 'errors' | 'success' | 'all') => {
                             setClearOcrInitialStatus(status)
                             setClearOcrModalOpen(true)
                         }}

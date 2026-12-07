@@ -249,8 +249,9 @@ export interface ConfirmDialogState {
     title: string
     message: string
     confirmLabel: string
-    onConfirm: () => Promise<void>
+    onConfirm: (adminPassword?: string) => Promise<void>
     requiredPhrase?: string
+    requirePassword?: boolean
     badge?: string
     details?: ConfirmDialogDetailItem[]
     note?: string

@@ -5,6 +5,7 @@ import {
     getAdminSecret,
     verifyAdminSessionToken,
 } from '@/lib/adminAuth'
+import { requireDestructiveAdminPassword } from '@/lib/adminDestructiveAuth'
 import {
     getAdminDevelopersList,
     getAdminDeveloperStats,
@@ -125,6 +126,8 @@ export async function DELETE(request: NextRequest) {
         const keyId = searchParams.get('keyId')
 
         if (statusParam === 'revoked' || statusParam === 'inactive') {
+            const pwErr = await requireDestructiveAdminPassword(request)
+            if (pwErr) return pwErr
             const affected = await adminPurgeRevokedDeveloperKeys()
             return NextResponse.json({
                 status: 'success',

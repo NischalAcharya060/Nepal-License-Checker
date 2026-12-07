@@ -5,6 +5,7 @@ import {
     getAdminSecret,
     verifyAdminSessionToken,
 } from '@/lib/adminAuth'
+import { requireDestructiveAdminPassword } from '@/lib/adminDestructiveAuth'
 import {
     getFeedbackLogs,
     getFeedbackStats,
@@ -304,6 +305,8 @@ export async function DELETE(request: NextRequest) {
         }
 
         if (status === 'resolved' || status === 'new' || status === 'in_progress') {
+            const pwErr = await requireDestructiveAdminPassword(request)
+            if (pwErr) return pwErr
             await db.execute({
                 sql: 'DELETE FROM user_feedbacks WHERE status = ?',
                 args: [status],
@@ -315,6 +318,8 @@ export async function DELETE(request: NextRequest) {
         }
 
         if (all === 'true') {
+            const pwErr = await requireDestructiveAdminPassword(request)
+            if (pwErr) return pwErr
             await db.execute('DELETE FROM user_feedbacks')
             return NextResponse.json({
                 status: 'success',

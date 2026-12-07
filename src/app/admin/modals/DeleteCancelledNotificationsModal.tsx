@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react'
 import { formatTimeAgo, maskLicenseNumber } from '../helpers'
 import { formatNepalDateTime } from '@/lib/cronHelper'
 import { NotificationLog, NotificationStatsData } from '../types'
+import DestructiveVerificationBox, { buildDestructiveAuthHeaders } from './DestructiveVerificationBox'
 
 interface DeleteCancelledNotificationsModalProps {
     isOpen: boolean
@@ -32,6 +33,9 @@ export default function DeleteCancelledNotificationsModal({
     const [unmaskAll, setUnmaskAll] = useState(false)
     const [copiedKey, setCopiedKey] = useState<string | null>(null)
     const [confirmPhase, setConfirmPhase] = useState(false)
+    const [phraseInput, setPhraseInput] = useState('')
+    const [passwordInput, setPasswordInput] = useState('')
+    const [verifyError, setVerifyError] = useState<string | null>(null)
 
     // Load all cancelled subscriptions from API
     useEffect(() => {
@@ -134,12 +138,18 @@ export default function DeleteCancelledNotificationsModal({
     }
 
     // Purge all cancelled subscriptions
+    const requiredPhrase = 'delete all'
+    const isVerificationReady =
+        phraseInput.trim().toLowerCase() === requiredPhrase && passwordInput.length > 0
+
     const handlePurgeAll = async () => {
-        if (deletingAll || cancelledList.length === 0) return
+        if (deletingAll || cancelledList.length === 0 || !isVerificationReady) return
         setDeletingAll(true)
+        setVerifyError(null)
         try {
             const res = await fetch('/api/admin/notifications?status=cancelled', {
                 method: 'DELETE',
+                headers: buildDestructiveAuthHeaders(passwordInput),
             })
             const data = await res.json().catch(() => null)
             if (res.ok) {
@@ -149,13 +159,15 @@ export default function DeleteCancelledNotificationsModal({
                 setCancelledList([])
                 onClose()
             } else {
-                showToast(data?.error || 'Failed to purge cancelled subscriptions', 'error')
+                const err = data?.error || 'Failed to purge cancelled subscriptions'
+                setVerifyError(err)
+                showToast(err, 'error')
             }
         } catch {
+            setVerifyError('Network error while purging cancelled subscriptions')
             showToast('Network error while purging cancelled subscriptions', 'error')
         } finally {
             setDeletingAll(false)
-            setConfirmPhase(false)
         }
     }
 
@@ -452,6 +464,29 @@ export default function DeleteCancelledNotificationsModal({
                     </div>
                 </div>
 
+                {/* 2-Step Verification Panel when Purge Confirm is active */}
+                {confirmPhase && cancelledList.length > 0 && (
+                    <div className="border-t border-[var(--border-default)] px-4 sm:px-6 py-3.5 bg-[var(--surface-primary)] shrink-0">
+                        <DestructiveVerificationBox
+                            requiredPhrase={requiredPhrase}
+                            phraseInput={phraseInput}
+                            onPhraseChange={(val) => {
+                                setPhraseInput(val)
+                                if (verifyError) setVerifyError(null)
+                            }}
+                            passwordInput={passwordInput}
+                            onPasswordChange={(val) => {
+                                setPasswordInput(val)
+                                if (verifyError) setVerifyError(null)
+                            }}
+                            requirePassword={true}
+                            error={verifyError}
+                            disabled={deletingAll}
+                            onSubmitShortcut={handlePurgeAll}
+                        />
+                    </div>
+                )}
+
                 {/* MODAL FOOTER (Sticky Bottom) */}
                 <div className="border-t border-[var(--border-default)] p-4 sm:p-5 shrink-0 bg-[var(--surface-primary)]/90 backdrop-blur-md flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
                     <div className="text-xs text-[var(--text-muted)]">
@@ -479,7 +514,12 @@ export default function DeleteCancelledNotificationsModal({
                                 <div className="flex items-center gap-2">
                                     <button
                                         type="button"
-                                        onClick={() => setConfirmPhase(false)}
+                                        onClick={() => {
+                                            setConfirmPhase(false)
+                                            setPhraseInput('')
+                                            setPasswordInput('')
+                                            setVerifyError(null)
+                                        }}
                                         disabled={deletingAll}
                                         className="h-9 rounded-xl border border-[var(--border-default)] px-3 text-xs font-semibold text-[var(--text-muted)] cursor-pointer"
                                     >
@@ -488,8 +528,8 @@ export default function DeleteCancelledNotificationsModal({
                                     <button
                                         type="button"
                                         onClick={handlePurgeAll}
-                                        disabled={deletingAll}
-                                        className="h-9 inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 text-xs font-bold text-white shadow-xs transition active:scale-95 disabled:opacity-50 cursor-pointer"
+                                        disabled={deletingAll || !isVerificationReady}
+                                        className="h-9 inline-flex items-center gap-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 px-4 text-xs font-bold text-white shadow-xs transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer"
                                     >
                                         {deletingAll ? (
                                             <>

@@ -443,7 +443,7 @@ export async function deleteSingleOcrLog(id: number): Promise<void> {
 }
 
 export async function clearOcrLogsByStatus(
-  status: 'not_found' | 'error' | 'timeout' | 'errors'
+  status: 'not_found' | 'error' | 'timeout' | 'errors' | 'success'
 ): Promise<number> {
   const db = getTurso()
   let sql = ''

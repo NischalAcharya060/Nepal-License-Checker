@@ -12,6 +12,25 @@ export function isAdminConfigured(): boolean {
     return Boolean(getAdminSecret())
 }
 
+export async function verifyAdminPasswordConstantTime(
+    password: string,
+    secret: string
+): Promise<boolean> {
+    if (!password || !secret) return false
+    const enc = new TextEncoder()
+    const [aBuf, bBuf] = await Promise.all([
+        crypto.subtle.digest('SHA-256', enc.encode(password)),
+        crypto.subtle.digest('SHA-256', enc.encode(secret)),
+    ])
+    const a = new Uint8Array(aBuf)
+    const b = new Uint8Array(bBuf)
+    let diff = 0
+    for (let i = 0; i < a.length; i++) {
+        diff |= a[i] ^ b[i]
+    }
+    return diff === 0
+}
+
 function b64urlEncode(bytes: Uint8Array): string {
     let bin = ''
     for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i])

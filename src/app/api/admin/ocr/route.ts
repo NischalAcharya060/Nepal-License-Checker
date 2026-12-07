@@ -5,6 +5,7 @@ import {
   getAdminSecret,
   verifyAdminSessionToken,
 } from '@/lib/adminAuth'
+import { requireDestructiveAdminPassword } from '@/lib/adminDestructiveAuth'
 import {
   getActiveOcrConfig,
   saveOcrConfig,
@@ -144,8 +145,12 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === 'clear_by_status') {
-      const { status } = body
-      if (status === 'not_found' || status === 'error' || status === 'timeout' || status === 'errors') {
+      const { status, adminPassword } = body
+      if (status === 'not_found' || status === 'error' || status === 'timeout' || status === 'errors' || status === 'success') {
+        if (status === 'success') {
+          const pwErr = await requireDestructiveAdminPassword(request, adminPassword)
+          if (pwErr) return pwErr
+        }
         const deletedCount = await clearOcrLogsByStatus(status)
         return NextResponse.json({
           status: 'success',
@@ -160,6 +165,8 @@ export async function POST(request: NextRequest) {
     }
 
     if (action === 'clear_logs') {
+      const pwErr = await requireDestructiveAdminPassword(request, body.adminPassword)
+      if (pwErr) return pwErr
       await clearAllOcrLogs()
       return NextResponse.json({
         status: 'success',
@@ -206,13 +213,19 @@ export async function DELETE(request: NextRequest) {
     }
 
     if (status) {
-      if (status === 'not_found' || status === 'error' || status === 'timeout' || status === 'errors') {
-        const deletedCount = await clearOcrLogsByStatus(status as 'not_found' | 'error' | 'timeout' | 'errors')
+      if (status === 'not_found' || status === 'error' || status === 'timeout' || status === 'errors' || status === 'success') {
+        if (status === 'success') {
+          const pwErr = await requireDestructiveAdminPassword(request)
+          if (pwErr) return pwErr
+        }
+        const deletedCount = await clearOcrLogsByStatus(status as 'not_found' | 'error' | 'timeout' | 'errors' | 'success')
         return NextResponse.json({ status: 'success', message: `Cleared ${deletedCount} logs`, deletedCount })
       }
     }
 
     if (clearAll) {
+      const pwErr = await requireDestructiveAdminPassword(request)
+      if (pwErr) return pwErr
       await clearAllOcrLogs()
       return NextResponse.json({ status: 'success', message: 'All OCR logs cleared' })
     }

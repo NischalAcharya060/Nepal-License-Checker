@@ -5,6 +5,7 @@ import { PushSubscriptionLog, PushStatsData } from '../types'
 import { formatNepalDateTime } from '@/lib/cronHelper'
 import { formatTimeAgo, maskLicenseNumber } from '../helpers'
 import AdminPagination from '../AdminPagination'
+import DestructiveVerificationBox, { buildDestructiveAuthHeaders } from '../modals/DestructiveVerificationBox'
 
 export interface AdminPushProps {
     pushLogs?: PushSubscriptionLog[]
@@ -24,7 +25,7 @@ export interface AdminPushProps {
     handleSendPushBroadcast?: (title: string, body: string, url: string, targetLicense?: string) => Promise<unknown>
     handleSendTestPushToRow?: (row: PushSubscriptionLog) => Promise<unknown>
     handleDeletePushRow?: (id: string) => Promise<unknown>
-    handleCleanExpiredPush?: (status: 'expired' | 'unsubscribed') => Promise<unknown>
+    handleCleanExpiredPush?: (status: 'expired' | 'unsubscribed', adminPassword?: string) => Promise<unknown>
     onOpenCleanPushModal?: (status: 'expired' | 'unsubscribed' | 'all') => void
     onRefresh?: () => void
     showToast?: (message: string, type?: 'success' | 'error' | 'info') => void
@@ -164,7 +165,9 @@ interface ConfirmDialogState {
     details?: { label: string; value: string }[]
     confirmText: string
     confirmVariant?: 'danger' | 'primary'
-    onConfirm: () => Promise<void>
+    requiredPhrase?: string
+    requirePassword?: boolean
+    onConfirm: (adminPassword?: string) => Promise<void>
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -210,6 +213,9 @@ export default function AdminPush(props: any) {
     // Confirmation Modal State
     const [confirmModal, setConfirmModal] = useState<ConfirmDialogState | null>(null)
     const [confirmLoading, setConfirmLoading] = useState(false)
+    const [confirmPhraseInput, setConfirmPhraseInput] = useState('')
+    const [confirmPasswordInput, setConfirmPasswordInput] = useState('')
+    const [confirmVerifyError, setConfirmVerifyError] = useState<string | null>(null)
 
     // Action loading states
     const [sendingRowId, setSendingRowId] = useState<string | null>(null)
@@ -387,6 +393,9 @@ export default function AdminPush(props: any) {
             return
         }
         const count = status === 'expired' ? (pushStats?.expired || 0) : (pushStats?.unsubscribed || 0)
+        setConfirmPhraseInput('')
+        setConfirmPasswordInput('')
+        setConfirmVerifyError(null)
         setConfirmModal({
             title: `Clean Inactive Subscriptions (${status.toUpperCase()})`,
             message: `Permanently delete all ${count} subscriptions marked as ${status} to keep the database optimal.`,
@@ -396,19 +405,25 @@ export default function AdminPush(props: any) {
             ],
             confirmText: `Purge ${count} ${status} records`,
             confirmVariant: 'danger',
-            onConfirm: async () => {
+            requiredPhrase: 'delete all',
+            requirePassword: true,
+            onConfirm: async (adminPassword?: string) => {
                 setCleaningStatus(status)
                 try {
                     if (handleCleanExpiredPush) {
-                        await handleCleanExpiredPush(status)
+                        await handleCleanExpiredPush(status, adminPassword)
                     } else {
-                        const res = await fetch(`/api/admin/push?status=${status}`, { method: 'DELETE' })
-                        const data = await res.json()
-                        triggerToast(data.message || `Cleaned up ${status} subscriptions`, 'success')
+                        const res = await fetch(`/api/admin/push?status=${status}`, {
+                            method: 'DELETE',
+                            headers: buildDestructiveAuthHeaders(adminPassword),
+                        })
+                        const data = await res.json().catch(() => null)
+                        if (!res.ok) {
+                            throw new Error(data?.error || 'Failed to clean up subscriptions')
+                        }
+                        triggerToast(data?.message || `Cleaned up ${status} subscriptions`, 'success')
                         if (onRefresh) onRefresh()
                     }
-                } catch {
-                    triggerToast('Failed to clean up subscriptions', 'error')
                 } finally {
                     setCleaningStatus(null)
                 }
@@ -514,28 +529,66 @@ export default function AdminPush(props: any) {
                             </div>
                         )}
 
+                        {(confirmModal.requiredPhrase || confirmModal.requirePassword) && (
+                            <DestructiveVerificationBox
+                                requiredPhrase={confirmModal.requiredPhrase || 'delete all'}
+                                phraseInput={confirmPhraseInput}
+                                onPhraseChange={(val) => {
+                                    setConfirmPhraseInput(val)
+                                    if (confirmVerifyError) setConfirmVerifyError(null)
+                                }}
+                                passwordInput={confirmPasswordInput}
+                                onPasswordChange={(val) => {
+                                    setConfirmPasswordInput(val)
+                                    if (confirmVerifyError) setConfirmVerifyError(null)
+                                }}
+                                requirePassword={Boolean(confirmModal.requirePassword)}
+                                error={confirmVerifyError}
+                                disabled={confirmLoading}
+                            />
+                        )}
+
                         <div className="flex items-center justify-end gap-2.5 pt-2">
                             <button
                                 type="button"
                                 disabled={confirmLoading}
-                                onClick={() => setConfirmModal(null)}
+                                onClick={() => {
+                                    setConfirmModal(null)
+                                    setConfirmPhraseInput('')
+                                    setConfirmPasswordInput('')
+                                    setConfirmVerifyError(null)
+                                }}
                                 className="rounded-xl border border-[var(--border-default)] px-4 py-2 text-xs font-semibold text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)] transition cursor-pointer"
                             >
                                 Cancel
                             </button>
                             <button
                                 type="button"
-                                disabled={confirmLoading}
+                                disabled={
+                                    confirmLoading ||
+                                    Boolean(
+                                        confirmModal.requiredPhrase &&
+                                            confirmPhraseInput.trim().toLowerCase() !==
+                                                confirmModal.requiredPhrase.trim().toLowerCase()
+                                    ) ||
+                                    Boolean(confirmModal.requirePassword && !confirmPasswordInput.length)
+                                }
                                 onClick={async () => {
                                     setConfirmLoading(true)
+                                    setConfirmVerifyError(null)
                                     try {
-                                        await confirmModal.onConfirm()
+                                        await confirmModal.onConfirm(confirmPasswordInput)
+                                        setConfirmModal(null)
+                                        setConfirmPhraseInput('')
+                                        setConfirmPasswordInput('')
+                                    } catch (err: unknown) {
+                                        const msg = err instanceof Error ? err.message : 'Verification failed'
+                                        setConfirmVerifyError(msg)
                                     } finally {
                                         setConfirmLoading(false)
-                                        setConfirmModal(null)
                                     }
                                 }}
-                                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white transition active:scale-95 cursor-pointer ${
+                                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-bold text-white transition active:scale-95 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer ${
                                     confirmModal.confirmVariant === 'danger'
                                         ? 'bg-rose-600 hover:bg-rose-700 shadow-sm'
                                         : 'bg-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/90 shadow-sm'
