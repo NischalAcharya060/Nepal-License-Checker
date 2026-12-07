@@ -45,7 +45,7 @@ export default function AdminNavbar(props: any) {
         setPrivacyMode = () => {},
         systemModeConfig = null,
         onOpenSystemModeModal = () => {},
-        autoRefresh = true,
+        autoRefresh = false,
         setAutoRefresh = () => {},
         dataLoading = false,
         handleManualRefresh = () => {},
@@ -184,10 +184,10 @@ export default function AdminNavbar(props: any) {
                                 ? 'border-[var(--nepal-blue)]/40 bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] font-bold'
                                 : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-muted)] hover:text-[var(--text-secondary)] hover:border-[var(--border-strong)]'
                         }`}
-                        title="Auto-refresh queries every 12 seconds"
+                        title="Auto-refresh active tab every 30 seconds"
                     >
                         <span className={`h-2 w-2 rounded-full ${autoRefresh ? 'bg-[var(--nepal-blue)] animate-pulse' : 'bg-gray-400'}`} />
-                        <span>Auto: {autoRefresh ? '12s' : 'Off'}</span>
+                        <span>Auto: {autoRefresh ? '30s' : 'Off'}</span>
                     </button>
 
                     {/* Manual Refresh */}

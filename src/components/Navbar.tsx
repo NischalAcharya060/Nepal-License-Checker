@@ -44,6 +44,18 @@ export default function Navbar({
   const [currentUser, setCurrentUser] = useState<{ email: string } | null>(null)
 
   useEffect(() => {
+    // Skip unnecessary /api/user/auth/me function invocations for confirmed logged-out visitors and crawlers
+    if (typeof document !== 'undefined') {
+      const hintMatch = document.cookie.match(/(?:^|;\s*)nlc_user_logged_in=([^;]+)/)
+      if (hintMatch?.[1] === '0') return
+    }
+    if (
+      typeof navigator !== 'undefined' &&
+      (navigator.webdriver || /bot|crawl|spider|slurp|headless/i.test(navigator.userAgent))
+    ) {
+      return
+    }
+
     let isMounted = true
     fetch('/api/user/auth/me')
       .then((res) => (res.ok ? res.json() : null))

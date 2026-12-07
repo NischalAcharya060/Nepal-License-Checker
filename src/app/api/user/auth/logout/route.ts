@@ -1,6 +1,6 @@
 // src/app/api/user/auth/logout/route.ts
 import { NextResponse } from 'next/server'
-import { USER_SESSION_COOKIE } from '@/lib/userAuth'
+import { USER_SESSION_COOKIE, setUserSessionHintCookie } from '@/lib/userAuth'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -18,6 +18,7 @@ export async function POST() {
         expires: new Date(0),
         path: '/',
     })
+    setUserSessionHintCookie(response, false)
 
     return response
 }

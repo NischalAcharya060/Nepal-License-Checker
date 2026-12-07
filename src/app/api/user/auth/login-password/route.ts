@@ -1,6 +1,6 @@
 // src/app/api/user/auth/login-password/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { loginWithPassword, USER_SESSION_COOKIE, USER_SESSION_TTL_MS } from '@/lib/userAuth'
+import { loginWithPassword, setUserSessionCookies } from '@/lib/userAuth'
 import { extractGeo } from '@/lib/geo'
 import { RateLimiter } from '@/lib/rateLimit'
 
@@ -45,15 +45,7 @@ export async function POST(request: NextRequest) {
             message: 'Successfully logged in.',
         })
 
-        response.cookies.set({
-            name: USER_SESSION_COOKIE,
-            value: result.token,
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
-            maxAge: Math.floor(USER_SESSION_TTL_MS / 1000),
-            path: '/',
-        })
+        setUserSessionCookies(response, result.token)
 
         return response
     } catch (err: unknown) {

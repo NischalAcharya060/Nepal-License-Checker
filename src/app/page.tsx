@@ -178,11 +178,16 @@ export default function Home() {
         const hasCounted =
           typeof window !== 'undefined' &&
           window.sessionStorage.getItem('nepal_license_view_counted') === '1'
-        const viewMethod = hasCounted ? 'GET' : 'POST'
+        const isLikelyBot =
+          typeof navigator !== 'undefined' &&
+          (navigator.webdriver || /bot|crawl|spider|slurp|headless/i.test(navigator.userAgent))
 
+        // `/api/meta` already returns `totalViews`, so only call `POST /api/views` once per human session.
         const [metaRes, viewRes] = await Promise.all([
-          fetch('/api/meta', { cache: 'no-store' }).catch(() => null),
-          fetch('/api/views', { method: viewMethod, cache: 'no-store' }).catch(() => null),
+          fetch('/api/meta').catch(() => null),
+          !hasCounted && !isLikelyBot
+            ? fetch('/api/views', { method: 'POST', cache: 'no-store' }).catch(() => null)
+            : Promise.resolve(null),
         ])
 
         if (cancelled) return
@@ -218,7 +223,7 @@ export default function Home() {
         if (viewRes && viewRes.ok) {
           const viewPayload = await viewRes.json()
           if (!cancelled && typeof viewPayload?.data?.views === 'number') {
-            if (!hasCounted && viewMethod === 'POST' && typeof window !== 'undefined') {
+            if (!hasCounted && typeof window !== 'undefined') {
               window.sessionStorage.setItem('nepal_license_view_counted', '1')
             }
             setViewCount(viewPayload.data.views)

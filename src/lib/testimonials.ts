@@ -47,6 +47,19 @@ export interface TestimonialLogsResult {
 
 let tableChecked = false
 
+interface PublicTestimonialsPayload {
+    testimonials: PublicTestimonialItem[]
+    averageRating: number
+    totalApproved: number
+}
+
+let publicTestimonialsCache: { data: PublicTestimonialsPayload; cachedAt: number } | null = null
+const PUBLIC_TESTIMONIALS_CACHE_TTL_MS = 60 * 1000 // 60 seconds
+
+export function invalidatePublicTestimonialsCache(): void {
+    publicTestimonialsCache = null
+}
+
 export async function ensureTestimonialsTable(): Promise<void> {
     if (tableChecked) return
     const db = getTurso()
@@ -196,11 +209,12 @@ export async function createTestimonialSubmission(params: {
     }
 }
 
-export async function getPublicTestimonials(): Promise<{
-    testimonials: PublicTestimonialItem[]
-    averageRating: number
-    totalApproved: number
-}> {
+export async function getPublicTestimonials(): Promise<PublicTestimonialsPayload> {
+    const now = Date.now()
+    if (publicTestimonialsCache && now - publicTestimonialsCache.cachedAt < PUBLIC_TESTIMONIALS_CACHE_TTL_MS) {
+        return publicTestimonialsCache.data
+    }
+
     await ensureTestimonialsTable()
     const db = getTurso()
 
@@ -231,11 +245,13 @@ export async function getPublicTestimonials(): Promise<{
     const avg = Number(avgRes.rows?.[0]?.avg_rating) || 5.0
     const count = Number(avgRes.rows?.[0]?.count) || testimonials.length
 
-    return {
+    const payload: PublicTestimonialsPayload = {
         testimonials,
         averageRating: parseFloat(avg.toFixed(1)),
         totalApproved: count,
     }
+    publicTestimonialsCache = { data: payload, cachedAt: now }
+    return payload
 }
 
 export async function getTestimonialStats(): Promise<TestimonialStats> {
@@ -380,6 +396,7 @@ export async function updateTestimonialStatus(
         args: [status, isFeaturedVal, options?.adminNotes ?? null, now, id],
     })
 
+    if (res.rowsAffected > 0) invalidatePublicTestimonialsCache()
     return res.rowsAffected > 0
 }
 
@@ -403,6 +420,7 @@ export async function bulkUpdateTestimonialStatus(
         args: [status, now, ...cleanIds],
     })
 
+    if (res.rowsAffected > 0) invalidatePublicTestimonialsCache()
     return res.rowsAffected
 }
 
@@ -415,6 +433,7 @@ export async function toggleFeaturedTestimonial(id: string, isFeatured: boolean)
         args: [isFeatured ? 1 : 0, Date.now(), id],
     })
 
+    if (res.rowsAffected > 0) invalidatePublicTestimonialsCache()
     return res.rowsAffected > 0
 }
 
@@ -427,6 +446,7 @@ export async function deleteTestimonial(id: string): Promise<boolean> {
         args: [id],
     })
 
+    if (res.rowsAffected > 0) invalidatePublicTestimonialsCache()
     return res.rowsAffected > 0
 }
 
@@ -443,5 +463,6 @@ export async function bulkDeleteTestimonials(ids: string[]): Promise<number> {
         args: cleanIds,
     })
 
+    if (res.rowsAffected > 0) invalidatePublicTestimonialsCache()
     return res.rowsAffected
 }

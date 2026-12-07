@@ -15,6 +15,7 @@ import {
     deleteTestimonial,
     bulkDeleteTestimonials,
     ensureTestimonialsTable,
+    invalidatePublicTestimonialsCache,
 } from '@/lib/testimonials'
 import { getTurso } from '@/lib/turso'
 
@@ -212,6 +213,7 @@ export async function DELETE(request: NextRequest) {
             const pwErr = await requireDestructiveAdminPassword(request)
             if (pwErr) return pwErr
             await db.execute('DELETE FROM testimonials')
+            invalidatePublicTestimonialsCache()
             return NextResponse.json({
                 status: 'success',
                 message: 'All testimonials deleted.',

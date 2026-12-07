@@ -90,7 +90,7 @@ export default function TestimonialSection({
 
         const fetchTestimonials = async () => {
             try {
-                const res = await fetch('/api/testimonials', { cache: 'no-store' })
+                const res = await fetch('/api/testimonials', refreshTrigger > 0 ? { cache: 'no-store' } : undefined)
                 if (!res.ok) return
                 const json = await res.json()
                 if (isMounted && json.status === 'success' && json.data) {

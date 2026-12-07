@@ -162,7 +162,7 @@ export async function GET() {
         { status: 'success', data: dataWithMode },
         {
           headers: {
-            'Cache-Control': 'public, max-age=0, s-maxage=10, must-revalidate',
+            'Cache-Control': 'public, max-age=15, s-maxage=60, stale-while-revalidate=300',
           },
         }
       )
@@ -346,7 +346,7 @@ export async function GET() {
       { status: 'success', data: payload },
       {
         headers: {
-          'Cache-Control': 'public, max-age=0, s-maxage=30, must-revalidate',
+          'Cache-Control': 'public, max-age=15, s-maxage=60, stale-while-revalidate=300',
         },
       }
     )

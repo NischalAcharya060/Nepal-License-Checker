@@ -18,7 +18,8 @@ const DEFAULT_CONFIG: SystemModeConfig = {
 }
 
 let memoryCache: { config: SystemModeConfig; expiresAt: number } | null = null
-const CACHE_TTL_MS = 3000 // 3 seconds in-memory cache
+let inFlightFetch: Promise<SystemModeConfig> | null = null
+const CACHE_TTL_MS = 60_000 // 60 seconds in-memory cache to minimize Turso HTTP fetches
 
 async function fetchSystemModeFromTurso(): Promise<SystemModeConfig> {
     const url = process.env.TURSO_DATABASE_URL
@@ -85,13 +86,21 @@ export async function getSystemMode(): Promise<SystemModeConfig> {
     if (memoryCache && now < memoryCache.expiresAt) {
         return memoryCache.config
     }
-    try {
-        const config = await fetchSystemModeFromTurso()
-        memoryCache = { config, expiresAt: now + CACHE_TTL_MS }
-        return config
-    } catch {
-        return memoryCache?.config || DEFAULT_CONFIG
+    if (inFlightFetch) {
+        return inFlightFetch
     }
+    inFlightFetch = fetchSystemModeFromTurso()
+        .then((config) => {
+            memoryCache = { config, expiresAt: Date.now() + CACHE_TTL_MS }
+            return config
+        })
+        .catch(() => {
+            return memoryCache?.config || DEFAULT_CONFIG
+        })
+        .finally(() => {
+            inFlightFetch = null
+        })
+    return inFlightFetch
 }
 
 export async function setSystemMode(

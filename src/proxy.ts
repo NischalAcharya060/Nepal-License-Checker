@@ -107,6 +107,8 @@ export async function proxy(request: NextRequest) {
 export default proxy
 
 export const config = {
-    // Skip static assets, Next.js internals, and any files with extensions (favicon, sw.js, images)
-    matcher: ['/((?!_next/static|_next/image|.*\\..*).*)'],
+    // Skip static assets, Next.js internals, files with extensions, and routes that never need maintenance gating
+    matcher: [
+        '/((?!_next/static|_next/image|admin(?:/|$)|api/admin(?:/|$)|api/maintenance(?:/|$)|maintenance/login(?:/|$)|api/cron(?:/|$)|api/meta(?:/|$)|api/views(?:/|$)|api/testimonials(?:/|$)|api/user/auth/me(?:/|$)|api/tts(?:/|$)|api/push/key(?:/|$)|.*\\..*).*)',
+    ],
 }

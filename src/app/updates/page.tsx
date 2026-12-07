@@ -129,7 +129,7 @@ export default function UpdatesPage() {
 
   useEffect(() => {
     let isMounted = true
-    fetch('/api/meta', { cache: 'no-store' })
+    fetch('/api/meta')
       .then((res) => (res.ok ? res.json() : null))
       .then((payload) => {
         if (isMounted && payload?.data) {

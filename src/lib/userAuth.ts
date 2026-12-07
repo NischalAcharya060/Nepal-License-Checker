@@ -1,10 +1,11 @@
 // src/lib/userAuth.ts
 import { getTurso } from './turso'
 import crypto from 'crypto'
-import type { NextRequest } from 'next/server'
+import type { NextRequest, NextResponse } from 'next/server'
 import { sendOtpEmail } from './email'
 
 export const USER_SESSION_COOKIE = 'nlc_user_session'
+export const USER_SESSION_HINT_COOKIE = 'nlc_user_logged_in'
 export const USER_SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000 // 30 days
 export const OTP_TTL_MS = 10 * 60 * 1000 // 10 minutes
 export const MAX_OTP_ATTEMPTS = 5
@@ -552,6 +553,41 @@ export async function getUserById(userId: string): Promise<UserProfile | null> {
         ban_reason: (row.ban_reason as string) || null,
         banned_at: row.banned_at ? Number(row.banned_at) : null,
     }
+}
+
+export function setUserSessionCookies(response: NextResponse, token: string): void {
+    const maxAge = Math.floor(USER_SESSION_TTL_MS / 1000)
+    const isProd = process.env.NODE_ENV === 'production'
+    response.cookies.set({
+        name: USER_SESSION_COOKIE,
+        value: token,
+        httpOnly: true,
+        secure: isProd,
+        sameSite: 'lax',
+        maxAge,
+        path: '/',
+    })
+    response.cookies.set({
+        name: USER_SESSION_HINT_COOKIE,
+        value: '1',
+        httpOnly: false,
+        secure: isProd,
+        sameSite: 'lax',
+        maxAge,
+        path: '/',
+    })
+}
+
+export function setUserSessionHintCookie(response: NextResponse, isLoggedIn: boolean): void {
+    response.cookies.set({
+        name: USER_SESSION_HINT_COOKIE,
+        value: isLoggedIn ? '1' : '0',
+        httpOnly: false,
+        secure: process.env.NODE_ENV === 'production',
+        sameSite: 'lax',
+        maxAge: Math.floor(USER_SESSION_TTL_MS / 1000),
+        path: '/',
+    })
 }
 
 export async function getCurrentUser(request: NextRequest): Promise<UserProfile | null> {

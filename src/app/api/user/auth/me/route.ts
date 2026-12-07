@@ -4,6 +4,7 @@ import {
     getCurrentUser,
     getUserById,
     verifySessionToken,
+    setUserSessionHintCookie,
     USER_SESSION_COOKIE,
 } from '@/lib/userAuth'
 
@@ -32,17 +33,22 @@ export async function GET(request: NextRequest) {
                             user: null,
                         })
                         response.cookies.delete(USER_SESSION_COOKIE)
+                        setUserSessionHintCookie(response, false)
                         return response
                     }
                 }
             }
-            return NextResponse.json({ authenticated: false, user: null })
+            const unauthResponse = NextResponse.json({ authenticated: false, user: null })
+            setUserSessionHintCookie(unauthResponse, false)
+            return unauthResponse
         }
 
-        return NextResponse.json({
+        const authResponse = NextResponse.json({
             authenticated: true,
             user,
         })
+        setUserSessionHintCookie(authResponse, true)
+        return authResponse
     } catch (err: unknown) {
         console.error('[API user/auth/me] Error:', err)
         return NextResponse.json({ authenticated: false, user: null }, { status: 500 })

@@ -86,9 +86,10 @@ export default function AdminPage() {
     const [statusFilter, setStatusFilter] = useState<'all' | 'found' | 'not_found' | 'duplicates'>('all')
     const [sourceFilter, setSourceFilter] = useState<'all' | 'scanner' | 'manual'>('all')
     const [dataLoading, setDataLoading] = useState(false)
-    const [autoRefresh, setAutoRefresh] = useState(true)
+    const [autoRefresh, setAutoRefresh] = useState(false)
     const [lastUpdated, setLastUpdated] = useState<Date | null>(null)
     const [refreshKey, setRefreshKey] = useState(0)
+    const [tabPollKey, setTabPollKey] = useState<Record<string, number>>({})
     const [copiedKey, setCopiedKey] = useState<string | null>(null)
     const [selectedSearchIds, setSelectedSearchIds] = useState<number[]>([])
     const [searchSelectMode, setSearchSelectMode] = useState(false)
@@ -380,7 +381,7 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, page, limit, searchFilter, statusFilter, sourceFilter, refreshKey])
+    }, [isAuthenticated, page, limit, searchFilter, statusFilter, sourceFilter, refreshKey, tabPollKey.searches])
 
     // 2a. Fetch Live System Mode (Normal / Degraded / Maintenance)
     useEffect(() => {
@@ -447,7 +448,7 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, notifPage, notifLimit, notifSearchFilter, notifStatusFilter, refreshKey])
+    }, [isAuthenticated, notifPage, notifLimit, notifSearchFilter, notifStatusFilter, refreshKey, tabPollKey.notifications])
 
     // 2c. Fetch Web Push Subscriptions & Stats
     useEffect(() => {
@@ -488,7 +489,7 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, pushPage, pushLimit, pushSearchFilter, pushStatusFilter, refreshKey])
+    }, [isAuthenticated, pushPage, pushLimit, pushSearchFilter, pushStatusFilter, refreshKey, tabPollKey.push])
 
     // 2d. Fetch User Feedback Logs & Stats
     useEffect(() => {
@@ -530,7 +531,7 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, feedbackPage, feedbackLimit, feedbackSearchFilter, feedbackStatusFilter, feedbackCategoryFilter, refreshKey])
+    }, [isAuthenticated, feedbackPage, feedbackLimit, feedbackSearchFilter, feedbackStatusFilter, feedbackCategoryFilter, refreshKey, tabPollKey.feedback])
 
     // 2d. Fetch Testimonials & Moderation Stats
     useEffect(() => {
@@ -571,7 +572,7 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, testimonialPage, testimonialLimit, testimonialSearchFilter, testimonialStatusFilter, refreshKey])
+    }, [isAuthenticated, testimonialPage, testimonialLimit, testimonialSearchFilter, testimonialStatusFilter, refreshKey, tabPollKey.testimonials])
 
     // 2e. Fetch Developers & API Telemetry Stats
     useEffect(() => {
@@ -611,7 +612,7 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, devPage, devLimit, devSearchFilter, refreshKey])
+    }, [isAuthenticated, devPage, devLimit, devSearchFilter, refreshKey, tabPollKey.developers])
 
     // 2e-2. Fetch Citizen Users List & Stats
     useEffect(() => {
@@ -655,7 +656,7 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, userPage, userLimit, userSearchFilter, userStatusFilter, refreshKey])
+    }, [isAuthenticated, userPage, userLimit, userSearchFilter, userStatusFilter, refreshKey, tabPollKey.users])
 
     // 2f. Fetch OCR Config, Analytics & Scan Logs
     useEffect(() => {
@@ -698,7 +699,7 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, ocrPage, ocrLimit, ocrSearchFilter, ocrStatusFilter, refreshKey])
+    }, [isAuthenticated, ocrPage, ocrLimit, ocrSearchFilter, ocrStatusFilter, refreshKey, tabPollKey.ocr])
 
     // 2g. Fetch Timeline Updates
     useEffect(() => {
@@ -728,19 +729,22 @@ export default function AdminPage() {
         return () => {
             cancelled = true
         }
-    }, [isAuthenticated, refreshKey])
+    }, [isAuthenticated, refreshKey, tabPollKey.updates])
 
-    // 3. Auto-refresh polling every 12 seconds (pauses when browser tab is hidden/inactive)
+    // 3. Auto-refresh polling every 30 seconds for the active tab only (OFF by default, pauses when tab is hidden)
     useEffect(() => {
         if (!isAuthenticated || !autoRefresh) return
         const timer = setInterval(() => {
             if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
                 return
             }
-            setRefreshKey((k) => k + 1)
-        }, 12000)
+            setTabPollKey((prev) => ({
+                ...prev,
+                [activeTab]: (prev[activeTab] || 0) + 1,
+            }))
+        }, 30000)
         return () => clearInterval(timer)
-    }, [isAuthenticated, autoRefresh])
+    }, [isAuthenticated, autoRefresh, activeTab])
 
     const handleManualRefresh = () => {
         setDataLoading(true)

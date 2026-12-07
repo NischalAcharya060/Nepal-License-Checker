@@ -11,7 +11,10 @@ export const runtime = 'nodejs'
 const readRateLimiter = new RateLimiter(60, 60000)
 const writeRateLimiter = new RateLimiter(10, 60000)
 
+let statsTableChecked = false
+
 async function ensureStatsTable(db: ReturnType<typeof getTurso>) {
+  if (statsTableChecked) return
   await db.execute(`
     CREATE TABLE IF NOT EXISTS site_stats (
       key TEXT PRIMARY KEY,
@@ -19,6 +22,7 @@ async function ensureStatsTable(db: ReturnType<typeof getTurso>) {
       updated_at INTEGER NOT NULL
     )
   `)
+  statsTableChecked = true
 }
 
 export async function GET(request: NextRequest) {
