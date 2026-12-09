@@ -4,6 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import { usePwa } from './PwaProvider'
 import { InstallHelpModal } from './InstallAppButton'
+import LogoThemePicker from './LogoThemePicker'
 import { translations } from '@/lib/i18n'
 import type { Language } from '@/lib/i18n'
 
@@ -17,7 +18,7 @@ const MOBILE_POPUP_DELAY_MS = 7500 // Show after user spends 7.5s (within 5-10s 
 const emptySubscribe = () => () => {}
 
 export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
-  const { canInstall, isInstalled, install } = usePwa()
+  const { canInstall, isInstalled, effectiveLogoTheme, install } = usePwa()
   const [isOpen, setIsOpen] = useState(false)
   const [isHelpOpen, setIsHelpOpen] = useState(false)
   const isMounted = useSyncExternalStore(
@@ -82,7 +83,7 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
     return (
       <>
         {isHelpOpen && (
-          <InstallHelpModal copy={copy} onClose={() => setIsHelpOpen(false)} />
+          <InstallHelpModal copy={copy} language={language} onClose={() => setIsHelpOpen(false)} />
         )}
       </>
     )
@@ -127,7 +128,7 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
           <div className="flex items-start gap-3 pr-8">
             <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-[var(--border-default)] shadow-xs">
               <Image
-                src="/android-chrome-192x192.png"
+                src={effectiveLogoTheme === 'dark' ? '/maskable-icon-dark-192x192.png' : '/maskable-icon-192x192.png'}
                 alt="Nepal License Checker Logo"
                 width={48}
                 height={48}
@@ -149,6 +150,11 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
           <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
             {copy.popupDescription}
           </p>
+
+          {/* Dark / Light Logo Option */}
+          <div className="mt-2.5">
+            <LogoThemePicker language={language} compact />
+          </div>
 
           {/* Action buttons */}
           <div className="mt-3.5 flex items-center gap-2">
@@ -190,6 +196,7 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
       {isHelpOpen && (
         <InstallHelpModal
           copy={copy}
+          language={language}
           onClose={() => {
             setIsHelpOpen(false)
             setIsOpen(false)

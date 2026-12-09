@@ -1,7 +1,7 @@
 {
   "id": "/?source=manifest",
   "name": "Nepal License Checker · नेपाल लाइसेन्स जाँच",
-  "short_name": "License Checker",
+  "short_name": "LicenseCheck",
   "description": "Check whether your Nepal smart card driving license has been printed by DOTM and is ready to collect — offline capable.",
   "lang": "en-NP",
   "dir": "ltr",
@@ -9,10 +9,13 @@
   "scope": "/",
   "display": "standalone",
   "display_override": ["standalone", "minimal-ui", "browser"],
+  "launch_handler": {
+    "client_mode": "focus-existing"
+  },
   "orientation": "any",
   "theme_color": "#0b1220",
   "background_color": "#0b1220",
-  "categories": ["government", "utilities", "productivity"],
+  "categories": ["utilities", "productivity"],
   "prefer_related_applications": false,
   "icons": [
     {
@@ -40,6 +43,18 @@
       "purpose": "maskable"
     },
     {
+      "src": "/monochrome-icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "monochrome"
+    },
+    {
+      "src": "/monochrome-icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "monochrome"
+    },
+    {
       "src": "/apple-touch-icon.png",
       "sizes": "180x180",
       "type": "image/png",
@@ -49,28 +64,28 @@
   "screenshots": [
     {
       "src": "/screenshot/iPhone-13-PRO-demo.png",
-      "sizes": "1170x2532",
+      "sizes": "824x1672",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "Search and check license status on mobile"
     },
     {
       "src": "/screenshot/iPhone-13-PRO-search-demo.png",
-      "sizes": "1170x2532",
+      "sizes": "824x1672",
       "type": "image/png",
       "form_factor": "narrow",
       "label": "License details view on mobile"
     },
     {
       "src": "/screenshot/desktop-demo.png",
-      "sizes": "1900x985",
+      "sizes": "1890x950",
       "type": "image/png",
       "form_factor": "wide",
       "label": "Instant DOTM smart licence print status check"
     },
     {
       "src": "/screenshot/desktop-search-demo.png",
-      "sizes": "1920x1080",
+      "sizes": "1280x800",
       "type": "image/png",
       "form_factor": "wide",
       "label": "Desktop search results view"
