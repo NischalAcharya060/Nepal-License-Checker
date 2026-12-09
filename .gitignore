@@ -23,6 +23,8 @@
 # misc
 .DS_Store
 *.pem
+*.keystore
+signing-key-info.txt
 
 # debug
 npm-debug.log*

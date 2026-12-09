@@ -2,10 +2,16 @@
 
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import Image from 'next/image'
+import toast from 'react-hot-toast'
 import { usePwa } from './PwaProvider'
 import { InstallHelpModal } from './InstallAppButton'
 import { translations } from '@/lib/i18n'
 import type { Language } from '@/lib/i18n'
+import {
+  ANDROID_APK_CONFIG,
+  isAndroidBrowser,
+  triggerApkDownload,
+} from '@/lib/apkRelease'
 
 interface PwaInstallPopupProps {
   language: Language
@@ -25,12 +31,13 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
     () => true,
     () => false
   )
+  const isAndroid = useSyncExternalStore(emptySubscribe, isAndroidBrowser, () => false)
 
   const copy = translations[language].pwa
 
   // Detect mobile & evaluate dismissal cooldown
   useEffect(() => {
-    // Never show if running inside standalone PWA
+    // Never show if running inside standalone PWA / installed Android APK
     if (isInstalled) return
 
     // Only show on smaller devices (< 768px)
@@ -68,15 +75,28 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
   }
 
   const handleInstallClick = async () => {
+    if (isAndroid) {
+      triggerApkDownload(ANDROID_APK_CONFIG.apkUrl)
+      toast.success(copy.androidApkDownloadStarted, { id: 'apk-download' })
+      setIsOpen(false)
+      setIsHelpOpen(true)
+      return
+    }
+
     if (canInstall) {
       await install()
       setIsOpen(false)
       return
     }
 
-    // If native prompt is unavailable (e.g. iOS Safari, Android in-app browser), show guided steps
+    // If native prompt is unavailable (e.g. iOS Safari), show guided steps
     setIsHelpOpen(true)
   }
+
+  const title = isAndroid ? copy.androidApkPopupTitle : copy.popupTitle
+  const subtitle = isAndroid ? copy.androidApkPopupSubtitle : copy.popupSubtitle
+  const description = isAndroid ? copy.androidApkPopupDescription : copy.popupDescription
+  const buttonLabel = isAndroid ? copy.androidApkDownloadButton : copy.installButton
 
   if (!isMounted || isInstalled || !isOpen) {
     return (
@@ -94,7 +114,7 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
       <aside
         role="dialog"
         aria-modal="false"
-        aria-label={copy.popupTitle}
+        aria-label={title}
         className="fixed bottom-3 inset-x-3 z-40 mx-auto max-w-md animate-in fade-in slide-in-from-bottom-5 duration-300 sm:hidden print:hidden"
       >
         <div className="public-acrylic-modal relative overflow-hidden rounded-2xl border-[var(--nepal-blue)]/35 p-4">
@@ -137,17 +157,17 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
             </div>
             <div className="flex-1">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[var(--nepal-blue-soft)] px-2 py-0.5 text-[10px] font-bold text-[var(--nepal-blue)]">
-                {copy.popupSubtitle}
+                {subtitle}
               </div>
               <h3 className="mt-1 text-sm font-extrabold text-[var(--text-primary)] leading-snug">
-                {copy.popupTitle}
+                {title}
               </h3>
             </div>
           </div>
 
           {/* Pitch text */}
           <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
-            {copy.popupDescription}
+            {description}
           </p>
 
           {/* Action buttons */}
@@ -172,7 +192,7 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
                 <path d="m7 12 5 5 5-5" />
                 <path d="M5 21h14" />
               </svg>
-              <span>{copy.installButton}</span>
+              <span>{buttonLabel}</span>
             </button>
 
             <button
@@ -186,7 +206,7 @@ export default function PwaInstallPopup({ language }: PwaInstallPopupProps) {
         </div>
       </aside>
 
-      {/* Guided Helper Modal (for iOS Safari or Android when prompt is non-programmatic) */}
+      {/* Guided Helper Modal (Android APK steps or iOS/Desktop PWA steps) */}
       {isHelpOpen && (
         <InstallHelpModal
           copy={copy}

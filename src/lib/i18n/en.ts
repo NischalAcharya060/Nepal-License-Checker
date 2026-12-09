@@ -179,6 +179,23 @@ export const en: UICopy = {
     androidStep1: 'Tap the browser menu (⋮) in the top right corner.',
     androidStep2: 'Select "Install app" or "Add to Home screen".',
     androidNote: 'The app icon will be added to your home screen immediately.',
+    androidApkPopupTitle: 'Get the Android App (APK)',
+    androidApkPopupSubtitle: '📱 Android APK · 📶 Offline & Push Alerts',
+    androidApkPopupDescription:
+      'Download and install the Android APK directly for 1-tap license checks, push alerts, and offline access.',
+    androidApkDownloadButton: 'Download APK',
+    androidApkDarkDownloadButton: 'Dark Icon APK',
+    androidApkModalTitle: 'Download Android App (.apk)',
+    androidApkModalBody:
+      'Install the signed open-source Android app directly from GitHub Releases.',
+    androidApkStep1:
+      'Tap "Download APK" below to save Nepal-License-Checker.apk to your device.',
+    androidApkStep2:
+      'Open the downloaded .apk file. If prompted, allow "Install unknown apps" for your browser, then tap Install.',
+    androidApkNote:
+      'Distributed directly from GitHub Releases (not on Play Store yet) — signed and safe to install.',
+    androidApkDownloadStarted: 'Starting Android APK download…',
+    androidApkViewReleases: 'View release on GitHub',
   },
   notifications: {
     cardTitle: 'Get Notified When Your License Is Printed',

@@ -156,6 +156,18 @@ export interface PwaCopy {
   androidStep1: string
   androidStep2: string
   androidNote: string
+  androidApkPopupTitle: string
+  androidApkPopupSubtitle: string
+  androidApkPopupDescription: string
+  androidApkDownloadButton: string
+  androidApkDarkDownloadButton: string
+  androidApkModalTitle: string
+  androidApkModalBody: string
+  androidApkStep1: string
+  androidApkStep2: string
+  androidApkNote: string
+  androidApkDownloadStarted: string
+  androidApkViewReleases: string
 }
 
 export interface UnsubscribeReasonPreset {

@@ -179,6 +179,23 @@ export const ne: UICopy = {
     androidStep1: 'ब्राउजरको माथिल्लो दायाँ भागमा रहेको तीन थोप्ला (⋮) मेनु थिच्नुहोस्।',
     androidStep2: '"Install app" वा "Add to Home screen" (होम स्क्रिनमा थप्नुहोस्) छान्नुहोस्।',
     androidNote: 'लगत्तै एप तपाईंको मोबाइलको होम स्क्रिनमा थपिनेछ।',
+    androidApkPopupTitle: 'एन्ड्रोइड एप (APK) डाउनलोड गर्नुहोस्',
+    androidApkPopupSubtitle: '📱 एन्ड्रोइड APK · 📶 अफलाइन र सूचना सुविधा',
+    androidApkPopupDescription:
+      '१-ट्यापमै लाइसेन्स जाँच, पुस सूचना र अफलाइन सुविधाका लागि सीधै एन्ड्रोइड APK डाउनलोड र इन्स्टल गर्नुहोस्।',
+    androidApkDownloadButton: 'APK डाउनलोड',
+    androidApkDarkDownloadButton: 'डार्क आइकन APK',
+    androidApkModalTitle: 'एन्ड्रोइड एप (.apk) डाउनलोड',
+    androidApkModalBody:
+      'GitHub Releases बाट सीधै प्रमाणित खुला-स्रोत एन्ड्रोइड एप इन्स्टल गर्नुहोस्।',
+    androidApkStep1:
+      'तलको "APK डाउनलोड" बटन थिचेर आफ्नो मोबाइलमा .apk फाइल सेभ गर्नुहोस्।',
+    androidApkStep2:
+      'डाउनलोड भएको .apk फाइल खोल्नुहोस्। सोधेमा ब्राउजरका लागि "Allow from this source" अनुमति दिएर Install थिच्नुहोस्।',
+    androidApkNote:
+      'GitHub Releases बाट सीधै उपलब्ध (हाल Play Store मा छैन) — प्रमाणित र इन्स्टल गर्न सुरक्षित छ।',
+    androidApkDownloadStarted: 'एन्ड्रोइड APK डाउनलोड सुरु भयो…',
+    androidApkViewReleases: 'GitHub Releases मा हेर्नुहोस्',
   },
   notifications: {
     cardTitle: 'लाइसेन्स छापिएपछि इमेलमा सूचना पाउनुहोस्',
