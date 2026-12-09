@@ -39,9 +39,16 @@ function applyThemeToDocument(theme: ThemeMode) {
   const root = document.documentElement
   root.setAttribute('data-theme', theme)
   root.classList.toggle('dark', theme === 'dark')
+  let logoPref: string | null = null
+  try {
+    logoPref = window.localStorage.getItem('ui-logo-theme')
+  } catch {
+    logoPref = null
+  }
+  const effectiveDark = logoPref === 'dark' ? true : logoPref === 'light' ? false : theme === 'dark'
   const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
   if (manifestLink) {
-    manifestLink.href = theme === 'dark' ? '/site-dark.webmanifest' : '/site.webmanifest'
+    manifestLink.href = effectiveDark ? '/site-dark.webmanifest' : '/site.webmanifest'
   }
 }
 

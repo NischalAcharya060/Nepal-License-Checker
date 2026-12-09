@@ -11,6 +11,14 @@ import {
   useSyncExternalStore,
 } from 'react'
 import toast from 'react-hot-toast'
+import {
+  LOGO_THEME_EVENT,
+  applyLogoThemePreference,
+  readDocumentTheme,
+  readLogoThemePreference,
+  resolveEffectiveLogoTheme,
+  type LogoThemePreference,
+} from '@/lib/logoTheme'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -26,6 +34,9 @@ export interface PwaContextValue {
   needsIosHelp: boolean
   isOffline: boolean
   isUpdateReady: boolean
+  logoTheme: LogoThemePreference
+  effectiveLogoTheme: 'light' | 'dark'
+  setLogoTheme: (mode: LogoThemePreference) => void
   install: () => Promise<void>
   applyUpdate: () => void
 }
@@ -71,6 +82,28 @@ function isIosBrowser() {
   return isIosDevice && /Safari/.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua)
 }
 
+function subscribeToLogoTheme(onChange: () => void) {
+  const onStorage = (event: StorageEvent) => {
+    if (event.key === 'ui-logo-theme') onChange()
+  }
+  const observer = new MutationObserver((mutations) => {
+    for (const m of mutations) {
+      if (m.attributeName === 'data-theme') {
+        onChange()
+        break
+      }
+    }
+  })
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] })
+  window.addEventListener(LOGO_THEME_EVENT, onChange)
+  window.addEventListener('storage', onStorage)
+  return () => {
+    observer.disconnect()
+    window.removeEventListener(LOGO_THEME_EVENT, onChange)
+    window.removeEventListener('storage', onStorage)
+  }
+}
+
 export function PwaProvider({ children }: { children: React.ReactNode }) {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(() => {
     if (typeof window !== 'undefined') {
@@ -85,6 +118,20 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   // Browser-provided state, read through external stores to stay hydration-safe.
   const isInstalled = useSyncExternalStore(subscribeToDisplayMode, getStandaloneSnapshot, () => false)
   const isOnline = useSyncExternalStore(subscribeToConnection, getOnlineSnapshot, () => true)
+  const logoTheme = useSyncExternalStore<LogoThemePreference>(
+    subscribeToLogoTheme,
+    readLogoThemePreference,
+    () => 'auto'
+  )
+  const uiTheme = useSyncExternalStore<'light' | 'dark'>(
+    subscribeToLogoTheme,
+    readDocumentTheme,
+    () => 'light'
+  )
+  const effectiveLogoTheme = resolveEffectiveLogoTheme(logoTheme, uiTheme)
+  const setLogoTheme = useCallback((mode: LogoThemePreference) => {
+    applyLogoThemePreference(mode)
+  }, [])
   const isIos = useState(() => isIosBrowser())[0]
 
   // Install prompt capture.
@@ -130,6 +177,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     if (!('serviceWorker' in navigator)) return
 
     let cancelled = false
+    let hadController = Boolean(navigator.serviceWorker.controller)
 
     const register = async () => {
       try {
@@ -160,6 +208,11 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     }
 
     const onControllerChange = () => {
+      // First-time clients.claim() attaches a controller when none existed; never reload mid-load.
+      if (!hadController) {
+        hadController = true
+        return
+      }
       if (reloadingRef.current) return
       reloadingRef.current = true
       window.location.reload()
@@ -184,12 +237,18 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
   const applyUpdate = useCallback(() => {
     const worker = waitingWorkerRef.current
+    setIsUpdateReady(false)
     if (worker) {
       worker.postMessage({ type: 'SKIP_WAITING' })
       waitingWorkerRef.current = null
+      window.setTimeout(() => {
+        if (!reloadingRef.current) {
+          reloadingRef.current = true
+          window.location.reload()
+        }
+      }, 1000)
+      return
     }
-    setIsUpdateReady(false)
-    reloadingRef.current = false
     window.location.reload()
   }, [])
 
@@ -252,10 +311,13 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       needsIosHelp: isIos && !isInstalled,
       isOffline: !isOnline,
       isUpdateReady,
+      logoTheme,
+      effectiveLogoTheme,
+      setLogoTheme,
       install,
       applyUpdate,
     }),
-    [deferredPrompt, isInstalled, isIos, isOnline, isUpdateReady, install, applyUpdate]
+    [deferredPrompt, isInstalled, isIos, isOnline, isUpdateReady, logoTheme, effectiveLogoTheme, setLogoTheme, install, applyUpdate]
   )
 
   return <PwaContext.Provider value={value}>{children}</PwaContext.Provider>

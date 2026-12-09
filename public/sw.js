@@ -9,7 +9,7 @@
  *  - never cached     : non-GET requests, cross-origin requests, video/audio
  */
 
-const VERSION = 'v10'
+const VERSION = 'v11'
 const PRECACHE = `nlc-precache-${VERSION}`
 const PAGES = `nlc-pages-${VERSION}`
 const ASSETS = `nlc-assets-${VERSION}`
@@ -29,17 +29,10 @@ const PRECACHE_URLS = [
   OFFLINE_URL,
   '/site.webmanifest',
   '/site-dark.webmanifest',
-  '/License-Checker-Nepal-logo.png',
   '/android-chrome-192x192.png',
-  '/android-chrome-512x512.png',
   '/maskable-icon-192x192.png',
-  '/maskable-icon-512x512.png',
   '/maskable-icon-dark-192x192.png',
-  '/maskable-icon-dark-512x512.png',
-  '/maskable-icon.svg',
-  '/apple-touch-icon.png',
-  '/wallet/Esewa_QR.jpg',
-  '/wallet/Khaliti_QR.png',
+  '/monochrome-icon-192x192.png',
   '/',
 ]
 
@@ -132,12 +125,14 @@ async function handleNavigation(request) {
 }
 
 async function handleApi(request, url) {
-  // Never cache administrative, maintenance, developer, or internal cron operations in offline storage
+  // Never cache administrative, maintenance, developer, user-session, notification, or cron operations
   if (
     url.pathname.startsWith('/api/admin') ||
     url.pathname.startsWith('/api/maintenance') ||
     url.pathname.startsWith('/api/cron') ||
-    url.pathname.startsWith('/api/developer')
+    url.pathname.startsWith('/api/developer') ||
+    url.pathname.startsWith('/api/user') ||
+    url.pathname.startsWith('/api/notifications')
   ) {
     return fetch(request)
   }
@@ -222,7 +217,6 @@ async function staleWhileRevalidate(request) {
 }
 
 self.addEventListener('install', (event) => {
-  self.skipWaiting()
   event.waitUntil(
     (async () => {
       const cache = await caches.open(PRECACHE)

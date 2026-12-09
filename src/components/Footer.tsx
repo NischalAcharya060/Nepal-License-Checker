@@ -2,7 +2,9 @@
 
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
-import Image from 'next/image'
+import Link from 'next/link'
+import BrandLogo from '@/components/BrandLogo'
+import LogoThemePicker from '@/components/LogoThemePicker'
 import { SdkCodeIcon } from '@/components/SdkLogos'
 import { useSwipeDownToClose } from '@/hooks/useSwipeDownToClose'
 import type { Language } from '@/lib/i18n'
@@ -118,8 +120,7 @@ export default function Footer({
           {/* Top Row: Brand Identity & Live Status */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <Image
-                src="/License-Checker-Nepal-logo.png"
+              <BrandLogo
                 alt="Nepal License Checker Logo"
                 width={48}
                 height={48}
@@ -598,6 +599,9 @@ export default function Footer({
                     : 'Developed for simplicity, reliability, and speed across devices.'}
                 </span>
               </div>
+              <div className="pt-1">
+                <LogoThemePicker language={language} compact />
+              </div>
             </div>
           </div>
         </div>
@@ -644,6 +648,14 @@ export default function Footer({
             >
               <span>Nischal Acharya</span>
             </a>
+            <span>·</span>
+            <Link href="/privacy" className="hover:text-[var(--nepal-blue)] hover:underline">
+              {isNe ? 'गोपनीयता नीति' : 'Privacy Policy'}
+            </Link>
+            <span>·</span>
+            <Link href="/terms" className="hover:text-[var(--nepal-blue)] hover:underline">
+              {isNe ? 'सर्तहरू' : 'Terms'}
+            </Link>
           </div>
 
           {/* Right: Live Stats Badges */}

@@ -52,9 +52,13 @@ const themeInitScript = `
         link.setAttribute('href', isDark ? '/site-dark.webmanifest' : '/site.webmanifest');
       }
     };
-    updateManifest(theme === 'dark');
+    const savedLogo = localStorage.getItem('ui-logo-theme');
+    const logoMode = savedLogo === 'dark' || savedLogo === 'light' ? savedLogo : 'auto';
+    document.documentElement.setAttribute('data-logo-theme', logoMode);
+    const effectiveDark = logoMode === 'dark' ? true : (logoMode === 'light' ? false : theme === 'dark');
+    updateManifest(effectiveDark);
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => updateManifest(theme === 'dark'), { once: true });
+      document.addEventListener('DOMContentLoaded', () => updateManifest(effectiveDark), { once: true });
     }
   } catch {}
   try {
@@ -490,6 +494,16 @@ export const metadata: Metadata = {
     ],
     other: [
       {
+        rel: 'icon',
+        url: '/maskable-icon-192x192.png',
+        media: '(prefers-color-scheme: light)',
+      },
+      {
+        rel: 'icon',
+        url: '/maskable-icon-dark-192x192.png',
+        media: '(prefers-color-scheme: dark)',
+      },
+      {
         rel: 'android-chrome-192x192',
         url: '/android-chrome-192x192.png',
       },
@@ -908,6 +922,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#003893' },
     { media: '(prefers-color-scheme: dark)', color: '#0b1220' },
@@ -932,6 +947,14 @@ export default function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
+        {process.env.NODE_ENV === 'production' && (
+          <script
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: `if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});});}`,
+            }}
+          />
+        )}
       </head>
 
       <body suppressHydrationWarning>
