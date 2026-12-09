@@ -222,7 +222,8 @@ export const en: UICopy = {
     confirmEmailEditButton: 'Change / Edit',
     typoSuggestionPrefix: 'Did you mean',
     typoSuggestionButton: 'Fix to',
-    storageHint: 'Ensure your inbox has free storage (e.g. Google Drive/Gmail) so delivery isn’t blocked.',
+    storageHint:
+      'Ensure your inbox has free storage (e.g. Google Drive/Gmail) so delivery isn’t blocked. After you activate notifications, we will send a confirmation email to this address — if you do not receive it (check Spam too), your storage may be full; please clear some space so we can send your license alert.',
   },
   unsubscribe: {
     pageTitle: 'Manage License Email Notifications',
