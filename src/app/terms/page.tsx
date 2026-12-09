@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
-import BrandLogo from '@/components/BrandLogo'
 
 export const metadata: Metadata = {
   title: 'Terms of Use · प्रयोगका सर्तहरू | Nepal License Checker',
@@ -22,7 +22,9 @@ export default function TermsPage() {
             href="/"
             className="inline-flex items-center gap-2.5 text-sm font-extrabold text-[var(--text-primary)] hover:text-[var(--nepal-blue)] transition"
           >
-            <BrandLogo
+            <Image
+              src="/License-Checker-Nepal-logo.png"
+              alt="Nepal License Checker Logo"
               width={36}
               height={36}
               className="h-9 w-9 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 object-contain"

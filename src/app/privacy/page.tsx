@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
+import Image from 'next/image'
 import Link from 'next/link'
-import BrandLogo from '@/components/BrandLogo'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy · गोपनीयता नीति | Nepal License Checker',
@@ -22,7 +22,9 @@ export default function PrivacyPage() {
             href="/"
             className="inline-flex items-center gap-2.5 text-sm font-extrabold text-[var(--text-primary)] hover:text-[var(--nepal-blue)] transition"
           >
-            <BrandLogo
+            <Image
+              src="/License-Checker-Nepal-logo.png"
+              alt="Nepal License Checker Logo"
               width={36}
               height={36}
               className="h-9 w-9 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 object-contain"
@@ -103,7 +105,7 @@ export default function PrivacyPage() {
             <h2 className="text-base font-extrabold text-[var(--text-primary)]">2. On-Device Storage &amp; Offline Mode</h2>
             <p>
               To support offline access and user preferences, the app stores recent searches, language choice (English /
-              Nepali), appearance theme, app icon/logo preference, and cached public lookup results locally on your
+              Nepali), appearance theme, and cached public lookup results locally on your
               device using <span className="font-mono">localStorage</span> and Service Worker Cache Storage. You can clear
               this data at any time from your browser or Android app settings.
             </p>

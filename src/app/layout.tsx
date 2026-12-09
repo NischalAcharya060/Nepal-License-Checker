@@ -52,13 +52,9 @@ const themeInitScript = `
         link.setAttribute('href', isDark ? '/site-dark.webmanifest' : '/site.webmanifest');
       }
     };
-    const savedLogo = localStorage.getItem('ui-logo-theme');
-    const logoMode = savedLogo === 'dark' || savedLogo === 'light' ? savedLogo : 'auto';
-    document.documentElement.setAttribute('data-logo-theme', logoMode);
-    const effectiveDark = logoMode === 'dark' ? true : (logoMode === 'light' ? false : theme === 'dark');
-    updateManifest(effectiveDark);
+    updateManifest(theme === 'dark');
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => updateManifest(effectiveDark), { once: true });
+      document.addEventListener('DOMContentLoaded', () => updateManifest(theme === 'dark'), { once: true });
     }
   } catch {}
   try {

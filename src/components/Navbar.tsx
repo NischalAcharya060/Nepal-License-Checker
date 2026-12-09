@@ -1,10 +1,9 @@
 'use client'
 
 import { useState, useEffect } from 'react'
+import Image from 'next/image'
 import Link from 'next/link'
-import BrandLogo from '@/components/BrandLogo'
 import InstallAppButton from '@/components/InstallAppButton'
-import LogoThemePicker from '@/components/LogoThemePicker'
 import { SdkCodeIcon } from '@/components/SdkLogos'
 import type { Language } from '@/lib/i18n'
 
@@ -116,7 +115,8 @@ export default function Navbar({
           className="flex items-center gap-2 sm:gap-3 shrink min-w-0 cursor-pointer group"
           title={language === 'ne' ? 'पृष्ठ पुनः ताजा गर्नुहोस्' : 'Refresh page'}
         >
-          <BrandLogo
+          <Image
+            src="/License-Checker-Nepal-logo.png"
             alt="Nepal License Checker Logo"
             width={56}
             height={56}
@@ -447,9 +447,6 @@ export default function Navbar({
 
             {/* Install App */}
             <InstallAppButton language={language} variant="tile" />
-
-            {/* Dark / Light Logo Selector */}
-            <LogoThemePicker language={language} compact />
 
             {/* Citizen Account Link (Mobile) */}
             <Link

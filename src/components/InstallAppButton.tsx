@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react'
 import { usePwa } from './PwaProvider'
-import LogoThemePicker from './LogoThemePicker'
 import { translations } from '@/lib/i18n'
 import type { Language } from '@/lib/i18n'
 
@@ -65,7 +64,7 @@ export default function InstallAppButton({ language, variant = 'pill' }: Install
         </button>
 
         {isHelpOpen && (
-          <InstallHelpModal copy={copy} language={language} onClose={() => setIsHelpOpen(false)} />
+          <InstallHelpModal copy={copy} onClose={() => setIsHelpOpen(false)} />
         )}
       </>
     )
@@ -88,7 +87,7 @@ export default function InstallAppButton({ language, variant = 'pill' }: Install
       </button>
 
       {isHelpOpen && (
-        <InstallHelpModal copy={copy} language={language} onClose={() => setIsHelpOpen(false)} />
+        <InstallHelpModal copy={copy} onClose={() => setIsHelpOpen(false)} />
       )}
     </>
   )
@@ -96,11 +95,10 @@ export default function InstallAppButton({ language, variant = 'pill' }: Install
 
 type InstallHelpModalProps = {
   copy: (typeof translations)['en']['pwa']
-  language: Language
   onClose: () => void
 }
 
-export function InstallHelpModal({ copy, language, onClose }: InstallHelpModalProps) {
+export function InstallHelpModal({ copy, onClose }: InstallHelpModalProps) {
   const isIos = typeof navigator !== 'undefined' && (/iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1))
 
   return (
@@ -145,8 +143,6 @@ export function InstallHelpModal({ copy, language, onClose }: InstallHelpModalPr
         </div>
 
         <div className="space-y-3 p-5">
-          <LogoThemePicker language={language} />
-
           <div className="flex gap-3 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-3.5">
             <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--nepal-blue)] text-[11px] font-bold text-white">
               1

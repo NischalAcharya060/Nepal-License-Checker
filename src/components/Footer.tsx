@@ -2,9 +2,8 @@
 
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
+import Image from 'next/image'
 import Link from 'next/link'
-import BrandLogo from '@/components/BrandLogo'
-import LogoThemePicker from '@/components/LogoThemePicker'
 import { SdkCodeIcon } from '@/components/SdkLogos'
 import { useSwipeDownToClose } from '@/hooks/useSwipeDownToClose'
 import type { Language } from '@/lib/i18n'
@@ -120,7 +119,8 @@ export default function Footer({
           {/* Top Row: Brand Identity & Live Status */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
-              <BrandLogo
+              <Image
+                src="/License-Checker-Nepal-logo.png"
                 alt="Nepal License Checker Logo"
                 width={48}
                 height={48}
@@ -598,9 +598,6 @@ export default function Footer({
                     ? 'नेपाली नागरिकहरूको समय र झन्झट बचाउने उद्देश्यले निर्माण गरिएको।'
                     : 'Developed for simplicity, reliability, and speed across devices.'}
                 </span>
-              </div>
-              <div className="pt-1">
-                <LogoThemePicker language={language} compact />
               </div>
             </div>
           </div>
