@@ -25,6 +25,7 @@
 *.pem
 *.keystore
 signing-key-info.txt
+/release/
 
 # debug
 npm-debug.log*
