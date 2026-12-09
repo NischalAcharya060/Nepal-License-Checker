@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "np.com.acharyanischal.license_checker.twa",
+      "sha256_cert_fingerprints": [
+        "9C:B4:23:58:05:F5:27:53:7F:2A:A4:3F:31:2F:37:5C:86:DF:E9:50:A0:C5:B4:52:AB:32:BB:C3:7E:39:D9:6B"
+      ]
+    }
+  }
+]
