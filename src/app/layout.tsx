@@ -490,6 +490,16 @@ export const metadata: Metadata = {
     ],
     other: [
       {
+        rel: 'icon',
+        url: '/maskable-icon-192x192.png',
+        media: '(prefers-color-scheme: light)',
+      },
+      {
+        rel: 'icon',
+        url: '/maskable-icon-dark-192x192.png',
+        media: '(prefers-color-scheme: dark)',
+      },
+      {
         rel: 'android-chrome-192x192',
         url: '/android-chrome-192x192.png',
       },
@@ -908,6 +918,7 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: 'cover',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#003893' },
     { media: '(prefers-color-scheme: dark)', color: '#0b1220' },
@@ -932,6 +943,14 @@ export default function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
+        {process.env.NODE_ENV === 'production' && (
+          <script
+            suppressHydrationWarning
+            dangerouslySetInnerHTML={{
+              __html: `if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});});}`,
+            }}
+          />
+        )}
       </head>
 
       <body suppressHydrationWarning>

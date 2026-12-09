@@ -130,6 +130,7 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     if (!('serviceWorker' in navigator)) return
 
     let cancelled = false
+    let hadController = Boolean(navigator.serviceWorker.controller)
 
     const register = async () => {
       try {
@@ -160,6 +161,11 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     }
 
     const onControllerChange = () => {
+      // First-time clients.claim() attaches a controller when none existed; never reload mid-load.
+      if (!hadController) {
+        hadController = true
+        return
+      }
       if (reloadingRef.current) return
       reloadingRef.current = true
       window.location.reload()
@@ -184,12 +190,18 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
 
   const applyUpdate = useCallback(() => {
     const worker = waitingWorkerRef.current
+    setIsUpdateReady(false)
     if (worker) {
       worker.postMessage({ type: 'SKIP_WAITING' })
       waitingWorkerRef.current = null
+      window.setTimeout(() => {
+        if (!reloadingRef.current) {
+          reloadingRef.current = true
+          window.location.reload()
+        }
+      }, 1000)
+      return
     }
-    setIsUpdateReady(false)
-    reloadingRef.current = false
     window.location.reload()
   }, [])
 

@@ -3,6 +3,7 @@
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
+import Link from 'next/link'
 import { SdkCodeIcon } from '@/components/SdkLogos'
 import { useSwipeDownToClose } from '@/hooks/useSwipeDownToClose'
 import type { Language } from '@/lib/i18n'
@@ -644,6 +645,14 @@ export default function Footer({
             >
               <span>Nischal Acharya</span>
             </a>
+            <span>·</span>
+            <Link href="/privacy" className="hover:text-[var(--nepal-blue)] hover:underline">
+              {isNe ? 'गोपनीयता नीति' : 'Privacy Policy'}
+            </Link>
+            <span>·</span>
+            <Link href="/terms" className="hover:text-[var(--nepal-blue)] hover:underline">
+              {isNe ? 'सर्तहरू' : 'Terms'}
+            </Link>
           </div>
 
           {/* Right: Live Stats Badges */}
