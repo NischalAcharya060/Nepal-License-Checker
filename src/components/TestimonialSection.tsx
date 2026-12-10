@@ -66,6 +66,8 @@ export default function TestimonialSection({
     const [averageRating, setAverageRating] = useState<number>(5.0)
     const [totalApproved, setTotalApproved] = useState<number>(0)
     const [loading, setLoading] = useState(true)
+    const sectionRef = useRef<HTMLElement | null>(null)
+    const hasLoadedOnceRef = useRef(false)
 
     // Responsive visible items per view: mobile = 1, tablet = 2, desktop = 3
     const [visibleCount, setVisibleCount] = useState<number>(3)
@@ -88,9 +90,10 @@ export default function TestimonialSection({
     useEffect(() => {
         let isMounted = true
 
-        const fetchTestimonials = async () => {
+        const fetchTestimonials = async (bypassCache: boolean) => {
+            hasLoadedOnceRef.current = true
             try {
-                const res = await fetch('/api/testimonials', refreshTrigger > 0 ? { cache: 'no-store' } : undefined)
+                const res = await fetch('/api/testimonials', bypassCache ? { cache: 'no-store' } : undefined)
                 if (!res.ok) return
                 const json = await res.json()
                 if (isMounted && json.status === 'success' && json.data) {
@@ -105,10 +108,43 @@ export default function TestimonialSection({
             }
         }
 
-        fetchTestimonials()
+        if (refreshTrigger > 0) {
+            void fetchTestimonials(true)
+            return () => {
+                isMounted = false
+            }
+        }
+
+        if (hasLoadedOnceRef.current) {
+            return () => {
+                isMounted = false
+            }
+        }
+
+        const el = sectionRef.current
+        if (!el || typeof IntersectionObserver === 'undefined') {
+            void fetchTestimonials(false)
+            return () => {
+                isMounted = false
+            }
+        }
+
+        const observer = new IntersectionObserver(
+            (entries) => {
+                if (entries.some((entry) => entry.isIntersecting)) {
+                    observer.disconnect()
+                    if (!hasLoadedOnceRef.current) {
+                        void fetchTestimonials(false)
+                    }
+                }
+            },
+            { rootMargin: '250px 0px' }
+        )
+        observer.observe(el)
 
         return () => {
             isMounted = false
+            observer.disconnect()
         }
     }, [refreshTrigger])
 
@@ -257,6 +293,7 @@ export default function TestimonialSection({
 
     return (
         <section
+            ref={sectionRef}
             id="testimonials"
             aria-label="User Testimonials"
             className="my-10 sm:my-14 scroll-mt-20 print:hidden"

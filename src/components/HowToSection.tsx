@@ -115,6 +115,7 @@ export default function HowToSection({ language, lastUpdatedAt }: HowToSectionPr
           <div className="lg:col-span-5 space-y-3">
             <Link
               href="/tutorial"
+              prefetch={false}
               className="group relative block aspect-video w-full overflow-hidden rounded-2xl border border-[var(--border-default)] bg-black shadow-sm transition-all duration-300 hover:shadow-xl hover:border-[var(--nepal-blue)]/50"
               aria-label={
                 language === 'ne'

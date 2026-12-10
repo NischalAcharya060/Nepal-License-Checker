@@ -121,10 +121,17 @@ export interface PruneLogsPreviewResult {
 }
 
 export type SystemMode = 'normal' | 'maintenance' | 'degraded'
+export type AnnouncementLevel = 'normal' | 'medium' | 'high'
 
 export interface SystemModeConfig {
     mode: SystemMode
     message: string
+    announcementEnabled?: boolean
+    announcementLevel?: AnnouncementLevel
+    announcementTitleEn?: string
+    announcementMessageEn?: string
+    announcementTitleNe?: string
+    announcementMessageNe?: string
     updated_at: number
     updated_by: string
 }

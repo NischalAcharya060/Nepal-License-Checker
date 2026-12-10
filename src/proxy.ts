@@ -109,6 +109,6 @@ export default proxy
 export const config = {
     // Skip static assets, Next.js internals, files with extensions, and routes that never need maintenance gating
     matcher: [
-        '/((?!_next/static|_next/image|admin(?:/|$)|api/admin(?:/|$)|api/maintenance(?:/|$)|maintenance/login(?:/|$)|api/cron(?:/|$)|api/meta(?:/|$)|api/views(?:/|$)|api/testimonials(?:/|$)|api/user/auth/me(?:/|$)|api/tts(?:/|$)|api/push/key(?:/|$)|.*\\..*).*)',
+        '/((?!_next/static|_next/image|admin(?:/|$)|api/admin(?:/|$)|api/maintenance(?:/|$)|maintenance/login(?:/|$)|api/cron(?:/|$)|api/meta(?:/|$)|api/views(?:/|$)|api/testimonials(?:/|$)|api/user/auth/me(?:/|$)|api/tts(?:/|$)|api/push/key(?:/|$)|api/developer/openapi(?:/|$)|privacy(?:/|$)|terms(?:/|$)|tutorial(?:/|$)|updates(?:/|$)|developer/docs(?:/|$)|.*\\..*).*)',
     ],
 }

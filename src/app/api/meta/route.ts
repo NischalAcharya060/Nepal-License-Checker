@@ -1,8 +1,8 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { getTurso } from '@/lib/turso'
 import { DEFAULT_CRON_SCHEDULE, getNextCronRun } from '@/lib/cronHelper'
 import { getCachedMetadata, setCachedMetadata } from '@/lib/metaCache'
-import { getSystemMode } from '@/lib/systemMode'
+import { getSystemMode, type AnnouncementLevel } from '@/lib/systemMode'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -66,6 +66,14 @@ export interface AppMetadata {
   systemMode?: {
     mode: 'normal' | 'maintenance' | 'degraded'
     message?: string
+    announcement?: {
+      enabled: boolean
+      level?: AnnouncementLevel
+      titleEn?: string
+      messageEn?: string
+      titleNe?: string
+      messageNe?: string
+    }
   }
 }
 
@@ -147,22 +155,38 @@ const DEFAULT_SYNC_HISTORY: SyncHistoryEntry[] = [
   },
 ]
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const forceRefresh = request.nextUrl.searchParams.has('_t')
   try {
-    const cached = getCachedMetadata<AppMetadata>()
+    const cached = forceRefresh ? null : getCachedMetadata<AppMetadata>()
     if (cached) {
-      const systemModeConfig = await getSystemMode().catch(() => null)
+      const systemModeConfig = await getSystemMode(forceRefresh).catch(() => null)
       const dataWithMode: AppMetadata = {
         ...cached,
         systemMode: systemModeConfig
-          ? { mode: systemModeConfig.mode, message: systemModeConfig.message }
+          ? {
+              mode: systemModeConfig.mode,
+              message: systemModeConfig.message,
+              announcement:
+                systemModeConfig.announcementEnabled &&
+                (systemModeConfig.announcementMessageEn.trim() || systemModeConfig.announcementMessageNe.trim())
+                  ? {
+                      enabled: true,
+                      level: systemModeConfig.announcementLevel,
+                      titleEn: systemModeConfig.announcementTitleEn.trim(),
+                      messageEn: systemModeConfig.announcementMessageEn.trim(),
+                      titleNe: systemModeConfig.announcementTitleNe.trim(),
+                      messageNe: systemModeConfig.announcementMessageNe.trim(),
+                    }
+                  : undefined,
+            }
           : cached.systemMode,
       }
       return NextResponse.json(
         { status: 'success', data: dataWithMode },
         {
           headers: {
-            'Cache-Control': 'public, max-age=15, s-maxage=60, stale-while-revalidate=300',
+            'Cache-Control': 'public, max-age=20, s-maxage=60, stale-while-revalidate=300',
           },
         }
       )
@@ -311,7 +335,7 @@ export async function GET() {
     // Filter out hidden entries for public /updates page
     const publicSyncHistory = syncHistory.filter((entry) => !entry.hidden)
 
-    const systemModeConfig = await getSystemMode().catch(() => null)
+    const systemModeConfig = await getSystemMode(forceRefresh).catch(() => null)
 
     const payload: AppMetadata = {
       lastUpdated:
@@ -336,6 +360,18 @@ export async function GET() {
         ? {
             mode: systemModeConfig.mode,
             message: systemModeConfig.message,
+            announcement:
+              systemModeConfig.announcementEnabled &&
+              (systemModeConfig.announcementMessageEn.trim() || systemModeConfig.announcementMessageNe.trim())
+                ? {
+                    enabled: true,
+                    level: systemModeConfig.announcementLevel,
+                    titleEn: systemModeConfig.announcementTitleEn.trim(),
+                    messageEn: systemModeConfig.announcementMessageEn.trim(),
+                    titleNe: systemModeConfig.announcementTitleNe.trim(),
+                    messageNe: systemModeConfig.announcementMessageNe.trim(),
+                  }
+                : undefined,
           }
         : undefined,
     }
@@ -346,7 +382,7 @@ export async function GET() {
       { status: 'success', data: payload },
       {
         headers: {
-          'Cache-Control': 'public, max-age=15, s-maxage=60, stale-while-revalidate=300',
+          'Cache-Control': 'public, max-age=20, s-maxage=60, stale-while-revalidate=300',
         },
       }
     )

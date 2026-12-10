@@ -943,14 +943,6 @@ export default function RootLayout({
           suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: JSON.stringify(structuredData) }}
         />
-        {process.env.NODE_ENV === 'production' && (
-          <script
-            suppressHydrationWarning
-            dangerouslySetInnerHTML={{
-              __html: `if('serviceWorker'in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(function(){});});}`,
-            }}
-          />
-        )}
       </head>
 
       <body suppressHydrationWarning>

@@ -2,10 +2,17 @@ import { getTurso } from './turso'
 import { invalidateMetadataCache } from './metaCache'
 
 export type SystemMode = 'normal' | 'maintenance' | 'degraded'
+export type AnnouncementLevel = 'normal' | 'medium' | 'high'
 
 export interface SystemModeConfig {
     mode: SystemMode
     message: string
+    announcementEnabled: boolean
+    announcementLevel: AnnouncementLevel
+    announcementTitleEn: string
+    announcementMessageEn: string
+    announcementTitleNe: string
+    announcementMessageNe: string
     updated_at: number
     updated_by: string
 }
@@ -13,6 +20,12 @@ export interface SystemModeConfig {
 const DEFAULT_CONFIG: SystemModeConfig = {
     mode: (process.env.NEXT_PUBLIC_MAINTENANCE === '1' ? 'maintenance' : 'normal') as SystemMode,
     message: '',
+    announcementEnabled: false,
+    announcementLevel: 'normal',
+    announcementTitleEn: '',
+    announcementMessageEn: '',
+    announcementTitleNe: '',
+    announcementMessageNe: '',
     updated_at: 0,
     updated_by: 'system',
 }
@@ -40,7 +53,7 @@ async function fetchSystemModeFromTurso(): Promise<SystemModeConfig> {
                 {
                     type: 'execute',
                     stmt: {
-                        sql: "SELECT key, value, updated_at FROM site_stats WHERE key IN ('system_mode', 'system_mode_message', 'system_mode_updated_by')",
+                        sql: "SELECT key, value, updated_at FROM site_stats WHERE key IN ('system_mode', 'system_mode_message', 'system_mode_updated_by', 'announcement_enabled', 'announcement_message', 'announcement_level', 'announcement_title_en', 'announcement_message_en', 'announcement_title_ne', 'announcement_message_ne')",
                     },
                 },
             ],
@@ -54,6 +67,13 @@ async function fetchSystemModeFromTurso(): Promise<SystemModeConfig> {
 
     let mode: SystemMode = DEFAULT_CONFIG.mode
     let message = ''
+    let announcementEnabled = false
+    let legacyAnnouncementMessage = ''
+    let announcementLevel: AnnouncementLevel = 'normal'
+    let announcementTitleEn = ''
+    let announcementMessageEn = ''
+    let announcementTitleNe = ''
+    let announcementMessageNe = ''
     let updatedAt = 0
     let updatedBy = 'system'
 
@@ -70,23 +90,46 @@ async function fetchSystemModeFromTurso(): Promise<SystemModeConfig> {
             message = String(v)
         } else if (k === 'system_mode_updated_by' && v) {
             updatedBy = String(v)
+        } else if (k === 'announcement_enabled' && v !== undefined && v !== null) {
+            announcementEnabled = String(v) === '1' || String(v) === 'true'
+            if (u > updatedAt) updatedAt = u
+        } else if (k === 'announcement_message' && v !== undefined && v !== null) {
+            legacyAnnouncementMessage = String(v)
+        } else if (k === 'announcement_level' && v) {
+            if (v === 'normal' || v === 'medium' || v === 'high') {
+                announcementLevel = v
+            }
+        } else if (k === 'announcement_title_en' && v !== undefined && v !== null) {
+            announcementTitleEn = String(v)
+        } else if (k === 'announcement_message_en' && v !== undefined && v !== null) {
+            announcementMessageEn = String(v)
+        } else if (k === 'announcement_title_ne' && v !== undefined && v !== null) {
+            announcementTitleNe = String(v)
+        } else if (k === 'announcement_message_ne' && v !== undefined && v !== null) {
+            announcementMessageNe = String(v)
         }
     }
 
     return {
         mode,
         message,
+        announcementEnabled,
+        announcementLevel,
+        announcementTitleEn,
+        announcementMessageEn: announcementMessageEn || legacyAnnouncementMessage,
+        announcementTitleNe,
+        announcementMessageNe,
         updated_at: updatedAt,
         updated_by: updatedBy,
     }
 }
 
-export async function getSystemMode(): Promise<SystemModeConfig> {
+export async function getSystemMode(forceRefresh: boolean = false): Promise<SystemModeConfig> {
     const now = Date.now()
-    if (memoryCache && now < memoryCache.expiresAt) {
+    if (!forceRefresh && memoryCache && now < memoryCache.expiresAt) {
         return memoryCache.config
     }
-    if (inFlightFetch) {
+    if (!forceRefresh && inFlightFetch) {
         return inFlightFetch
     }
     inFlightFetch = fetchSystemModeFromTurso()
@@ -103,13 +146,33 @@ export async function getSystemMode(): Promise<SystemModeConfig> {
     return inFlightFetch
 }
 
+export interface AnnouncementUpdateInput {
+    enabled: boolean
+    level?: AnnouncementLevel
+    titleEn?: string
+    messageEn?: string
+    titleNe?: string
+    messageNe?: string
+}
+
 export async function setSystemMode(
     mode: SystemMode,
     message: string = '',
-    updatedBy: string = 'admin'
+    updatedBy: string = 'admin',
+    announcement?: AnnouncementUpdateInput
 ): Promise<SystemModeConfig> {
     const now = Date.now()
     const db = getTurso()
+
+    const current = announcement ? null : await getSystemMode().catch(() => DEFAULT_CONFIG)
+    const nextAnnouncementEnabled = announcement ? Boolean(announcement.enabled) : Boolean(current?.announcementEnabled)
+    const rawLevel = announcement?.level ?? current?.announcementLevel ?? 'normal'
+    const nextAnnouncementLevel: AnnouncementLevel =
+        rawLevel === 'medium' || rawLevel === 'high' ? rawLevel : 'normal'
+    const nextTitleEn = announcement ? (announcement.titleEn || '').trim() : (current?.announcementTitleEn || '')
+    const nextMessageEn = announcement ? (announcement.messageEn || '').trim() : (current?.announcementMessageEn || '')
+    const nextTitleNe = announcement ? (announcement.titleNe || '').trim() : (current?.announcementTitleNe || '')
+    const nextMessageNe = announcement ? (announcement.messageNe || '').trim() : (current?.announcementMessageNe || '')
 
     await db.batch(
         [
@@ -128,6 +191,36 @@ export async function setSystemMode(
                       ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
                 args: [updatedBy.trim(), now],
             },
+            {
+                sql: `INSERT INTO site_stats (key, value, updated_at) VALUES ('announcement_enabled', ?, ?)
+                      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+                args: [nextAnnouncementEnabled ? '1' : '0', now],
+            },
+            {
+                sql: `INSERT INTO site_stats (key, value, updated_at) VALUES ('announcement_level', ?, ?)
+                      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+                args: [nextAnnouncementLevel, now],
+            },
+            {
+                sql: `INSERT INTO site_stats (key, value, updated_at) VALUES ('announcement_title_en', ?, ?)
+                      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+                args: [nextTitleEn, now],
+            },
+            {
+                sql: `INSERT INTO site_stats (key, value, updated_at) VALUES ('announcement_message_en', ?, ?)
+                      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+                args: [nextMessageEn, now],
+            },
+            {
+                sql: `INSERT INTO site_stats (key, value, updated_at) VALUES ('announcement_title_ne', ?, ?)
+                      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+                args: [nextTitleNe, now],
+            },
+            {
+                sql: `INSERT INTO site_stats (key, value, updated_at) VALUES ('announcement_message_ne', ?, ?)
+                      ON CONFLICT(key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at`,
+                args: [nextMessageNe, now],
+            },
         ],
         'write'
     )
@@ -135,6 +228,12 @@ export async function setSystemMode(
     const updatedConfig: SystemModeConfig = {
         mode,
         message: message.trim(),
+        announcementEnabled: nextAnnouncementEnabled,
+        announcementLevel: nextAnnouncementLevel,
+        announcementTitleEn: nextTitleEn,
+        announcementMessageEn: nextMessageEn,
+        announcementTitleNe: nextTitleNe,
+        announcementMessageNe: nextMessageNe,
         updated_at: now,
         updated_by: updatedBy.trim(),
     }

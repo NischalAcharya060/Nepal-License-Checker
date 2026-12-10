@@ -174,12 +174,12 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange)
     register()
 
-    // Hourly check so a long-lived installed app picks up new releases.
+    // Check every 12 hours so long-lived installed apps pick up new releases without spamming requests.
     const interval = window.setInterval(() => {
       navigator.serviceWorker.getRegistration().then((registration) => {
         registration?.update().catch(() => undefined)
       })
-    }, 60 * 60 * 1000)
+    }, 12 * 60 * 60 * 1000)
 
     return () => {
       cancelled = true

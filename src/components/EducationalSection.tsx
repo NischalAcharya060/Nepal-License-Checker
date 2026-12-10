@@ -148,6 +148,7 @@ export default function EducationalSection({
               <div className="mt-3.5">
                 <Link
                   href="/updates"
+                  prefetch={false}
                   className="inline-flex w-full items-center justify-between rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue-soft)]/60 px-3 py-2 text-xs font-bold text-[var(--nepal-blue)] transition hover:bg-[var(--nepal-blue)] hover:text-white active:scale-95 shadow-2xs group cursor-pointer"
                 >
                   <span className="flex items-center gap-1.5">

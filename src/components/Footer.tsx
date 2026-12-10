@@ -646,11 +646,11 @@ export default function Footer({
               <span>Nischal Acharya</span>
             </a>
             <span>·</span>
-            <Link href="/privacy" className="hover:text-[var(--nepal-blue)] hover:underline">
+            <Link href="/privacy" prefetch={false} className="hover:text-[var(--nepal-blue)] hover:underline">
               {isNe ? 'गोपनीयता नीति' : 'Privacy Policy'}
             </Link>
             <span>·</span>
-            <Link href="/terms" className="hover:text-[var(--nepal-blue)] hover:underline">
+            <Link href="/terms" prefetch={false} className="hover:text-[var(--nepal-blue)] hover:underline">
               {isNe ? 'सर्तहरू' : 'Terms'}
             </Link>
           </div>

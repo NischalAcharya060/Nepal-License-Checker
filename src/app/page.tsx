@@ -21,6 +21,7 @@ import OfflineBanner from '@/components/OfflineBanner'
 import PwaInstallPopup from '@/components/PwaInstallPopup'
 import NpmModal from '@/components/NpmModal'
 import SponsorModal from '@/components/SponsorModal'
+import AnnouncementModal, { type AnnouncementModalData } from '@/components/AnnouncementModal'
 import { translations } from '@/lib/i18n'
 import type { Language } from '@/lib/i18n'
 
@@ -81,6 +82,8 @@ export default function Home() {
   const [indexedRecords, setIndexedRecords] = useState<number | null>(null)
   const [viewCount, setViewCount] = useState<number | null>(null)
   const [degradedNotice, setDegradedNotice] = useState<{ isDegraded: boolean; message?: string } | null>(null)
+  const [announcementNotice, setAnnouncementNotice] = useState<AnnouncementModalData | null>(null)
+  const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false)
   const [isSampleModalOpen, setIsSampleModalOpen] = useState(false)
   // Modal deep-links from PWA shortcuts (/?view=offices|sms).
   const [isOfficesModalOpen, setIsOfficesModalOpen] = useState(() => readViewParam() === 'offices')
@@ -182,9 +185,22 @@ export default function Home() {
           typeof navigator !== 'undefined' &&
           (navigator.webdriver || /bot|crawl|spider|slurp|headless/i.test(navigator.userAgent))
 
+        let metaUrl = '/api/meta'
+        let metaInit: RequestInit | undefined
+        try {
+          const updatedAtRaw = window.localStorage.getItem('nlc_meta_updated_at')
+          const updatedAt = updatedAtRaw ? Number(updatedAtRaw) : 0
+          if (updatedAt && Date.now() - updatedAt < 5 * 60 * 1000) {
+            metaUrl = `/api/meta?_t=${updatedAt}`
+            metaInit = { cache: 'no-store' }
+          }
+        } catch {
+          // Ignore storage errors
+        }
+
         // `/api/meta` already returns `totalViews`, so only call `POST /api/views` once per human session.
         const [metaRes, viewRes] = await Promise.all([
-          fetch('/api/meta').catch(() => null),
+          fetch(metaUrl, metaInit).catch(() => null),
           !hasCounted && !isLikelyBot
             ? fetch('/api/views', { method: 'POST', cache: 'no-store' }).catch(() => null)
             : Promise.resolve(null),
@@ -216,6 +232,32 @@ export default function Home() {
               })
             } else {
               setDegradedNotice(null)
+            }
+
+            const announcement = metaPayload.data.systemMode?.announcement
+            if (announcement?.enabled && (announcement.messageEn || announcement.messageNe)) {
+              const level: 'normal' | 'medium' | 'high' =
+                announcement.level === 'medium' || announcement.level === 'high'
+                  ? announcement.level
+                  : 'normal'
+              const data: AnnouncementModalData = {
+                level,
+                titleEn: announcement.titleEn || '',
+                messageEn: announcement.messageEn || '',
+                titleNe: announcement.titleNe || '',
+                messageNe: announcement.messageNe || '',
+              }
+              setAnnouncementNotice(data)
+              const noticeKey = `${level}|${data.titleEn}|${data.messageEn}|${data.titleNe}|${data.messageNe}`
+              try {
+                const dismissedKey = window.localStorage.getItem('nlc_dismissed_announcement_v2')
+                setIsAnnouncementOpen(dismissedKey !== noticeKey)
+              } catch {
+                setIsAnnouncementOpen(true)
+              }
+            } else {
+              setAnnouncementNotice(null)
+              setIsAnnouncementOpen(false)
             }
           }
         }
@@ -607,6 +649,24 @@ export default function Home() {
 
       {/* Mobile PWA Install Popup */}
       <PwaInstallPopup language={language} />
+
+      {/* Public Bilingual Announcement Modal */}
+      <AnnouncementModal
+        isOpen={isAnnouncementOpen}
+        announcement={announcementNotice}
+        language={language}
+        onClose={() => {
+          setIsAnnouncementOpen(false)
+          if (announcementNotice) {
+            const noticeKey = `${announcementNotice.level}|${announcementNotice.titleEn}|${announcementNotice.messageEn}|${announcementNotice.titleNe}|${announcementNotice.messageNe}`
+            try {
+              window.localStorage.setItem('nlc_dismissed_announcement_v2', noticeKey)
+            } catch {
+              // Ignore storage errors
+            }
+          }
+        }}
+      />
     </main>
   )
 }

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ADMIN_COOKIE, getAdminSecret, verifyAdminSessionToken } from '@/lib/adminAuth'
-import { getSystemMode, setSystemMode, SystemMode } from '@/lib/systemMode'
+import { getSystemMode, setSystemMode, SystemMode, AnnouncementLevel } from '@/lib/systemMode'
 import { MAINT_COOKIE, createSessionToken } from '@/lib/maintenanceAuth'
 
 export const runtime = 'nodejs'
@@ -36,6 +36,32 @@ export async function POST(request: NextRequest) {
         const body = await request.json().catch(() => ({}))
         const mode = body?.mode as SystemMode
         const message = typeof body?.message === 'string' ? body.message : ''
+        const hasAnnouncement = typeof body?.announcementEnabled === 'boolean'
+        const rawLevel = body?.announcementLevel
+        const announcementLevel: AnnouncementLevel =
+            rawLevel === 'medium' || rawLevel === 'high' ? rawLevel : 'normal'
+        const titleEn = typeof body?.announcementTitleEn === 'string' ? body.announcementTitleEn.trim().slice(0, 150) : ''
+        const messageEn = typeof body?.announcementMessageEn === 'string' ? body.announcementMessageEn.trim().slice(0, 2000) : ''
+        const titleNe = typeof body?.announcementTitleNe === 'string' ? body.announcementTitleNe.trim().slice(0, 150) : ''
+        const messageNe = typeof body?.announcementMessageNe === 'string' ? body.announcementMessageNe.trim().slice(0, 2000) : ''
+
+        if (hasAnnouncement && body.announcementEnabled && !messageEn && !messageNe) {
+            return NextResponse.json(
+                { status: 'error', error: 'Provide an English or Nepali announcement message before enabling.' },
+                { status: 400 }
+            )
+        }
+
+        const announcement = hasAnnouncement
+            ? {
+                  enabled: Boolean(body.announcementEnabled),
+                  level: announcementLevel,
+                  titleEn,
+                  messageEn,
+                  titleNe,
+                  messageNe,
+              }
+            : undefined
 
         if (mode !== 'normal' && mode !== 'maintenance' && mode !== 'degraded') {
             return NextResponse.json(
@@ -44,7 +70,7 @@ export async function POST(request: NextRequest) {
             )
         }
 
-        const updated = await setSystemMode(mode, message, 'admin')
+        const updated = await setSystemMode(mode, message, 'admin', announcement)
         const response = NextResponse.json({ status: 'success', data: updated })
 
         // If switching to maintenance mode, issue maintenance bypass cookie to admin so they are never blocked

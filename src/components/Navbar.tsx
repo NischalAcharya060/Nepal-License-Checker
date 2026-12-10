@@ -240,6 +240,7 @@ export default function Navbar({
           {/* Citizen Account / Dashboard Button (Desktop) */}
           <Link
             href={currentUser ? '/dashboard' : '/login'}
+            prefetch={false}
             className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 sm:inline-flex cursor-pointer shadow-2xs group"
             title={currentUser ? (language === 'ne' ? 'नागरिक ड्यासबोर्ड' : 'My Dashboard') : (language === 'ne' ? 'लगइन / दर्ता' : 'Sign In')}
           >
@@ -451,6 +452,7 @@ export default function Navbar({
             {/* Citizen Account Link (Mobile) */}
             <Link
               href={currentUser ? '/dashboard' : '/login'}
+              prefetch={false}
               onClick={() => setIsMobileMenuOpen(false)}
               className="flex items-center justify-between rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue)]/5 px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 active:scale-[0.99]"
             >

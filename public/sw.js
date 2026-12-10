@@ -9,7 +9,7 @@
  *  - never cached     : non-GET requests, cross-origin requests, video/audio
  */
 
-const VERSION = 'v11'
+const VERSION = 'v12'
 const PRECACHE = `nlc-precache-${VERSION}`
 const PAGES = `nlc-pages-${VERSION}`
 const ASSETS = `nlc-assets-${VERSION}`
@@ -41,7 +41,7 @@ function isStaticAsset(url) {
   return (
     url.pathname.startsWith('/_next/static/') ||
     url.pathname.startsWith('/_next/image') ||
-    /\.(?:css|js|woff2?|ttf|otf|eot|png|jpe?g|webp|avif|svg|ico|webmanifest)$/i.test(url.pathname)
+    /\.(?:css|js|woff2?|ttf|otf|eot|png|jpe?g|gif|webp|avif|svg|ico|webmanifest)$/i.test(url.pathname)
   )
 }
 
@@ -223,7 +223,7 @@ self.addEventListener('install', (event) => {
       // Add one by one so a single 404 cannot break the whole install.
       await Promise.all(
         PRECACHE_URLS.map((url) =>
-          fetch(new Request(url, { cache: 'reload' }))
+          fetch(url)
             .then((response) => {
               if (response && response.ok) return cache.put(url, response)
               return undefined
@@ -293,6 +293,8 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(handleApi(request, url))
     return
   }
+
+  if (url.searchParams.has('_rsc')) return
 
   if (request.mode === 'navigate') {
     event.respondWith(handleNavigation(request))
