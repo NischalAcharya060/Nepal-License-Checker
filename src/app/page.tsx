@@ -2,7 +2,7 @@
 
 import { useState, useCallback, useEffect } from 'react'
 import toast from 'react-hot-toast'
-import Navbar, { type ThemeMode } from '@/components/Navbar'
+import Navbar from '@/components/Navbar'
 import HeroHeader from '@/components/HeroHeader'
 import LicenseForm from '@/components/LicenseForm'
 import LicenseResult from '@/components/LicenseResult'
@@ -36,16 +36,6 @@ export type LicenseData = {
 
 export type SearchState = 'idle' | 'loading' | 'found' | 'not_found' | 'error'
 
-function applyThemeToDocument(theme: ThemeMode) {
-  const root = document.documentElement
-  root.setAttribute('data-theme', theme)
-  root.classList.toggle('dark', theme === 'dark')
-  const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
-  if (manifestLink) {
-    manifestLink.href = theme === 'dark' ? '/site-dark.webmanifest' : '/site.webmanifest'
-  }
-}
-
 function applyLangToDocument(lang: Language) {
   document.documentElement.setAttribute('lang', lang === 'ne' ? 'ne-NP' : 'en-NP')
 }
@@ -64,19 +54,6 @@ export default function Home() {
   const [searchState, setSearchState] = useState<SearchState>('idle')
   const [result, setResult] = useState<LicenseData | null>(null)
   const [lastSearched, setLastSearched] = useState<string>('')
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    if (typeof window === 'undefined') return 'light'
-    try {
-      const rootTheme = document.documentElement.getAttribute('data-theme')
-      const savedTheme = window.localStorage.getItem('ui-theme')
-      if (rootTheme === 'light' || rootTheme === 'dark') return rootTheme
-      if (savedTheme === 'light' || savedTheme === 'dark') return savedTheme
-      if (window.matchMedia('(prefers-color-scheme: dark)').matches) return 'dark'
-    } catch {
-      // Ignore
-    }
-    return 'light'
-  })
   const [lastUpdatedAt, setLastUpdatedAt] = useState<string | null>(null)
   const [nextScraperRun, setNextScraperRun] = useState<string | null>(null)
   const [indexedRecords, setIndexedRecords] = useState<number | null>(null)
@@ -149,24 +126,6 @@ export default function Home() {
   }, [])
 
   const copy = translations[language]
-
-  useEffect(() => {
-    applyThemeToDocument(theme)
-    window.localStorage.setItem('ui-theme', theme)
-  }, [theme])
-
-  useEffect(() => {
-    if (typeof window === 'undefined') return
-    const media = window.matchMedia('(prefers-color-scheme: dark)')
-    const handler = (e: MediaQueryListEvent) => {
-      const explicit = window.localStorage.getItem('ui-theme')
-      if (!explicit) {
-        setTheme(e.matches ? 'dark' : 'light')
-      }
-    }
-    media.addEventListener('change', handler)
-    return () => media.removeEventListener('change', handler)
-  }, [])
 
   useEffect(() => {
     window.localStorage.setItem('ui-language', language)
@@ -439,8 +398,6 @@ export default function Home() {
       <Navbar
         language={language}
         setLanguage={setLanguage}
-        theme={theme}
-        setTheme={setTheme}
         lightLabel={copy.home.lightLabel}
         darkLabel={copy.home.darkLabel}
         onOpenOffices={() => setIsOfficesModalOpen(true)}

@@ -11,6 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import toast from 'react-hot-toast'
+import { useTheme } from 'nepali-theme-toggle/react'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -86,6 +87,17 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const isInstalled = useSyncExternalStore(subscribeToDisplayMode, getStandaloneSnapshot, () => false)
   const isOnline = useSyncExternalStore(subscribeToConnection, getOnlineSnapshot, () => true)
   const isIos = useState(() => isIosBrowser())[0]
+  const { theme: resolvedTheme } = useTheme({ storageKey: 'ui-theme', attribute: 'data-theme' })
+
+  // Keep `.dark` class and PWA dark/light manifest in sync with nepali-theme-toggle.
+  useEffect(() => {
+    const isDark = resolvedTheme === 'dark'
+    document.documentElement.classList.toggle('dark', isDark)
+    const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
+    if (manifestLink) {
+      manifestLink.href = isDark ? '/site-dark.webmanifest' : '/site.webmanifest'
+    }
+  }, [resolvedTheme])
 
   // Install prompt capture.
   useEffect(() => {

@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
+import { NepaliThemeToggle, useTheme } from 'nepali-theme-toggle/react'
 import InstallAppButton from '@/components/InstallAppButton'
 import { SdkCodeIcon } from '@/components/SdkLogos'
 import type { Language } from '@/lib/i18n'
@@ -12,8 +13,6 @@ export type ThemeMode = 'light' | 'dark'
 interface NavbarProps {
   language: Language
   setLanguage: (lang: Language) => void
-  theme: ThemeMode
-  setTheme: (theme: ThemeMode) => void
   viewCount?: number | null
   dateLocale?: string
   lightLabel: string
@@ -29,8 +28,6 @@ interface NavbarProps {
 export default function Navbar({
   language,
   setLanguage,
-  theme,
-  setTheme,
   lightLabel,
   darkLabel,
   onOpenOffices,
@@ -40,6 +37,7 @@ export default function Navbar({
   onOpenNpm,
   onOpenSponsor,
 }: NavbarProps) {
+  const { theme } = useTheme({ storageKey: 'ui-theme', attribute: 'data-theme' })
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [currentUser, setCurrentUser] = useState<{ email: string } | null>(null)
 
@@ -325,25 +323,24 @@ export default function Navbar({
             <InstallAppButton language={language} variant="pill" />
           </span>
 
-          {/* 1-Click Theme Toggle Button (Comfortable Hit Area) */}
-          <button
-            type="button"
-            aria-label={theme === 'dark' ? lightLabel : darkLabel}
-            onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-            className="inline-flex h-7.5 w-7.5 min-[380px]:h-8 min-[380px]:w-8 sm:min-h-[36px] sm:min-w-[36px] items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 shrink-0"
-            title={theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+          {/* Nepali Theme Toggle Switch (Sun & Moon of Nepal's Flag) */}
+          <div
+            className="inline-flex items-center justify-center shrink-0 text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition-colors"
+            title={theme === 'dark' ? lightLabel : darkLabel}
           >
-            {theme === 'dark' ? (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400">
-                <circle cx="12" cy="12" r="4" />
-                <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-              </svg>
-            ) : (
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M21 12.79A9 9 0 1 1 11.21 3A7 7 0 0 0 21 12.79z" />
-              </svg>
-            )}
-          </button>
+            <NepaliThemeToggle
+              variant="switch"
+              size="sm"
+              transition="flag"
+              duration={1150}
+              attribute="data-theme"
+              storageKey="ui-theme"
+              label={theme === 'dark' ? lightLabel : darkLabel}
+              onThemeChange={(state) => {
+                document.documentElement.classList.toggle('dark', state.resolved === 'dark')
+              }}
+            />
+          </div>
 
           {/* GitHub Repo Button (Desktop) */}
           <a
@@ -390,34 +387,29 @@ export default function Navbar({
             {/* Quick Settings & Mode Switcher in Mobile Drawer */}
             <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 p-2">
               {/* Theme Toggle in Drawer */}
-              <button
-                type="button"
-                onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
-                className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-2 text-left transition hover:border-[var(--nepal-blue)] active:scale-[0.98] cursor-pointer"
-              >
-                <div className="flex items-center gap-2">
-                  <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500 shrink-0">
-                    {theme === 'dark' ? (
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-400">
-                        <circle cx="12" cy="12" r="4" />
-                        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
-                      </svg>
-                    ) : (
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-slate-600 dark:text-slate-300">
-                        <path d="M21 12.79A9 9 0 1 1 11.21 3A7 7 0 0 0 21 12.79z" />
-                      </svg>
-                    )}
+              <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-2">
+                <div className="flex flex-col min-w-0">
+                  <span className="text-[11px] font-bold text-[var(--text-primary)] truncate">
+                    {theme === 'dark' ? (language === 'ne' ? 'डार्क मोड' : 'Dark Mode') : (language === 'ne' ? 'लाइट मोड' : 'Light Mode')}
                   </span>
-                  <div className="flex flex-col min-w-0">
-                    <span className="text-[11px] font-bold text-[var(--text-primary)] truncate">
-                      {theme === 'dark' ? (language === 'ne' ? 'डार्क मोड' : 'Dark Mode') : (language === 'ne' ? 'लाइट मोड' : 'Light Mode')}
-                    </span>
-                    <span className="text-[9px] text-[var(--text-muted)]">
-                      {language === 'ne' ? 'बदल्नुहोस्' : 'Tap to switch'}
-                    </span>
-                  </div>
+                  <span className="text-[9px] text-[var(--text-muted)]">
+                    {language === 'ne' ? 'बदल्नुहोस्' : 'Tap to switch'}
+                  </span>
                 </div>
-              </button>
+                <NepaliThemeToggle
+                  variant="switch"
+                  size="sm"
+                  transition="flag"
+                  duration={1150}
+                  attribute="data-theme"
+                  storageKey="ui-theme"
+                  label={theme === 'dark' ? lightLabel : darkLabel}
+                  onThemeChange={(state) => {
+                    document.documentElement.classList.toggle('dark', state.resolved === 'dark')
+                  }}
+                  className="text-[var(--text-secondary)] shrink-0"
+                />
+              </div>
 
               {/* Language Toggle in Drawer */}
               <div className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-1 text-xs">

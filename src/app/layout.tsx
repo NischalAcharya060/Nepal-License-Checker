@@ -1,6 +1,8 @@
 import type { Metadata, Viewport } from 'next'
 import { Plus_Jakarta_Sans, Mukta } from 'next/font/google'
 import './globals.css'
+import 'nepali-theme-toggle/styles.css'
+import { ThemeScript } from 'nepali-theme-toggle/react'
 import { Toaster } from 'react-hot-toast'
 import { getSiteUrl } from '@/lib/siteUrl'
 import { PwaProvider } from '@/components/PwaProvider'
@@ -30,31 +32,26 @@ const appDescriptionNe =
   'नेपाल सवारी चालक अनुमतिपत्र प्रिन्ट चेक। काठमाडौं, पोखरा, बुटवल, जनकपुर लगायत सबै यातायात कार्यालयहरूको आधिकारिक DOTM स्मार्ट कार्ड स्थिति तुरुन्तै जाँच गर्नुहोस्।'
 const appDescription = `${appDescriptionEn} | ${appDescriptionNe}`
 
-const themeInitScript = `
+const headInitScript = `
   try {
     const savedFont = localStorage.getItem('ui-font-size');
     if (savedFont === 'lg' || savedFont === 'xl') {
       document.documentElement.setAttribute('data-font-size', savedFont);
     }
-  } catch {}` + `
+  } catch {}
 (() => {
   try {
-    const saved = localStorage.getItem('ui-theme');
-    const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    const theme = saved === 'dark' || saved === 'light'
-      ? saved
-      : (prefersDark ? 'dark' : 'light');
-    document.documentElement.setAttribute('data-theme', theme);
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-    const updateManifest = (isDark) => {
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    document.documentElement.classList.toggle('dark', isDark);
+    const updateManifest = (dark) => {
       const link = document.querySelector('link[rel="manifest"]');
       if (link) {
-        link.setAttribute('href', isDark ? '/site-dark.webmanifest' : '/site.webmanifest');
+        link.setAttribute('href', dark ? '/site-dark.webmanifest' : '/site.webmanifest');
       }
     };
-    updateManifest(theme === 'dark');
+    updateManifest(isDark);
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => updateManifest(theme === 'dark'), { once: true });
+      document.addEventListener('DOMContentLoaded', () => updateManifest(isDark), { once: true });
     }
   } catch {}
   try {
@@ -933,10 +930,11 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${plusJakartaSans.variable} ${mukta.variable}`} suppressHydrationWarning>
       <head>
+        <ThemeScript attribute="data-theme" storageKey="ui-theme" />
         {/* prevent hydration mismatch */}
         <script
           suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: themeInitScript }}
+          dangerouslySetInnerHTML={{ __html: headInitScript }}
         />
         <script
           type="application/ld+json"
