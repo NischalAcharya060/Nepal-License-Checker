@@ -56,6 +56,7 @@ export default function DeveloperLoginPage() {
         <div className="flex items-center justify-between">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition group"
           >
             <span className="transition-transform group-hover:-translate-x-0.5">←</span>
@@ -97,7 +98,7 @@ export default function DeveloperLoginPage() {
           <div className="flex flex-col items-center text-center space-y-3">
             <div className="relative flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-2.5 shadow-sm">
               <Image
-                src="/License-Checker-Nepal-logo.png"
+                src="/License-Checker-Nepal-logo.webp"
                 alt="Nepal License Checker"
                 width={48}
                 height={48}

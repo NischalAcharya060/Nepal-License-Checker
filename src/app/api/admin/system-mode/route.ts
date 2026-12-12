@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { ADMIN_COOKIE, getAdminSecret, verifyAdminSessionToken } from '@/lib/adminAuth'
 import { getSystemMode, setSystemMode, SystemMode, AnnouncementLevel } from '@/lib/systemMode'
-import { MAINT_COOKIE, createSessionToken } from '@/lib/maintenanceAuth'
+import { MAINT_COOKIE, createSessionToken, setMaintenanceBypassHintCookie } from '@/lib/maintenanceAuth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -84,6 +84,7 @@ export async function POST(request: NextRequest) {
                 path: '/',
                 maxAge: 12 * 60 * 60,
             })
+            setMaintenanceBypassHintCookie(response, true)
         }
 
         return response

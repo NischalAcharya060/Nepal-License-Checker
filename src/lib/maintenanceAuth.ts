@@ -2,9 +2,38 @@
 // Edge-safe: uses only Web Crypto + base64url, no Node built-ins, so the same
 // helpers run in middleware (Edge runtime) and in the auth route (Node).
 
+import type { NextRequest, NextResponse } from 'next/server'
+import { ADMIN_COOKIE, getAdminSecret, verifyAdminSessionToken } from './adminAuth'
+
 export const MAINT_COOKIE = 'nlc_maint'
+export const MAINT_BYPASS_HINT_COOKIE = 'nlc_maint_bypass'
 
 export const SESSION_MAX_AGE = 12 * 60 * 60 * 1000 // 12 hours
+
+export function setMaintenanceBypassHintCookie(response: NextResponse, enabled: boolean): void {
+    response.cookies.set(MAINT_BYPASS_HINT_COOKIE, enabled ? '1' : '', {
+        httpOnly: false,
+        sameSite: 'lax',
+        secure: process.env.NODE_ENV === 'production',
+        path: '/',
+        maxAge: enabled ? SESSION_MAX_AGE / 1000 : 0,
+    })
+}
+
+export async function hasMaintenanceBypassAuth(request: NextRequest): Promise<boolean> {
+    const maintSecret = process.env.MAINTENANCE_PASSWORD
+    const adminSecret = getAdminSecret()
+
+    const hasMaintAuth =
+        Boolean(maintSecret) &&
+        (await verifySessionToken(request.cookies.get(MAINT_COOKIE)?.value, maintSecret!))
+    if (hasMaintAuth) return true
+
+    const hasAdminAuth =
+        Boolean(adminSecret) &&
+        (await verifyAdminSessionToken(request.cookies.get(ADMIN_COOKIE)?.value, adminSecret!))
+    return hasAdminAuth
+}
 
 export function isMaintenanceEnabled(): boolean {
     return process.env.NEXT_PUBLIC_MAINTENANCE === '1'

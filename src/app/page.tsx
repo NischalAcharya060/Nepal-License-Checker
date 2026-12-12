@@ -135,11 +135,36 @@ export default function Home() {
   useEffect(() => {
     let cancelled = false
 
+    const hasMaintBypass =
+      typeof document !== 'undefined' &&
+      /(?:^|;\s*)nlc_maint_bypass=1(?:;|$)/.test(document.cookie)
+
+    if (process.env.NEXT_PUBLIC_MAINTENANCE === '1' && !hasMaintBypass) {
+      window.location.replace('/maintenance')
+      return
+    }
+
     const loadMetaAndViews = async () => {
       try {
-        const hasCounted =
-          typeof window !== 'undefined' &&
-          window.sessionStorage.getItem('nepal_license_view_counted') === '1'
+        const VIEW_TTL_MS = 12 * 60 * 60 * 1000 // Count at most once per 12 hours per browser
+        let hasCounted = false
+        try {
+          const countedAtRaw = window.localStorage.getItem('nlc_view_counted_at')
+          const countedAt = countedAtRaw ? Number(countedAtRaw) : 0
+          if (countedAt && Date.now() - countedAt < VIEW_TTL_MS) {
+            hasCounted = true
+          } else if (window.sessionStorage.getItem('nepal_license_view_counted') === '1') {
+            hasCounted = true
+          }
+        } catch {
+          hasCounted =
+            typeof window !== 'undefined' &&
+            window.sessionStorage.getItem('nepal_license_view_counted') === '1'
+        }
+
+        const isPrerender =
+          typeof document !== 'undefined' &&
+          (document as Document & { prerendering?: boolean }).prerendering === true
         const isLikelyBot =
           typeof navigator !== 'undefined' &&
           (navigator.webdriver || /bot|crawl|spider|slurp|headless/i.test(navigator.userAgent))
@@ -157,10 +182,10 @@ export default function Home() {
           // Ignore storage errors
         }
 
-        // `/api/meta` already returns `totalViews`, so only call `POST /api/views` once per human session.
+        // `/api/meta` already returns `totalViews`, so only call `POST /api/views` once per 12h per human browser.
         const [metaRes, viewRes] = await Promise.all([
           fetch(metaUrl, metaInit).catch(() => null),
-          !hasCounted && !isLikelyBot
+          !hasCounted && !isLikelyBot && !isPrerender
             ? fetch('/api/views', { method: 'POST', cache: 'no-store' }).catch(() => null)
             : Promise.resolve(null),
         ])
@@ -170,6 +195,10 @@ export default function Home() {
         if (metaRes && metaRes.ok) {
           const metaPayload = await metaRes.json()
           if (!cancelled && metaPayload?.data) {
+            if (metaPayload.data.systemMode?.mode === 'maintenance' && !hasMaintBypass) {
+              window.location.replace('/maintenance')
+              return
+            }
             setLastUpdatedAt(metaPayload.data.lastUpdated ?? null)
             setNextScraperRun(
               metaPayload.data.nextScheduledRun ||
@@ -225,7 +254,16 @@ export default function Home() {
           const viewPayload = await viewRes.json()
           if (!cancelled && typeof viewPayload?.data?.views === 'number') {
             if (!hasCounted && typeof window !== 'undefined') {
-              window.sessionStorage.setItem('nepal_license_view_counted', '1')
+              try {
+                window.localStorage.setItem('nlc_view_counted_at', String(Date.now()))
+              } catch {
+                // Ignore storage errors
+              }
+              try {
+                window.sessionStorage.setItem('nepal_license_view_counted', '1')
+              } catch {
+                // Ignore storage errors
+              }
             }
             setViewCount(viewPayload.data.views)
           }

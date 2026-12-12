@@ -54,7 +54,7 @@ interface PublicTestimonialsPayload {
 }
 
 let publicTestimonialsCache: { data: PublicTestimonialsPayload; cachedAt: number } | null = null
-const PUBLIC_TESTIMONIALS_CACHE_TTL_MS = 60 * 1000 // 60 seconds
+const PUBLIC_TESTIMONIALS_CACHE_TTL_MS = 300 * 1000 // 5 minutes
 
 export function invalidatePublicTestimonialsCache(): void {
     publicTestimonialsCache = null
@@ -215,16 +215,27 @@ export async function getPublicTestimonials(): Promise<PublicTestimonialsPayload
         return publicTestimonialsCache.data
     }
 
-    await ensureTestimonialsTable()
     const db = getTurso()
 
-    const res = await db.execute(`
-        SELECT id, name, role, rating, message, created_at, is_featured
-        FROM testimonials
-        WHERE status = 'approved'
-        ORDER BY is_featured DESC, created_at DESC
-        LIMIT 50
-    `)
+    let res
+    try {
+        res = await db.execute(`
+            SELECT id, name, role, rating, message, created_at, is_featured
+            FROM testimonials
+            WHERE status = 'approved'
+            ORDER BY is_featured DESC, created_at DESC
+            LIMIT 50
+        `)
+    } catch {
+        await ensureTestimonialsTable()
+        res = await db.execute(`
+            SELECT id, name, role, rating, message, created_at, is_featured
+            FROM testimonials
+            WHERE status = 'approved'
+            ORDER BY is_featured DESC, created_at DESC
+            LIMIT 50
+        `)
+    }
 
     const testimonials: PublicTestimonialItem[] = (res.rows || []).map((row) => ({
         id: String(row.id),

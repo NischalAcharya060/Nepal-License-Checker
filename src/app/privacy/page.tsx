@@ -20,10 +20,11 @@ export default function PrivacyPage() {
         <div className="flex flex-wrap items-center justify-between gap-3">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-2.5 text-sm font-extrabold text-[var(--text-primary)] hover:text-[var(--nepal-blue)] transition"
           >
             <Image
-              src="/License-Checker-Nepal-logo.png"
+              src="/License-Checker-Nepal-logo.webp"
               alt="Nepal License Checker Logo"
               width={36}
               height={36}
@@ -34,6 +35,7 @@ export default function PrivacyPage() {
 
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]"
           >
             ← Back to Checker

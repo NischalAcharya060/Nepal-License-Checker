@@ -206,9 +206,9 @@ function FeedbackContent() {
       <div className="mx-auto max-w-2xl">
         {/* Top Branding */}
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-4 group">
+          <Link href="/" prefetch={false} className="inline-flex items-center gap-2.5 mb-4 group">
             <Image
-              src="/License-Checker-Nepal-logo.png"
+              src="/License-Checker-Nepal-logo.webp"
               alt="Nepal License Checker"
               width={48}
               height={48}

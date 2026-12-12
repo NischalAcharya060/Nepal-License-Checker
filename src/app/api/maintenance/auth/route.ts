@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { RateLimiter } from '@/lib/rateLimit'
-import { MAINT_COOKIE, SESSION_MAX_AGE, createSessionToken } from '@/lib/maintenanceAuth'
+import { MAINT_COOKIE, SESSION_MAX_AGE, createSessionToken, setMaintenanceBypassHintCookie } from '@/lib/maintenanceAuth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -56,6 +56,7 @@ export async function POST(request: NextRequest) {
         path: '/',
         maxAge: SESSION_MAX_AGE / 1000,
     })
+    setMaintenanceBypassHintCookie(response, true)
 
     return response
 }
@@ -69,5 +70,6 @@ export async function DELETE() {
         path: '/',
         maxAge: 0,
     })
+    setMaintenanceBypassHintCookie(response, false)
     return response
 }

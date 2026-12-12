@@ -8,6 +8,7 @@ import {
     verifyAdminPasswordConstantTime,
     verifyAdminSessionToken,
 } from '@/lib/adminAuth'
+import { setMaintenanceBypassHintCookie } from '@/lib/maintenanceAuth'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -75,6 +76,7 @@ export async function POST(request: NextRequest) {
         path: '/',
         maxAge: ADMIN_SESSION_MAX_AGE / 1000,
     })
+    setMaintenanceBypassHintCookie(response, true)
 
     return response
 }
@@ -82,5 +84,6 @@ export async function POST(request: NextRequest) {
 export async function DELETE() {
     const response = NextResponse.json({ status: 'success' })
     response.cookies.delete(ADMIN_COOKIE)
+    setMaintenanceBypassHintCookie(response, false)
     return response
 }

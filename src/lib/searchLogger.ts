@@ -82,31 +82,34 @@ export async function logSearch(entry: {
     user_agent?: string | null
     source?: 'manual' | 'scanner' | string | null
 }): Promise<void> {
+    const sql = `INSERT INTO search_logs (
+        license_number, status, holder_name, office, category, ip, country, city, region, user_agent, source, created_at
+    ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
+    const args = [
+        entry.license_number,
+        entry.status,
+        entry.holder_name || null,
+        entry.office || null,
+        entry.category || null,
+        entry.ip,
+        entry.country || null,
+        entry.city || null,
+        entry.region || null,
+        entry.user_agent ? entry.user_agent.slice(0, 255) : null,
+        entry.source === 'scanner' ? 'scanner' : 'manual',
+        Date.now(),
+    ]
+    const db = getTurso()
     try {
-        await ensureSearchLogsTable()
-        const db = getTurso()
-        const now = Date.now()
-        await db.execute({
-            sql: `INSERT INTO search_logs (
-                license_number, status, holder_name, office, category, ip, country, city, region, user_agent, source, created_at
-            ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-            args: [
-                entry.license_number,
-                entry.status,
-                entry.holder_name || null,
-                entry.office || null,
-                entry.category || null,
-                entry.ip,
-                entry.country || null,
-                entry.city || null,
-                entry.region || null,
-                entry.user_agent ? entry.user_agent.slice(0, 255) : null,
-                entry.source === 'scanner' ? 'scanner' : 'manual',
-                now,
-            ],
-        })
-    } catch (err) {
-        console.error('Failed to record search log in background:', err)
+        await db.execute({ sql, args })
+    } catch {
+        // Fallback: ensure table/columns exist on first-ever run, then retry once
+        try {
+            await ensureSearchLogsTable()
+            await db.execute({ sql, args })
+        } catch (err) {
+            console.error('Failed to record search log in background:', err)
+        }
     }
 }
 

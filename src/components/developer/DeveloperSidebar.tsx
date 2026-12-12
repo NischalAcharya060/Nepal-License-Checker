@@ -113,11 +113,12 @@ export default function DeveloperSidebar({
           <div className={`flex items-center pb-4 border-b border-[var(--border-default)] ${isCollapsed ? 'flex-col gap-2.5' : 'justify-between'}`}>
             <Link
               href="/"
+              prefetch={false}
               className={`flex items-center gap-2.5 transition-transform hover:scale-102 group min-w-0 ${isCollapsed ? 'justify-center' : ''}`}
               title="Nepal License Checker - Home"
             >
               <Image
-                src="/License-Checker-Nepal-logo.png"
+                src="/License-Checker-Nepal-logo.webp"
                 alt="Nepal License Checker Logo"
                 width={36}
                 height={36}
@@ -306,6 +307,7 @@ export default function DeveloperSidebar({
           <div className="pt-1">
             <Link
               href="/developer/docs"
+              prefetch={false}
               title={isCollapsed ? 'SDK Documentation' : undefined}
               className={`flex items-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] text-[11.5px] font-semibold text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] hover:border-[var(--nepal-blue)] transition shadow-2xs group ${
                 isCollapsed
@@ -356,6 +358,7 @@ export default function DeveloperSidebar({
               )}
               <Link
                 href="/"
+                prefetch={false}
                 title="Return to Public Search"
                 className="flex h-8 w-8 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:border-[var(--nepal-blue)] transition shadow-2xs"
                 aria-label="Home"
@@ -408,6 +411,7 @@ export default function DeveloperSidebar({
               <div className="flex items-center gap-1.5">
                 <Link
                   href="/"
+                  prefetch={false}
                   className={`flex-1 text-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] inline-flex items-center justify-center font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shadow-2xs ${
                     isMobile ? 'min-h-[44px] px-3 text-xs' : 'h-8 px-2.5 text-[11px]'
                   }`}

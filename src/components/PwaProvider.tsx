@@ -94,8 +94,9 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
     const isDark = resolvedTheme === 'dark'
     document.documentElement.classList.toggle('dark', isDark)
     const manifestLink = document.querySelector<HTMLLinkElement>('link[rel="manifest"]')
-    if (manifestLink) {
-      manifestLink.href = isDark ? '/site-dark.webmanifest' : '/site.webmanifest'
+    const targetHref = isDark ? '/site-dark.webmanifest' : '/site.webmanifest'
+    if (manifestLink && manifestLink.getAttribute('href') !== targetHref) {
+      manifestLink.setAttribute('href', targetHref)
     }
   }, [resolvedTheme])
 

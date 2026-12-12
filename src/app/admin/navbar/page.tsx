@@ -77,10 +77,10 @@ export default function AdminNavbar(props: any) {
         <header className="sticky top-0 z-30 border-b border-[var(--border-default)] bg-[var(--surface-primary)]/80 backdrop-blur-xl shadow-xs transition-colors">
             <div className="flex w-full items-center justify-between px-3 py-2.5 sm:px-6 lg:px-8 sm:py-3">
                 <div className="flex items-center gap-2 sm:gap-3 min-w-0">
-                    <Link href="/" className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">
+                    <Link href="/" prefetch={false} className="flex items-center gap-2 sm:gap-2.5 min-w-0 group">
                         <div className="flex h-8 w-8 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-1 shadow-2xs group-hover:border-[var(--nepal-blue)] transition">
                             <Image
-                                src="/License-Checker-Nepal-logo.png"
+                                src="/License-Checker-Nepal-logo.webp"
                                 alt="Nepal License Checker"
                                 width={28}
                                 height={28}

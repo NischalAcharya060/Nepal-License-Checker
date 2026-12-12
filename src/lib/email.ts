@@ -933,7 +933,7 @@ export async function sendOtpEmail(params: {
     <!-- Header -->
     <div style="background: linear-gradient(135deg, #003893 0%, #002666 100%); padding: 28px 24px; text-align: center;">
       <div style="display: inline-block; background-color: #ffffff; border-radius: 12px; padding: 6px; margin-bottom: 12px; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
-        <img src="${siteUrl}/License-Checker-Nepal-logo.png" alt="Nepal License Checker" width="48" height="48" style="display: block; border-radius: 8px;">
+        <img src="${siteUrl}/License-Checker-Nepal-logo.webp" alt="Nepal License Checker" width="48" height="48" style="display: block; border-radius: 8px;">
       </div>
       <h1 style="margin: 0; color: #ffffff; font-size: 20px; font-weight: 800; letter-spacing: -0.01em;">
         Nepal License Checker 🇳🇵

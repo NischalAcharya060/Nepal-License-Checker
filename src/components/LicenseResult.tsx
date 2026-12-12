@@ -754,7 +754,7 @@ export default function LicenseResult({
               {/* Logo / Emblem */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/License-Checker-Nepal-logo.png"
+                src="/License-Checker-Nepal-logo.webp"
                 alt="Nepal License Checker Logo"
                 width={48}
                 height={48}

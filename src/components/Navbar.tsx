@@ -42,10 +42,11 @@ export default function Navbar({
   const [currentUser, setCurrentUser] = useState<{ email: string } | null>(null)
 
   useEffect(() => {
-    // Skip unnecessary /api/user/auth/me function invocations for confirmed logged-out visitors and crawlers
+    // Only call /api/user/auth/me when the client hint cookie indicates an active session (`nlc_user_logged_in=1`).
+    // Anonymous/first-time visitors have no cookie, avoiding unnecessary serverless invocations on every load.
     if (typeof document !== 'undefined') {
       const hintMatch = document.cookie.match(/(?:^|;\s*)nlc_user_logged_in=([^;]+)/)
-      if (hintMatch?.[1] === '0') return
+      if (hintMatch?.[1] !== '1') return
     }
     if (
       typeof navigator !== 'undefined' &&
@@ -109,12 +110,13 @@ export default function Navbar({
         {/* Logo & Portal Branding */}
         <Link
           href="/"
+          prefetch={false}
           onClick={handleBrandClick}
           className="flex items-center gap-2 sm:gap-3 shrink min-w-0 cursor-pointer group"
           title={language === 'ne' ? 'पृष्ठ पुनः ताजा गर्नुहोस्' : 'Refresh page'}
         >
           <Image
-            src="/License-Checker-Nepal-logo.png"
+            src="/License-Checker-Nepal-logo.webp"
             alt="Nepal License Checker Logo"
             width={56}
             height={56}

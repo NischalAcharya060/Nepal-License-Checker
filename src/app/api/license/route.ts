@@ -7,6 +7,8 @@ import { extractGeo } from '@/lib/geo'
 import { logSearch } from '@/lib/searchLogger'
 import { validateDeveloperApiKey, recordApiKeyUsage, recordDeveloperUsageMetric } from '@/lib/developerAuth'
 import { getCurrentUser } from '@/lib/userAuth'
+import { hasMaintenanceBypassAuth, isMaintenanceEnabled } from '@/lib/maintenanceAuth'
+import { getSystemMode } from '@/lib/systemMode'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -21,6 +23,29 @@ export async function GET(request: NextRequest) {
     const startTime = performance.now()
     let devKeyInfo: { developerId: string; keyId: string } | null = null
     try {
+        // Maintenance gate inside /api/license so CDN-cached public lookups skip proxy middleware completely
+        const systemModeConfig = await getSystemMode().catch(() => null)
+        const maintenanceActive =
+            systemModeConfig?.mode === 'maintenance' || isMaintenanceEnabled()
+        if (maintenanceActive && !(await hasMaintenanceBypassAuth(request))) {
+            return NextResponse.json(
+                {
+                    status: 'error',
+                    error:
+                        systemModeConfig?.message ||
+                        'Service is temporarily unavailable while maintenance or database synchronization is in progress.',
+                    mode: 'maintenance',
+                },
+                {
+                    status: 503,
+                    headers: {
+                        'Retry-After': '3600',
+                        'Cache-Control': 'no-cache, no-store, must-revalidate',
+                    },
+                }
+            )
+        }
+
         const geo = extractGeo(request)
         const ip = geo.ip
 
@@ -215,7 +240,7 @@ export async function GET(request: NextRequest) {
                     headers: {
                         'Cache-Control': isDeveloper || searchSource === 'dashboard'
                             ? 'no-cache, no-store'
-                            : 'public, max-age=120, s-maxage=300, stale-while-revalidate=600',
+                            : 'public, max-age=300, s-maxage=1800, stale-while-revalidate=3600',
                         ...rateHeaders,
                     },
                 }
@@ -246,7 +271,7 @@ export async function GET(request: NextRequest) {
                 headers: {
                     'Cache-Control': isDeveloper || searchSource === 'dashboard'
                         ? 'no-cache, no-store'
-                        : 'public, max-age=30, s-maxage=60, stale-while-revalidate=120',
+                        : 'public, max-age=60, s-maxage=300, stale-while-revalidate=600',
                     ...rateHeaders,
                 },
             }

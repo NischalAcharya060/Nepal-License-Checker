@@ -40,11 +40,18 @@ export async function GET(request: NextRequest) {
     }
 
     const db = getTurso()
-    await ensureStatsTable(db)
 
-    const result = await db.execute(
-      "SELECT value FROM site_stats WHERE key = 'page_views' LIMIT 1"
-    )
+    let result
+    try {
+      result = await db.execute(
+        "SELECT value FROM site_stats WHERE key = 'page_views' LIMIT 1"
+      )
+    } catch {
+      await ensureStatsTable(db)
+      result = await db.execute(
+        "SELECT value FROM site_stats WHERE key = 'page_views' LIMIT 1"
+      )
+    }
     const views = Number(result.rows[0]?.value ?? 0)
 
     return NextResponse.json(
@@ -108,18 +115,21 @@ export async function POST(request: NextRequest) {
     }
 
     const db = getTurso()
-    await ensureStatsTable(db)
 
     const now = Date.now()
-    const result = await db.execute({
-      sql: `INSERT INTO site_stats (key, value, updated_at)
+    const sql = `INSERT INTO site_stats (key, value, updated_at)
             VALUES ('page_views', 1, ?)
             ON CONFLICT(key) DO UPDATE SET
               value = site_stats.value + 1,
               updated_at = excluded.updated_at
-            RETURNING value`,
-      args: [now],
-    })
+            RETURNING value`
+    let result
+    try {
+      result = await db.execute({ sql, args: [now] })
+    } catch {
+      await ensureStatsTable(db)
+      result = await db.execute({ sql, args: [now] })
+    }
 
     const views = Number(result.rows[0]?.value ?? 1)
 

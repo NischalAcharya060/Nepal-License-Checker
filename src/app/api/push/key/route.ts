@@ -15,7 +15,14 @@ export async function GET() {
       )
     }
 
-    return NextResponse.json({ publicKey })
+    return NextResponse.json(
+      { publicKey },
+      {
+        headers: {
+          'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
+        },
+      }
+    )
   } catch (error: unknown) {
     const err = error as Error
     return NextResponse.json(

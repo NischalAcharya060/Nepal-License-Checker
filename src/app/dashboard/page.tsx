@@ -979,10 +979,10 @@ export default function UserDashboardPage() {
                 <div className="mx-auto flex w-full max-w-7xl 2xl:max-w-[1440px] items-center justify-between px-4 py-3 sm:px-6 lg:px-8">
                     {/* Brand */}
                     <div className="flex items-center gap-3">
-                        <Link href="/" className="flex items-center gap-2.5 group">
+                        <Link href="/" prefetch={false} className="flex items-center gap-2.5 group">
                             <div className="relative flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--surface-primary)] p-1.5 border border-[var(--border-default)] shadow-xs transition-transform group-hover:scale-105">
                                 <Image
-                                    src="/License-Checker-Nepal-logo.png"
+                                    src="/License-Checker-Nepal-logo.webp"
                                     alt="Nepal License Checker"
                                     width={32}
                                     height={32}
@@ -1063,7 +1063,7 @@ export default function UserDashboardPage() {
                         <div className="flex items-center gap-3.5 sm:gap-4.5">
                             <div className="relative flex h-14 w-14 sm:h-16 sm:w-16 items-center justify-center rounded-2xl bg-[var(--surface-primary)] border border-[var(--border-default)] p-1.5 shadow-sm shrink-0 overflow-hidden">
                                 <Image
-                                    src="/user_icon.png"
+                                    src="/user_icon.webp"
                                     alt="User Avatar"
                                     width={64}
                                     height={64}

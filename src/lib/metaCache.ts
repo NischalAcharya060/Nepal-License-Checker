@@ -3,7 +3,7 @@ let cachedMetadata: {
   cachedAt: number
 } | null = null
 
-const CACHE_TTL_MS = 60 * 1000 // 60 seconds cache
+const CACHE_TTL_MS = 120 * 1000 // 120 seconds cache
 
 export function getCachedMetadata<T = unknown>(): T | null {
   const now = Date.now()

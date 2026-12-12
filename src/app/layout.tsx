@@ -45,8 +45,9 @@ const headInitScript = `
     document.documentElement.classList.toggle('dark', isDark);
     const updateManifest = (dark) => {
       const link = document.querySelector('link[rel="manifest"]');
-      if (link) {
-        link.setAttribute('href', dark ? '/site-dark.webmanifest' : '/site.webmanifest');
+      const targetHref = dark ? '/site-dark.webmanifest' : '/site.webmanifest';
+      if (link && link.getAttribute('href') !== targetHref) {
+        link.setAttribute('href', targetHref);
       }
     };
     updateManifest(isDark);
@@ -143,7 +144,7 @@ const structuredData = {
       '@id': `${siteUrl}/#org`,
       name: 'Nepal License Checker',
       url: siteUrl,
-      logo: `${siteUrl}/License-Checker-Nepal-logo.png`,
+      logo: `${siteUrl}/License-Checker-Nepal-logo.webp`,
       description: appDescription,
       founder: {
         '@type': 'Person',

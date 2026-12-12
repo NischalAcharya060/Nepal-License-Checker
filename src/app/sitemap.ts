@@ -43,7 +43,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
             'How to Check if Your Nepal Driving Licence is Printed (Video Tutorial)',
           description:
             'Watch a 25-second tutorial on how to check your Nepal smart card driving licence print status online using the official DOTM printed list: enter your licence number, press Check Status, read the result, and set an email alert if it is not printed yet.',
-          thumbnail_loc: `${baseUrl}/tutorial/tutorial-poster.jpg`,
+          thumbnail_loc: `${baseUrl}/tutorial/tutorial-poster.webp`,
           content_loc: `${baseUrl}/tutorial/tutorial.mp4`,
           duration: 25,
           publication_date: '2026-10-01T00:00:00+05:45',

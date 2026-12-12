@@ -19,7 +19,7 @@ export default function NotFound() {
         <div className="mb-4 flex flex-col items-center">
           <div className="relative mb-2.5 flex h-14 w-14 items-center justify-center rounded-2xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-2 shadow-xs transition-transform hover:scale-105">
             <Image
-              src="/License-Checker-Nepal-logo.png"
+              src="/License-Checker-Nepal-logo.webp"
               alt="Nepal License Checker"
               width={42}
               height={42}
@@ -72,6 +72,7 @@ export default function NotFound() {
           <div className="mt-6 flex flex-col gap-2.5 sm:flex-row sm:justify-center">
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-5 py-3 text-sm font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--nepal-blue-mid)] hover:shadow-lg active:translate-y-0"
             >
               <svg
@@ -92,6 +93,7 @@ export default function NotFound() {
 
             <Link
               href="/?view=offices"
+              prefetch={false}
               className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] hover:text-[var(--nepal-blue)]"
             >
               <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -108,6 +110,7 @@ export default function NotFound() {
             <span>Need status right now via SMS? </span>
             <Link
               href="/?view=sms"
+              prefetch={false}
               className="font-semibold text-[var(--nepal-blue)] underline hover:opacity-90"
             >
               View SMS Guide

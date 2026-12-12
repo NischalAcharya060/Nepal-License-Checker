@@ -416,7 +416,7 @@ export default function LoginPage() {
                             <div className="flex items-center gap-3 mb-6">
                                 <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[var(--surface-primary)] p-1.5 border border-[var(--border-default)] shadow-xs">
                                     <Image
-                                        src="/License-Checker-Nepal-logo.png"
+                                        src="/License-Checker-Nepal-logo.webp"
                                         alt="Nepal License Checker"
                                         width={36}
                                         height={36}
@@ -514,7 +514,7 @@ export default function LoginPage() {
                             <div className="flex md:hidden items-center gap-2.5 mb-4 pb-3.5 border-b border-[var(--border-default)]">
                                 <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--surface-primary)] p-1 border border-[var(--border-default)] shadow-xs">
                                     <Image
-                                        src="/License-Checker-Nepal-logo.png"
+                                        src="/License-Checker-Nepal-logo.webp"
                                         alt="Nepal License Checker"
                                         width={28}
                                         height={28}

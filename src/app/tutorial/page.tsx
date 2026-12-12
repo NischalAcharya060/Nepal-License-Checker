@@ -6,7 +6,7 @@ import { getSiteUrl } from '@/lib/siteUrl'
 const siteUrl = getSiteUrl()
 const videoUrl = `${siteUrl}/tutorial/tutorial.mp4`
 const pageUrl = `${siteUrl}/tutorial`
-const thumbnailUrl = `${siteUrl}/tutorial/tutorial-poster.jpg`
+const thumbnailUrl = `${siteUrl}/tutorial/tutorial-poster.webp`
 
 export const metadata: Metadata = {
   title:
@@ -33,7 +33,7 @@ export const metadata: Metadata = {
     ],
     images: [
       {
-        url: '/tutorial/tutorial-poster.jpg',
+        url: '/tutorial/tutorial-poster.webp',
         width: 1920,
         height: 1080,
         alt: 'Nepal License Checker video tutorial',
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
     title: 'Video Tutorial: How to Check Nepal Licence Print Status',
     description:
       'Watch a 25-second tutorial on how to check your smart card driving licence print status online.',
-    images: ['/tutorial/tutorial-poster.jpg'],
+    images: ['/tutorial/tutorial-poster.webp'],
   },
   robots: {
     index: true,
@@ -159,7 +159,7 @@ export default function TutorialPage() {
             controls
             preload="metadata"
             playsInline
-            poster="/tutorial/tutorial-poster.jpg"
+            poster="/tutorial/tutorial-poster.webp"
           >
             <source src="/tutorial/tutorial.mp4" type="video/mp4" />
             Your browser does not support the video tag.

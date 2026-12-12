@@ -11,6 +11,7 @@ import {
     createAdminSessionToken,
     getAdminSecret,
 } from '@/lib/adminAuth'
+import { setMaintenanceBypassHintCookie } from '@/lib/maintenanceAuth'
 import {
     PASSKEY_CHALLENGE_COOKIE,
     getPasskeyById,
@@ -113,6 +114,7 @@ export async function POST(request: NextRequest) {
             path: '/',
             maxAge: ADMIN_SESSION_MAX_AGE / 1000,
         })
+        setMaintenanceBypassHintCookie(response, true)
 
         // Clear challenge cookie
         response.cookies.delete(PASSKEY_CHALLENGE_COOKIE)

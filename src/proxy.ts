@@ -1,14 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import {
-    MAINT_COOKIE,
+    hasMaintenanceBypassAuth,
     isMaintenanceEnabled,
-    verifySessionToken,
 } from '@/lib/maintenanceAuth'
-import {
-    ADMIN_COOKIE,
-    getAdminSecret,
-    verifyAdminSessionToken,
-} from '@/lib/adminAuth'
 import { getSystemMode } from '@/lib/systemMode'
 
 const PUBLIC_PATHS = new Set([
@@ -25,7 +19,7 @@ const PUBLIC_PATHS = new Set([
 export async function proxy(request: NextRequest) {
     const { pathname } = request.nextUrl
 
-    // 1. Fetch live system mode (cached for 3s in memory, edge-compatible HTTP fetch)
+    // 1. Fetch live system mode (cached in memory, edge-compatible HTTP fetch)
     const systemModeConfig = await getSystemMode().catch(() => ({
         mode: (isMaintenanceEnabled() ? 'maintenance' : 'normal') as 'normal' | 'maintenance' | 'degraded',
         message: '',
@@ -58,17 +52,7 @@ export async function proxy(request: NextRequest) {
     }
 
     // 4. Allow authorized administrators with a cryptographically verified cookie (maint or admin session)
-    const maintSecret = process.env.MAINTENANCE_PASSWORD
-    const adminSecret = getAdminSecret()
-
-    const hasMaintAuth =
-        maintSecret &&
-        (await verifySessionToken(request.cookies.get(MAINT_COOKIE)?.value, maintSecret))
-    const hasAdminAuth =
-        adminSecret &&
-        (await verifyAdminSessionToken(request.cookies.get(ADMIN_COOKIE)?.value, adminSecret))
-
-    if (hasMaintAuth || hasAdminAuth) {
+    if (await hasMaintenanceBypassAuth(request)) {
         return NextResponse.next()
     }
 
@@ -92,7 +76,7 @@ export async function proxy(request: NextRequest) {
         )
     }
 
-    // 6. All page requests rewrite to the maintenance notice with search-engine protection
+    // 6. All matched page requests rewrite to the maintenance notice with search-engine protection
     const url = request.nextUrl.clone()
     url.pathname = '/maintenance'
     return NextResponse.rewrite(url, {
@@ -107,8 +91,30 @@ export async function proxy(request: NextRequest) {
 export default proxy
 
 export const config = {
-    // Skip static assets, Next.js internals, files with extensions, and routes that never need maintenance gating
+    // Only invoke proxy on routes that actually require maintenance gating;
+    // keep `/` and CDN-cached `/api/license`, `/api/meta`, `/api/testimonials`, etc. off proxy to avoid Edge/Fluid CPU overhead.
     matcher: [
-        '/((?!_next/static|_next/image|admin(?:/|$)|api/admin(?:/|$)|api/maintenance(?:/|$)|maintenance/login(?:/|$)|api/cron(?:/|$)|api/meta(?:/|$)|api/views(?:/|$)|api/testimonials(?:/|$)|api/user/auth/me(?:/|$)|api/tts(?:/|$)|api/push/key(?:/|$)|api/developer/openapi(?:/|$)|privacy(?:/|$)|terms(?:/|$)|tutorial(?:/|$)|updates(?:/|$)|developer/docs(?:/|$)|.*\\..*).*)',
+        '/maintenance',
+        '/dashboard/:path*',
+        '/login/:path*',
+        '/developer',
+        '/developer/login',
+        '/feedback',
+        '/api/notifications/:path*',
+        '/api/ocr/:path*',
+        '/api/feedback/:path*',
+        '/api/user/auth/login-password',
+        '/api/user/auth/otp',
+        '/api/user/auth/verify',
+        '/api/user/auth/set-password',
+        '/api/user/auth/logout',
+        '/api/user/licenses/:path*',
+        '/api/user/support/:path*',
+        '/api/developer/analytics/:path*',
+        '/api/developer/auth/:path*',
+        '/api/developer/keys/:path*',
+        '/api/push/subscribe',
+        '/api/push/unsubscribe',
+        '/api/push/test',
     ],
 }

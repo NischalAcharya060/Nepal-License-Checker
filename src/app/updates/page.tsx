@@ -281,9 +281,9 @@ export default function UpdatesPage() {
       {/* Top Header Navigation */}
       <header className="public-acrylic-bar sticky top-0 z-40">
         <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-3 px-4 py-2.5 sm:px-6 lg:px-8">
-          <Link href="/" className="flex items-center gap-2.5 transition hover:opacity-90">
+          <Link href="/" prefetch={false} className="flex items-center gap-2.5 transition hover:opacity-90">
             <Image
-              src="/License-Checker-Nepal-logo.png"
+              src="/License-Checker-Nepal-logo.webp"
               alt="Nepal License Checker"
               width={34}
               height={34}

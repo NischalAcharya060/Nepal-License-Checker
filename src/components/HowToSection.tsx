@@ -124,7 +124,7 @@ export default function HowToSection({ language, lastUpdatedAt }: HowToSectionPr
               }
             >
               <Image
-                src="/tutorial/tutorial-poster.jpg"
+                src="/tutorial/tutorial-poster.webp"
                 alt={
                   language === 'ne'
                     ? 'सवारी चालक अनुमतिपत्र छापिएको कि छैन जाँच्ने भिडियो ट्युटोरियल'

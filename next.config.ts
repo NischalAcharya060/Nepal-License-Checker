@@ -7,7 +7,7 @@ import type { NextConfig } from 'next'
 const STATIC_ASSET_CACHE_HEADERS = [
     {
         key: 'Cache-Control',
-        value: 'public, max-age=604800, stale-while-revalidate=2592000',
+        value: 'public, max-age=2592000, stale-while-revalidate=31536000',
     },
 ]
 
@@ -16,15 +16,15 @@ const STATIC_ASSET_SOURCES = [
     '/tutorial/:path*',
     '/wallet/:path*',
     '/Nepal-flag.gif',
-    '/License-Checker-Nepal-logo.png',
+    '/License-Checker-Nepal-logo.webp',
     '/og-image.png',
-    '/license-sample2.png',
+    '/license-sample2.webp',
     '/apple-touch-icon.png',
     '/favicon-16x16.png',
     '/favicon-32x32.png',
     '/maskable-icon.svg',
     '/nepal-flag-waving-realistic.svg',
-    '/user_icon.png',
+    '/user_icon.webp',
     '/android-chrome-192x192.png',
     '/android-chrome-512x512.png',
     '/maskable-icon-192x192.png',
@@ -38,7 +38,8 @@ const STATIC_ASSET_SOURCES = [
 const nextConfig: NextConfig = {
     devIndicators: false,
     images: {
-        minimumCacheTTL: 2678400, // 31 days for optimized images
+        unoptimized: true, // Serve pre-optimized WebP/PNG directly from Edge CDN with zero /_next/image CPU transformations
+        minimumCacheTTL: 2678400, // 31 days
     },
     async headers() {
         return [
@@ -101,7 +102,7 @@ const nextConfig: NextConfig = {
                     },
                     {
                         key: 'Cache-Control',
-                        value: 'no-cache, no-store, must-revalidate',
+                        value: 'public, max-age=0, must-revalidate',
                     },
                     {
                         key: 'Service-Worker-Allowed',
@@ -114,7 +115,7 @@ const nextConfig: NextConfig = {
                 headers: [
                     {
                         key: 'Cache-Control',
-                        value: 'no-cache, no-store, must-revalidate',
+                        value: 'public, max-age=3600, stale-while-revalidate=86400',
                     },
                 ],
             },

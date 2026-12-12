@@ -24,7 +24,7 @@ export default function MaintenanceLoginPage() {
           {/* Logo */}
           <div className="mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] shadow-sm">
             <Image
-              src="/License-Checker-Nepal-logo.png"
+              src="/License-Checker-Nepal-logo.webp"
               alt="Nepal License Checker"
               width={48}
               height={48}

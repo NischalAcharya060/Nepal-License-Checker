@@ -525,6 +525,7 @@ export default function FeedbackModal({
                         <span>{isNe ? `कूल ${trackedItems.length} गुनासो/सोधपुछ फेला पर्यो` : `Found ${trackedItems.length} inquiry record(s)`}</span>
                         <Link
                           href={`/feedback?${trackQuery.includes('@') ? 'email' : 'ref'}=${encodeURIComponent(trackQuery.trim().replace(/^#/, ''))}`}
+                          prefetch={false}
                           onClick={triggerClose}
                           className="font-bold text-[var(--nepal-blue)] hover:underline"
                         >

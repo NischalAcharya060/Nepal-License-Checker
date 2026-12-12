@@ -32,7 +32,7 @@ export default function MaintenancePage() {
         <div className="mb-2.5 flex flex-col items-center text-center sm:mb-3">
           <div className="relative mb-2 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] p-1.5 shadow-xs">
             <Image
-              src="/License-Checker-Nepal-logo.png"
+              src="/License-Checker-Nepal-logo.webp"
               alt="Nepal License Checker"
               width={34}
               height={34}

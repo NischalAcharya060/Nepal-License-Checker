@@ -9,7 +9,7 @@
  *  - never cached     : non-GET requests, cross-origin requests, video/audio
  */
 
-const VERSION = 'v12'
+const VERSION = 'v13'
 const PRECACHE = `nlc-precache-${VERSION}`
 const PAGES = `nlc-pages-${VERSION}`
 const ASSETS = `nlc-assets-${VERSION}`
@@ -27,13 +27,6 @@ const MAX_API_ENTRIES = 60
 
 const PRECACHE_URLS = [
   OFFLINE_URL,
-  '/site.webmanifest',
-  '/site-dark.webmanifest',
-  '/android-chrome-192x192.png',
-  '/maskable-icon-192x192.png',
-  '/maskable-icon-dark-192x192.png',
-  '/monochrome-icon-192x192.png',
-  '/',
 ]
 
 /** @param {Request} request */

@@ -81,12 +81,11 @@ export default function SampleModal({ isOpen, onClose, language }: SampleModalPr
 
         <div className="p-3 bg-[var(--bg-secondary)]/50">
           <Image
-            src="/license-sample2.png"
+            src="/license-sample2.webp"
             alt="License format guide"
             width={1200}
             height={760}
             className="h-auto w-full rounded-2xl object-cover shadow-xs border border-[var(--border-default)]"
-            priority
           />
         </div>
         <div className="p-5 text-center">

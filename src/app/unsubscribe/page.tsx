@@ -199,7 +199,7 @@ function UnsubscribeContent() {
         <div className="bg-[var(--nepal-blue)] px-6 py-6 text-white text-center">
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-xl bg-white/15">
             <Image
-              src="/License-Checker-Nepal-logo.png"
+              src="/License-Checker-Nepal-logo.webp"
               alt="Logo"
               width={32}
               height={32}

@@ -63,6 +63,7 @@ export async function GET(request: NextRequest) {
 
         const headers: Record<string, string> = {
             'Content-Type': 'application/json; charset=utf-8',
+            'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
         }
         if (download) {
             headers['Content-Disposition'] = 'attachment; filename="nepal-license-checker-postman.json"'
@@ -178,6 +179,7 @@ export async function GET(request: NextRequest) {
 
     const headers: Record<string, string> = {
         'Content-Type': 'application/json; charset=utf-8',
+        'Cache-Control': 'public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400',
     }
     if (download) {
         headers['Content-Disposition'] = 'attachment; filename="nepal-license-checker-openapi.json"'

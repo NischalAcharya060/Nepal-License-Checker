@@ -120,7 +120,7 @@ export default function Footer({
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
             <div className="flex items-center gap-3.5 min-w-0">
               <Image
-                src="/License-Checker-Nepal-logo.png"
+                src="/License-Checker-Nepal-logo.webp"
                 alt="Nepal License Checker Logo"
                 width={48}
                 height={48}
