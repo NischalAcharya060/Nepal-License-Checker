@@ -6,6 +6,7 @@ import { formatNepalDateTime, formatTimeUntil } from '@/lib/cronHelper'
 import type { NotificationCopy, UnsubscribeCopy } from '@/lib/i18n'
 import { translations } from '@/lib/i18n'
 import type { LicenseData } from '@/app/page'
+import { analyzeEmailAddress } from '@/utils/emailValidation'
 import {
   isPushSupported,
   subscribeUserToPush,
@@ -13,34 +14,6 @@ import {
   getCurrentPushSubscription,
   sendTestPushToSelf,
 } from '@/lib/pushClient'
-
-const DOMAIN_TYPOS: Record<string, string> = {
-  'gamil.com': 'gmail.com',
-  'gmial.com': 'gmail.com',
-  'gmaill.com': 'gmail.com',
-  'gmai.com': 'gmail.com',
-  'gamil.co': 'gmail.com',
-  'gmail.co': 'gmail.com',
-  'yaho.com': 'yahoo.com',
-  'yahooo.com': 'yahoo.com',
-  'yhoo.com': 'yahoo.com',
-  'hotmial.com': 'hotmail.com',
-  'hotmai.com': 'hotmail.com',
-  'outlok.com': 'outlook.com',
-  'outloo.com': 'outlook.com',
-  'iclod.com': 'icloud.com',
-}
-
-function checkDomainTypo(inputEmail: string): string | null {
-  const parts = inputEmail.split('@')
-  if (parts.length !== 2) return null
-  const [user, domain] = parts
-  const lowerDomain = domain.toLowerCase()
-  if (DOMAIN_TYPOS[lowerDomain]) {
-    return `${user}@${DOMAIN_TYPOS[lowerDomain]}`
-  }
-  return null
-}
 
 interface LicenseNotificationCardProps {
   licenseNumber: string
@@ -63,6 +36,7 @@ export default function LicenseNotificationCard({
   const [email, setEmail] = useState('')
   const [isConfirming, setIsConfirming] = useState(false)
   const [suggestedFix, setSuggestedFix] = useState<string | null>(null)
+  const [isBlockedTypo, setIsBlockedTypo] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSubscribed, setIsSubscribed] = useState(false)
   const [subscribedEmail, setSubscribedEmail] = useState('')
@@ -173,21 +147,33 @@ export default function LicenseNotificationCard({
     ? formatTimeUntil(nextScraperRun, language)
     : ''
 
-  const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
+  const liveEmailAnalysis = email.includes('@') ? analyzeEmailAddress(email) : null
 
   // Step 1: User submits the email -> Validate & present double-check confirmation
   const handleInitiateSubscription = (e: React.FormEvent) => {
     e.preventDefault()
-    const cleanEmail = email.trim().toLowerCase()
+    const analysis = analyzeEmailAddress(email)
 
-    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
+    if (!analysis.isValidSyntax) {
       toast.error(copy.invalidEmailError)
       inputRef.current?.focus()
       return
     }
 
-    const typo = checkDomainTypo(cleanEmail)
-    setSuggestedFix(typo)
+    if (analysis.isBlockedTypo) {
+      toast.error(
+        analysis.suggestedEmail
+          ? language === 'ne'
+            ? `इमेल डोमेन "${analysis.domain}" गलत छ। कृपया "${analysis.suggestedEmail}" मा सच्याउनुहोस्।`
+            : `Invalid email domain "${analysis.domain}". Please fix it to "${analysis.suggestedEmail}".`
+          : copy.invalidEmailError
+      )
+      inputRef.current?.focus()
+      return
+    }
+
+    setSuggestedFix(analysis.suggestedEmail)
+    setIsBlockedTypo(analysis.isBlockedTypo)
     setIsConfirming(true)
   }
 
@@ -196,12 +182,14 @@ export default function LicenseNotificationCard({
     if (suggestedFix) {
       setEmail(suggestedFix)
       setSuggestedFix(null)
+      setIsBlockedTypo(false)
     }
   }
 
   // Cancel confirmation and return to editing
   const handleEditEmail = () => {
     setIsConfirming(false)
+    setIsBlockedTypo(false)
     setTimeout(() => {
       inputRef.current?.focus()
     }, 50)
@@ -209,11 +197,25 @@ export default function LicenseNotificationCard({
 
   // Step 2: User confirms "Yes, this is my correct email" -> Execute Subscription
   const handleConfirmSubscription = async () => {
-    const cleanEmail = email.trim().toLowerCase()
+    const analysis = analyzeEmailAddress(email)
+    const cleanEmail = analysis.normalizedEmail
 
-    if (!cleanEmail || !emailRegex.test(cleanEmail)) {
+    if (!analysis.isValidSyntax) {
       toast.error(copy.invalidEmailError)
       setIsConfirming(false)
+      return
+    }
+
+    if (analysis.isBlockedTypo) {
+      setSuggestedFix(analysis.suggestedEmail)
+      setIsBlockedTypo(true)
+      toast.error(
+        analysis.suggestedEmail
+          ? language === 'ne'
+            ? `इमेल डोमेन गलत छ। कृपया "${analysis.suggestedEmail}" मा सच्याउनुहोस्।`
+            : `Invalid email domain "${analysis.domain}". Please fix it to "${analysis.suggestedEmail}".`
+          : copy.invalidEmailError
+      )
       return
     }
 
@@ -236,6 +238,10 @@ export default function LicenseNotificationCard({
       }
 
       if (!res.ok && data.error) {
+        if (data.suggestedEmail) {
+          setSuggestedFix(data.suggestedEmail)
+          setIsBlockedTypo(true)
+        }
         toast.error(data.error)
         return
       }
@@ -687,17 +693,31 @@ export default function LicenseNotificationCard({
               </button>
             </div>
 
-            {/* Typo Suggestion Box (e.g. gamil.com -> gmail.com) */}
+            {/* Typo Suggestion Box (e.g. gmail.clm / gamil.com -> gmail.com) */}
             {suggestedFix && (
-              <div className="mt-2.5 flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
-                <div className="min-w-0 flex-1 truncate">
-                  <span className="font-medium">{copy.typoSuggestionPrefix} </span>
-                  <span className="font-mono font-bold underline">{suggestedFix}</span>?
+              <div
+                className={`mt-2.5 flex items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs ${
+                  isBlockedTypo
+                    ? 'border-red-500/40 bg-red-500/10 text-red-700 dark:text-red-300'
+                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                }`}
+              >
+                <div className="min-w-0 flex-1">
+                  <span className="font-medium">
+                    {isBlockedTypo
+                      ? language === 'ne'
+                        ? 'यो इमेल डोमेन मान्य छैन। के तपाईंको आशय '
+                        : 'Invalid email domain. Did you mean '
+                      : `${copy.typoSuggestionPrefix} `}
+                  </span>
+                  <span className="font-mono font-bold underline break-all">{suggestedFix}</span>?
                 </div>
                 <button
                   type="button"
                   onClick={applySuggestedTypo}
-                  className="ml-2 flex-shrink-0 rounded-md bg-amber-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-amber-700 cursor-pointer"
+                  className={`ml-2 flex-shrink-0 rounded-md px-2.5 py-1 text-[11px] font-bold text-white cursor-pointer ${
+                    isBlockedTypo ? 'bg-red-600 hover:bg-red-700' : 'bg-amber-600 hover:bg-amber-700'
+                  }`}
                 >
                   {copy.typoSuggestionButton} {suggestedFix.split('@')[1]}
                 </button>
@@ -734,7 +754,12 @@ export default function LicenseNotificationCard({
                 <button
                   type="button"
                   onClick={handleConfirmSubscription}
-                  disabled={isSubmitting}
+                  disabled={isSubmitting || isBlockedTypo}
+                  title={
+                    isBlockedTypo && suggestedFix
+                      ? `Fix typo to ${suggestedFix} before confirming`
+                      : undefined
+                  }
                   className="inline-flex items-center justify-center gap-1.5 rounded-xl bg-[var(--nepal-blue)] px-4 py-2 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-mid)] active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60 cursor-pointer"
                 >
                   {isSubmitting ? (
@@ -783,6 +808,33 @@ export default function LicenseNotificationCard({
                   className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] py-2.5 pl-10 pr-3.5 text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] outline-none transition focus:border-[var(--nepal-blue)] focus:ring-2 focus:ring-[var(--nepal-blue)]/20 disabled:opacity-60"
                 />
               </div>
+
+              {/* Live inline typo warning while typing */}
+              {liveEmailAnalysis?.suggestedEmail && (
+                <div
+                  className={`mt-1.5 flex items-center justify-between gap-2 rounded-lg border px-2.5 py-1.5 text-[11px] ${
+                    liveEmailAnalysis.isBlockedTypo
+                      ? 'border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-300'
+                      : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                  }`}
+                >
+                  <span className="truncate">
+                    {copy.typoSuggestionPrefix}{' '}
+                    <strong className="font-mono underline">{liveEmailAnalysis.suggestedEmail}</strong>?
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setEmail(liveEmailAnalysis.suggestedEmail!)}
+                    className={`shrink-0 rounded-md px-2 py-0.5 text-[10.5px] font-bold text-white cursor-pointer ${
+                      liveEmailAnalysis.isBlockedTypo
+                        ? 'bg-red-600 hover:bg-red-700'
+                        : 'bg-amber-600 hover:bg-amber-700'
+                    }`}
+                  >
+                    {copy.typoSuggestionButton} {liveEmailAnalysis.suggestedEmail.split('@')[1]}
+                  </button>
+                </div>
+              )}
             </div>
 
             {/* Submit Button */}

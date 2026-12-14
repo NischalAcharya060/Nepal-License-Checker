@@ -593,6 +593,19 @@ export default function AdminFeedback(props: any) {
                                                         </span>
                                                     )}
 
+                                                    {(item.previous_count ?? 0) > 0 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedFeedbackMessage(item)}
+                                                            className="inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-600 dark:text-sky-400 hover:bg-sky-500/20 transition cursor-pointer"
+                                                            title={`This user has ${item.previous_count} previous ${item.previous_count === 1 ? 'query' : 'queries'}. Click to view history.`}
+                                                        >
+                                                            <span>
+                                                                {item.previous_count} prev {item.previous_count === 1 ? 'query' : 'queries'}
+                                                            </span>
+                                                        </button>
+                                                    )}
+
                                                     <span
                                                         className={`inline-flex items-center rounded-lg border px-2 py-0.5 text-[10px] font-bold ${catInfo.cls}`}
                                                         title={catInfo.labelNe ? `${catInfo.label} (${catInfo.labelNe})` : catInfo.label}
@@ -1042,6 +1055,18 @@ export default function AdminFeedback(props: any) {
                                                         <span className="font-mono text-[9.5px] text-[var(--text-muted)]">
                                                             IP: {maskIpAddress(item.ip, privacyMode)}
                                                         </span>
+                                                    )}
+                                                    {(item.previous_count ?? 0) > 0 && (
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setSelectedFeedbackMessage(item)}
+                                                            className="mt-0.5 w-fit inline-flex items-center gap-1 rounded-full border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 text-[9.5px] font-bold text-sky-600 dark:text-sky-400 hover:bg-sky-500/20 transition cursor-pointer"
+                                                            title={`This user has ${item.previous_count} previous ${item.previous_count === 1 ? 'query' : 'queries'}. Click to view history.`}
+                                                        >
+                                                            <span>
+                                                                {item.previous_count} previous {item.previous_count === 1 ? 'query' : 'queries'}
+                                                            </span>
+                                                        </button>
                                                     )}
                                                 </div>
                                             </td>

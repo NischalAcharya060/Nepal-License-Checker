@@ -10,6 +10,7 @@ import { formatTimeAgo, maskLicenseNumber, maskIpAddress } from '../helpers'
 export interface FeedbackDetailModalProps {
     feedback: FeedbackLog | null
     onClose: () => void
+    onSelectFeedback?: (feedback: FeedbackLog) => void
     privacyMode?: boolean
     onToggleStatus?: (id: string, currentStatus: FeedbackStatus) => Promise<void>
     onSetStatus?: (id: string, status: FeedbackStatus) => Promise<void>
@@ -40,36 +41,42 @@ const QUICK_TEMPLATES = [
         label: 'DoTM Verified',
         badge: 'In Progress',
         text: 'Namaste! We have verified your driving license details with the Department of Transport Management (DoTM) records. Your record is confirmed and printing/distribution is in progress. Please check the portal periodically for updates.',
+        textNe: 'नमस्ते! हामीले यातायात व्यवस्था विभाग (DoTM) को अभिलेखमा तपाईंको सवारी चालक अनुमतिपत्र विवरण प्रमाणित गरिसकेका छौं। तपाईंको विवरण पुष्टि भएको छ र कार्ड छपाइ तथा वितरण प्रक्रियामा छ। कृपया समय-समयमा पोर्टलमा अद्यावधिक जाँच गर्नुहोला।',
         status: 'in_progress' as FeedbackStatus,
     },
     {
         label: 'Ready for Collection',
         badge: 'Resolved',
         text: 'Good news! Your driving license smart card is printed and ready for collection. Please visit your designated Transport Management Office with your original Nepali citizenship and revenue payment voucher to collect your card.',
+        textNe: 'खुसीको खबर! तपाईंको स्मार्ट सवारी चालक अनुमतिपत्र कार्ड छपाइ भई संकलनका लागि तयार भइसकेको छ। कृपया आफ्नो सक्कल नेपाली नागरिकता प्रमाणपत्र र राजस्व भुक्तानी रसिदसहित सम्बन्धित यातायात व्यवस्था कार्यालयमा गई कार्ड संकलन गर्नुहोला।',
         status: 'resolved' as FeedbackStatus,
     },
     {
         label: 'Printing in Queue',
         badge: 'In Progress',
         text: 'Your driving license smart card printing is currently in queue at the central DoTM facility. You can track updates on our portal. We will notify you as soon as the status changes.',
+        textNe: 'तपाईंको स्मार्ट सवारी चालक अनुमतिपत्र कार्ड हाल केन्द्रीय यातायात व्यवस्था विभाग (DoTM) मा छपाइको प्रतीक्षा सूची (Queue) मा रहेको छ। तपाईंले हाम्रो पोर्टलमार्फत अद्यावधिक अवस्था हेर्न सक्नुहुन्छ। अवस्था परिवर्तन हुनेबित्तिकै हामी तपाईंलाई जानकारी गराउनेछौं।',
         status: 'in_progress' as FeedbackStatus,
     },
     {
         label: 'Email Alert Active',
         badge: 'Resolved',
         text: 'We have checked our email notification system. Your email subscription is active. As soon as your smart license card is printed by DoTM, you will receive an automatic email notification.',
+        textNe: 'हामीले हाम्रो इमेल सूचना प्रणाली जाँच गरिसकेका छौं। तपाईंको इमेल अलर्ट सदस्यता सक्रिय छ। यातायात व्यवस्था विभाग (DoTM) बाट तपाईंको स्मार्ट लाइसेन्स कार्ड छपाइ हुनेबित्तिकै तपाईंलाई स्वचालित इमेल सूचना प्राप्त हुनेछ।',
         status: 'resolved' as FeedbackStatus,
     },
     {
         label: 'Investigated & Fixed',
         badge: 'Resolved',
         text: 'Thank you for reporting this issue. Our technical team has investigated and resolved the issue. Please verify again on the license search portal. If you still encounter issues, feel free to reply or submit another inquiry.',
+        textNe: 'यो समस्या जानकारी गराउनुभएकोमा धन्यवाद। हाम्रो प्राविधिक टोलीले जाँच गरी समस्या समाधान गरिसकेको छ। कृपया लाइसेन्स खोजी पोर्टलमा पुनः जाँच गर्नुहोला। यदि अझै समस्या देखिएमा कृपया जवाफ पठाउनुहोस् वा अर्को सोधपुछ पेश गर्नुहोला।',
         status: 'resolved' as FeedbackStatus,
     },
     {
         label: 'More Info Needed',
         badge: 'In Progress',
         text: 'To help investigate your inquiry further, could you please provide your Application/Token number, registered mobile number, or date of biometric verification? You can reply directly to this email.',
+        textNe: 'तपाईंको सोधपुछबारे थप जाँच गर्नका लागि कृपया तपाईंको आवेदन/टोकन नम्बर, दर्ता भएको मोबाइल नम्बर, वा बायोमेट्रिक प्रमाणीकरण मिति उपलब्ध गराउन सक्नुहुन्छ? तपाईंले यसै इमेलमा सिधै जवाफ पठाउन सक्नुहुन्छ।',
         status: 'in_progress' as FeedbackStatus,
     },
 ]
@@ -77,6 +84,7 @@ const QUICK_TEMPLATES = [
 export default function FeedbackDetailModal({
     feedback,
     onClose,
+    onSelectFeedback,
     privacyMode = true,
     onToggleStatus,
     onSetStatus,
@@ -89,11 +97,15 @@ export default function FeedbackDetailModal({
     const [isSaving, setIsSaving] = useState(false)
     const [isSendingTracking, setIsSendingTracking] = useState(false)
     const [isFetchingEmails, setIsFetchingEmails] = useState(false)
+    const [isFetchingPrevious, setIsFetchingPrevious] = useState(false)
     const [statusMessage, setStatusMessage] = useState<{ text: string; isError?: boolean } | null>(null)
     const [emailHistory, setEmailHistory] = useState<EmailHistoryItem[]>([])
+    const [previousQueries, setPreviousQueries] = useState<FeedbackLog[]>([])
     const [showEmailHistory, setShowEmailHistory] = useState(true)
+    const [showPreviousQueries, setShowPreviousQueries] = useState(true)
     const [copiedField, setCopiedField] = useState<string | null>(null)
     const [localRevealPrivacy, setLocalRevealPrivacy] = useState(false)
+    const [templateLang, setTemplateLang] = useState<'both' | 'en' | 'ne'>('both')
 
     // Live DOTM Database Verification Bridge
     const [dbCheckLoading, setDbCheckLoading] = useState(false)
@@ -119,6 +131,9 @@ export default function FeedbackDetailModal({
         setStatusMessage(null)
         setLocalRevealPrivacy(false)
         setDbCheckResult(null)
+        setPreviousQueries([])
+        setShowPreviousQueries(true)
+        setIsFetchingPrevious(Boolean(feedback.email || feedback.license_number))
     }
 
     // Handle Escape key to close modal
@@ -220,6 +235,60 @@ export default function FeedbackDetailModal({
         }
     }, [feedback?.id, feedback?.email])
 
+    // Fetch user's previous feedback/queries by email (and license number if present)
+    useEffect(() => {
+        if (!feedback?.id || (!feedback?.email && !feedback?.license_number)) return
+        const params = new URLSearchParams()
+        if (feedback.email) params.set('email', feedback.email)
+        if (feedback.license_number) params.set('licenseNumber', feedback.license_number)
+        params.set('excludeId', feedback.id)
+
+        let isMounted = true
+        fetch(`/api/admin/feedback/history?${params.toString()}`)
+            .then((res) => res.json())
+            .then((data) => {
+                if (!isMounted) return
+                if (data.status === 'success' && Array.isArray(data.data?.logs)) {
+                    setPreviousQueries(data.data.logs)
+                } else {
+                    setPreviousQueries([])
+                }
+            })
+            .catch(() => {
+                if (isMounted) setPreviousQueries([])
+            })
+            .finally(() => {
+                if (isMounted) setIsFetchingPrevious(false)
+            })
+
+        return () => {
+            isMounted = false
+        }
+    }, [feedback?.id, feedback?.email, feedback?.license_number])
+
+    const loadPreviousQueries = async () => {
+        if (!feedback?.id || (!feedback?.email && !feedback?.license_number) || isFetchingPrevious) return
+        setIsFetchingPrevious(true)
+        try {
+            const params = new URLSearchParams()
+            if (feedback.email) params.set('email', feedback.email)
+            if (feedback.license_number) params.set('licenseNumber', feedback.license_number)
+            params.set('excludeId', feedback.id)
+
+            const res = await fetch(`/api/admin/feedback/history?${params.toString()}`)
+            const data = await res.json()
+            if (data.status === 'success' && Array.isArray(data.data?.logs)) {
+                setPreviousQueries(data.data.logs)
+            } else {
+                setPreviousQueries([])
+            }
+        } catch {
+            setPreviousQueries([])
+        } finally {
+            setIsFetchingPrevious(false)
+        }
+    }
+
     // Manual reload for refresh button or after sending emails
     const loadEmailHistory = async () => {
         if (!feedback?.email || !feedback?.id || isFetchingEmails) return
@@ -288,7 +357,13 @@ export default function FeedbackDetailModal({
         : 'U'
 
     const handleApplyTemplate = (tpl: typeof QUICK_TEMPLATES[0]) => {
-        setReplyText(tpl.text)
+        const formattedText =
+            templateLang === 'en'
+                ? tpl.text
+                : templateLang === 'ne'
+                ? tpl.textNe
+                : `${tpl.text}\n\n${tpl.textNe}`
+        setReplyText(formattedText)
         setSelectedStatus(tpl.status)
     }
 
@@ -298,7 +373,28 @@ export default function FeedbackDetailModal({
         setStatusMessage(null)
 
         try {
-            if (onSetStatus) {
+            const trimmedReply = replyText.trim()
+            const existingNotes = (feedback.admin_notes || '').trim()
+
+            if (onSaveReply && trimmedReply !== existingNotes) {
+                const ok = await onSaveReply({
+                    id: feedback.id,
+                    status: statusToSet,
+                    adminNotes: trimmedReply,
+                    sendEmail: false,
+                })
+                if (ok) {
+                    setSelectedStatus(statusToSet)
+                    setStatusMessage({
+                        text: `Status updated to "${statusToSet === 'in_progress' ? 'In Progress' : statusToSet === 'resolved' ? 'Resolved' : 'Pending'}"!`,
+                    })
+                    setTimeout(() => {
+                        onClose()
+                    }, 800)
+                } else {
+                    setStatusMessage({ text: 'Failed to update status.', isError: true })
+                }
+            } else if (onSetStatus) {
                 await onSetStatus(feedback.id, statusToSet)
                 setSelectedStatus(statusToSet)
                 setStatusMessage({
@@ -311,7 +407,7 @@ export default function FeedbackDetailModal({
                 const ok = await onSaveReply({
                     id: feedback.id,
                     status: statusToSet,
-                    adminNotes: replyText.trim() || feedback.admin_notes || '',
+                    adminNotes: trimmedReply || feedback.admin_notes || '',
                     sendEmail: false,
                 })
                 if (ok) {
@@ -509,7 +605,7 @@ export default function FeedbackDetailModal({
                 ───────────────────────────────────────────────────────────── */}
                 <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-6">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-6 items-start">
-                        
+
                         {/* ─────────────────────────────────────────────────────
                             LEFT COLUMN: Submitter Profile, DB Bridge & History (lg:col-span-5)
                         ───────────────────────────────────────────────────── */}
@@ -676,15 +772,19 @@ export default function FeedbackDetailModal({
                                 </div>
                             </div>
 
-                            {/* Card 2: Original User Message */}
+                            {/* Card 2: Original User Message (Current) */}
                             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4 shadow-xs">
                                 <div className="flex items-center justify-between pb-2 mb-2 border-b border-[var(--border-default)]">
-                                    <div className="flex items-center gap-1.5">
+                                    <div className="flex items-center gap-1.5 flex-wrap">
                                         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-muted)]">
                                             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                                         </svg>
                                         <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                                             Citizen Message
+                                        </span>
+                                        <span className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-bold uppercase tracking-wider text-emerald-700 dark:text-emerald-300">
+                                            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                                            Current
                                         </span>
                                     </div>
                                     <button
@@ -700,6 +800,164 @@ export default function FeedbackDetailModal({
                                     {feedback.message}
                                 </div>
                             </div>
+
+                            {/* Card 2.5: User's Previous Messages / Queries (if any) */}
+                            {(previousQueries.length > 0 || isFetchingPrevious) && (
+                                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] overflow-hidden shadow-xs">
+                                    <div className="flex items-center justify-between p-3.5 bg-[var(--bg-secondary)]/50 border-b border-[var(--border-default)]">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowPreviousQueries((prev) => !prev)}
+                                            className="flex items-center gap-2 text-left transition cursor-pointer"
+                                        >
+                                            <span className="text-xs font-bold text-[var(--text-primary)]">
+                                                Previous Messages ({previousQueries.length})
+                                            </span>
+                                            <svg
+                                                width="12"
+                                                height="12"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2.5"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className={`text-[var(--text-muted)] transition-transform duration-200 ${showPreviousQueries ? 'rotate-180' : ''}`}
+                                                aria-hidden="true"
+                                            >
+                                                <polyline points="6 9 12 15 18 9" />
+                                            </svg>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={loadPreviousQueries}
+                                            disabled={isFetchingPrevious}
+                                            className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--nepal-blue)] transition cursor-pointer disabled:opacity-50"
+                                            title="Refresh previous queries"
+                                        >
+                                            <svg
+                                                width="12"
+                                                height="12"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className={isFetchingPrevious ? 'animate-spin' : ''}
+                                            >
+                                                <polyline points="23 4 23 10 17 10" />
+                                                <polyline points="1 20 1 14 7 14" />
+                                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                                            </svg>
+                                        </button>
+                                    </div>
+
+                                    {showPreviousQueries && (
+                                        <div className="p-3 space-y-3 max-h-72 overflow-y-auto divide-y divide-[var(--border-default)]/60 text-xs">
+                                            {isFetchingPrevious && previousQueries.length === 0 ? (
+                                                <div className="py-3 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+                                                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
+                                                    <span>Checking previous queries...</span>
+                                                </div>
+                                            ) : (
+                                                previousQueries.map((prev, idx) => {
+                                                    const isNewer = prev.created_at > feedback.created_at
+                                                    return (
+                                                        <div key={prev.id} className={`${idx > 0 ? 'pt-3' : ''} space-y-1.5`}>
+                                                            <div className="flex items-center justify-between gap-2 flex-wrap">
+                                                                <div className="flex items-center gap-1.5 flex-wrap min-w-0">
+                                                                    <span
+                                                                        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[9.5px] font-bold ${
+                                                                            prev.status === 'new'
+                                                                                ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                                                                                : prev.status === 'in_progress'
+                                                                                ? 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-300'
+                                                                                : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                                                        }`}
+                                                                    >
+                                                                        <span
+                                                                            className={`h-1.5 w-1.5 rounded-full ${
+                                                                                prev.status === 'new'
+                                                                                    ? 'bg-amber-500'
+                                                                                    : prev.status === 'in_progress'
+                                                                                    ? 'bg-blue-500'
+                                                                                    : 'bg-emerald-500'
+                                                                            }`}
+                                                                        />
+                                                                        <span>
+                                                                            {prev.status === 'new'
+                                                                                ? 'Pending'
+                                                                                : prev.status === 'in_progress'
+                                                                                ? 'In Progress'
+                                                                                : 'Resolved'}
+                                                                        </span>
+                                                                    </span>
+
+                                                                    {isNewer && (
+                                                                        <span className="inline-flex items-center rounded-full border border-sky-500/30 bg-sky-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-sky-600 dark:text-sky-300">
+                                                                            Newer
+                                                                        </span>
+                                                                    )}
+
+                                                                    <span className="font-mono text-[10px] text-[var(--text-muted)] truncate max-w-[140px]" title={`#${prev.id}`}>
+                                                                        #{prev.id}
+                                                                    </span>
+                                                                </div>
+
+                                                                <div className="flex items-center gap-2 shrink-0">
+                                                                    <span
+                                                                        className="text-[10px] font-mono text-[var(--text-muted)]"
+                                                                        title={`${formatNepalDateTime(prev.created_at, 'en', true)} (NPT)`}
+                                                                    >
+                                                                        {formatTimeAgo(prev.created_at)}
+                                                                    </span>
+                                                                    {onSelectFeedback && (
+                                                                        <button
+                                                                            type="button"
+                                                                            onClick={() => onSelectFeedback(prev)}
+                                                                            className="text-[10px] font-bold text-[var(--nepal-blue)] hover:underline cursor-pointer"
+                                                                            title="Open this ticket in modal"
+                                                                        >
+                                                                            Open →
+                                                                        </button>
+                                                                    )}
+                                                                </div>
+                                                            </div>
+
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <p className="font-semibold text-[11px] text-[var(--text-primary)] truncate" title={prev.subject}>
+                                                                    {prev.subject}
+                                                                </p>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleCopy(prev.message, `prev-msg-${prev.id}`)}
+                                                                    className="text-[10px] font-semibold text-[var(--text-muted)] hover:text-[var(--nepal-blue)] transition cursor-pointer shrink-0"
+                                                                    title="Copy previous message"
+                                                                >
+                                                                    {copiedField === `prev-msg-${prev.id}` ? '✓ Copied' : 'Copy'}
+                                                                </button>
+                                                            </div>
+
+                                                            <div className="whitespace-pre-wrap rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 p-2.5 font-sans text-[11.5px] leading-relaxed text-[var(--text-primary)] select-text">
+                                                                {prev.message}
+                                                            </div>
+
+                                                            {prev.admin_notes && (
+                                                                <div className="rounded-lg border border-[var(--nepal-blue)]/20 bg-[var(--nepal-blue)]/5 px-2.5 py-1.5 text-[10.5px] leading-snug text-[var(--text-secondary)]">
+                                                                    <span className="font-bold text-[var(--nepal-blue)] mr-1">Admin Response:</span>
+                                                                    <span className="italic">{prev.admin_notes}</span>
+                                                                </div>
+                                                            )}
+                                                        </div>
+                                                    )
+                                                })
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {/* Card 3: Email Dispatch History Timeline */}
                             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] overflow-hidden shadow-xs">
@@ -786,7 +1044,7 @@ export default function FeedbackDetailModal({
                             RIGHT COLUMN: Admin Resolution Composer (lg:col-span-7)
                         ───────────────────────────────────────────────────── */}
                         <div className="lg:col-span-7 space-y-4">
-                            
+
                             {/* Card: Status Controller */}
                             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4 shadow-xs">
                                 <div className="flex items-center justify-between mb-2">
@@ -871,19 +1129,45 @@ export default function FeedbackDetailModal({
 
                             {/* Card: Quick Response Presets */}
                             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4 shadow-xs">
-                                <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center justify-between gap-2 flex-wrap mb-2.5">
                                     <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
                                         Quick Templates
                                     </span>
-                                    {replyText && (
-                                        <button
-                                            type="button"
-                                            onClick={() => setReplyText('')}
-                                            className="text-[10px] font-semibold text-red-500 hover:underline cursor-pointer"
+                                    <div className="flex items-center gap-2">
+                                        <div
+                                            className="inline-flex rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)] p-0.5 text-[10px] font-bold"
+                                            role="group"
+                                            aria-label="Quick template language"
                                         >
-                                            Clear Note
-                                        </button>
-                                    )}
+                                            {([
+                                                { id: 'both', label: 'EN + नेपाली' },
+                                                { id: 'en', label: 'EN' },
+                                                { id: 'ne', label: 'नेपाली' },
+                                            ] as const).map((opt) => (
+                                                <button
+                                                    key={opt.id}
+                                                    type="button"
+                                                    onClick={() => setTemplateLang(opt.id)}
+                                                    className={`rounded-md px-2 py-0.5 transition cursor-pointer ${
+                                                        templateLang === opt.id
+                                                            ? 'bg-[var(--nepal-blue)] text-white shadow-2xs'
+                                                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                                    }`}
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                        {replyText && (
+                                            <button
+                                                type="button"
+                                                onClick={() => setReplyText('')}
+                                                className="text-[10px] font-semibold text-red-500 hover:underline cursor-pointer"
+                                            >
+                                                Clear Note
+                                            </button>
+                                        )}
+                                    </div>
                                 </div>
 
                                 <div className="flex flex-wrap gap-1.5">
@@ -892,6 +1176,13 @@ export default function FeedbackDetailModal({
                                             key={tpl.label}
                                             type="button"
                                             onClick={() => handleApplyTemplate(tpl)}
+                                            title={
+                                                templateLang === 'en'
+                                                    ? tpl.text
+                                                    : templateLang === 'ne'
+                                                    ? tpl.textNe
+                                                    : `${tpl.text}\n\n${tpl.textNe}`
+                                            }
                                             className="group inline-flex items-center gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] hover:bg-[var(--surface-primary)] transition cursor-pointer shadow-2xs"
                                         >
                                             <span>+ {tpl.label}</span>

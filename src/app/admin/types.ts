@@ -201,6 +201,7 @@ export interface FeedbackLog {
     ip?: string | null
     created_at: number
     updated_at: number
+    previous_count?: number
 }
 
 export interface FeedbackStatsData {

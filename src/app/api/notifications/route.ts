@@ -7,6 +7,8 @@ import { RateLimiter } from '@/lib/rateLimit'
 import { extractGeo } from '@/lib/geo'
 import { sanitizeInput } from '@/utils/sanitize'
 import { formatLicenseNumber } from '@/utils/validation'
+import { analyzeEmailAddress } from '@/utils/emailValidation'
+import { verifyEmailDomainAcceptsMail } from '@/lib/emailDomainCheck'
 
 export const dynamic = 'force-dynamic'
 export const runtime = 'nodejs'
@@ -63,13 +65,40 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const emailRegex = /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+$/
-    if (!emailRegex.test(email)) {
+    const emailAnalysis = analyzeEmailAddress(email)
+    if (!emailAnalysis.isValidSyntax) {
       return NextResponse.json(
         { error: 'Invalid email address format' },
         { status: 400 }
       )
     }
+
+    if (emailAnalysis.isBlockedTypo) {
+      return NextResponse.json(
+        {
+          error: emailAnalysis.suggestedEmail
+            ? `Invalid email domain "${emailAnalysis.domain}". Did you mean "${emailAnalysis.suggestedEmail}"?`
+            : `Invalid email domain "${emailAnalysis.domain}". Please check your email address for typos.`,
+          suggestedEmail: emailAnalysis.suggestedEmail || undefined,
+        },
+        { status: 400 }
+      )
+    }
+
+    const domainCheck = await verifyEmailDomainAcceptsMail(emailAnalysis.domain)
+    if (!domainCheck.valid) {
+      return NextResponse.json(
+        {
+          error: emailAnalysis.suggestedEmail
+            ? `The email domain "${emailAnalysis.domain}" cannot receive emails. Did you mean "${emailAnalysis.suggestedEmail}"?`
+            : `The email domain "${emailAnalysis.domain}" does not exist or cannot receive emails. Please check for typos.`,
+          suggestedEmail: emailAnalysis.suggestedEmail || undefined,
+        },
+        { status: 400 }
+      )
+    }
+
+    email = emailAnalysis.normalizedEmail
 
     const result = await createNotification({ licenseNumber, email, reason: cleanReason })
 

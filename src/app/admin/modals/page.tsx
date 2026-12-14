@@ -399,6 +399,7 @@ export default function AdminModals(props: any) {
                 <FeedbackDetailModal
                     feedback={selectedFeedbackMessage}
                     onClose={() => setSelectedFeedbackMessage(null)}
+                    onSelectFeedback={setSelectedFeedbackMessage}
                     privacyMode={privacyMode}
                     onToggleStatus={handleToggleFeedbackStatus}
                     onSetStatus={handleSetFeedbackStatus}

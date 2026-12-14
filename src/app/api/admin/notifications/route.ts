@@ -13,6 +13,8 @@ import {
 } from '@/lib/notifications'
 import { sendSubscriptionConfirmationEmail } from '@/lib/email'
 import { getTurso } from '@/lib/turso'
+import { analyzeEmailAddress } from '@/utils/emailValidation'
+import { verifyEmailDomainAcceptsMail } from '@/lib/emailDomainCheck'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -190,22 +192,32 @@ export async function POST(request: NextRequest) {
         isResend: true,
       })
 
-      if (sendRes.success) {
-        await db.execute({
-          sql: `UPDATE license_notifications SET confirmation_sent_at = ? WHERE id = ?`,
-          args: [Date.now(), targetId],
-        })
+      if (!sendRes.success) {
+        return NextResponse.json(
+          {
+            status: 'error',
+            error: sendRes.error || `Failed to send welcome email to ${row.email}.`,
+          },
+          { status: 500 }
+        )
       }
+
+      const sentAt = Date.now()
+      await db.execute({
+        sql: `UPDATE license_notifications SET confirmation_sent_at = ?, updated_at = ? WHERE id = ?`,
+        args: [sentAt, sentAt, targetId],
+      })
 
       return NextResponse.json({
         status: 'success',
-        message: `Confirmation email dispatched to ${row.email} for license ${row.license_number}.`,
+        message: `Welcome email dispatched to ${row.email} for license ${row.license_number}.`,
         data: {
           id: targetId,
           email: row.email,
           licenseNumber: row.license_number,
           provider: sendRes.provider,
           success: sendRes.success,
+          confirmationSentAt: sentAt,
         },
       })
     }
@@ -343,6 +355,174 @@ export async function POST(request: NextRequest) {
     const error = err as Error
     return NextResponse.json(
       { status: 'error', error: error.message || 'Failed to dispatch notification email.' },
+      { status: 500 }
+    )
+  }
+}
+
+export async function PATCH(request: NextRequest) {
+  if (!(await checkAuth(request))) {
+    return NextResponse.json(
+      { status: 'error', error: 'Unauthorized' },
+      { status: 401 }
+    )
+  }
+
+  try {
+    const body = await request.json().catch(() => null)
+    if (!body || typeof body !== 'object') {
+      return NextResponse.json(
+        { status: 'error', error: 'Invalid JSON request payload' },
+        { status: 400 }
+      )
+    }
+
+    const id = String(body.id || '').trim()
+    const rawEmail = String(body.email || '')
+    const resendWelcome = Boolean(body.resendWelcome)
+
+    if (!id) {
+      return NextResponse.json(
+        { status: 'error', error: 'Notification ID is required.' },
+        { status: 400 }
+      )
+    }
+
+    const emailAnalysis = analyzeEmailAddress(rawEmail)
+    if (!emailAnalysis.isValidSyntax) {
+      return NextResponse.json(
+        { status: 'error', error: 'Invalid email address format.' },
+        { status: 400 }
+      )
+    }
+
+    if (emailAnalysis.isBlockedTypo) {
+      return NextResponse.json(
+        {
+          status: 'error',
+          error: emailAnalysis.suggestedEmail
+            ? `Invalid email domain "${emailAnalysis.domain}". Did you mean "${emailAnalysis.suggestedEmail}"?`
+            : `Invalid email domain "${emailAnalysis.domain}".`,
+          suggestedEmail: emailAnalysis.suggestedEmail || undefined,
+        },
+        { status: 400 }
+      )
+    }
+
+    const domainCheck = await verifyEmailDomainAcceptsMail(emailAnalysis.domain)
+    if (!domainCheck.valid) {
+      return NextResponse.json(
+        {
+          status: 'error',
+          error: emailAnalysis.suggestedEmail
+            ? `Email domain "${emailAnalysis.domain}" cannot receive emails. Did you mean "${emailAnalysis.suggestedEmail}"?`
+            : `Email domain "${emailAnalysis.domain}" does not exist or cannot receive emails.`,
+          suggestedEmail: emailAnalysis.suggestedEmail || undefined,
+        },
+        { status: 400 }
+      )
+    }
+
+    const cleanEmail = emailAnalysis.normalizedEmail
+    const db = getTurso()
+
+    const existingRes = await db.execute({
+      sql: `SELECT id, license_number, email, unsubscribe_token, status, confirmation_sent_at
+            FROM license_notifications
+            WHERE id = ?
+            LIMIT 1`,
+      args: [id],
+    })
+
+    if (!existingRes.rows || existingRes.rows.length === 0) {
+      return NextResponse.json(
+        { status: 'error', error: 'Notification subscription not found.' },
+        { status: 404 }
+      )
+    }
+
+    const row = existingRes.rows[0]
+    const licenseNumber = String(row.license_number)
+    const status = String(row.status)
+
+    if (status === 'pending') {
+      const dupRes = await db.execute({
+        sql: `SELECT id FROM license_notifications
+              WHERE license_number = ? AND LOWER(email) = LOWER(?) AND status = 'pending' AND id != ?
+              LIMIT 1`,
+        args: [licenseNumber, cleanEmail, id],
+      })
+      if (dupRes.rows && dupRes.rows.length > 0) {
+        return NextResponse.json(
+          {
+            status: 'error',
+            error: `${cleanEmail} is already pending for license ${licenseNumber}.`,
+          },
+          { status: 409 }
+        )
+      }
+    }
+
+    const now = Date.now()
+    await db.execute({
+      sql: `UPDATE license_notifications SET email = ?, updated_at = ? WHERE id = ?`,
+      args: [cleanEmail, now, id],
+    })
+
+    let emailSent = false
+    let emailError: string | undefined
+    let confirmationSentAt: number | null = row.confirmation_sent_at ? Number(row.confirmation_sent_at) : null
+
+    if (resendWelcome) {
+      let token = String(row.unsubscribe_token || '').trim()
+      if (!token) {
+        token = crypto.randomBytes(24).toString('hex')
+        await db.execute({
+          sql: `UPDATE license_notifications SET unsubscribe_token = ? WHERE id = ?`,
+          args: [token, id],
+        })
+      }
+
+      const sendRes = await sendSubscriptionConfirmationEmail({
+        to: cleanEmail,
+        licenseNumber,
+        unsubscribeToken: token,
+        isResend: true,
+      })
+
+      if (sendRes.success) {
+        emailSent = true
+        confirmationSentAt = Date.now()
+        await db.execute({
+          sql: `UPDATE license_notifications SET confirmation_sent_at = ?, updated_at = ? WHERE id = ?`,
+          args: [confirmationSentAt, confirmationSentAt, id],
+        })
+      } else {
+        emailError = sendRes.error || 'Failed to send welcome email.'
+      }
+    }
+
+    return NextResponse.json({
+      status: 'success',
+      message: resendWelcome
+        ? emailSent
+          ? `Email updated to ${cleanEmail} and welcome email sent.`
+          : `Email updated to ${cleanEmail}, but welcome email failed: ${emailError}`
+        : `Subscriber email updated to ${cleanEmail}.`,
+      data: {
+        id,
+        email: cleanEmail,
+        licenseNumber,
+        emailSent,
+        emailError,
+        confirmationSentAt,
+      },
+    })
+  } catch (err: unknown) {
+    console.error('Failed to update notification email:', err)
+    const error = err as Error
+    return NextResponse.json(
+      { status: 'error', error: error.message || 'Failed to update notification email.' },
       { status: 500 }
     )
   }

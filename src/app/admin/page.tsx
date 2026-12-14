@@ -1458,12 +1458,12 @@ export default function AdminPage() {
     }
 
     // 9b. Notification Email Dispatch Handlers (Single, Selected, All Pending)
-    const handleSendNotificationEmail = (id: string, email: string, license: string) => {
+    const handleSendNotificationEmail = (id: string, email: string, license: string, isResend = false) => {
         const displayLic = maskLicenseNumber(license, privacyMode)
         setConfirmDialog({
-            title: 'Send Confirmation Email?',
-            message: `Send license notification confirmation and unsubscribe link to ${email} for license ${displayLic}?`,
-            confirmLabel: 'Yes, Send Email',
+            title: isResend ? 'Resend Welcome Email?' : 'Send Welcome Email?',
+            message: `${isResend ? 'Resend' : 'Send'} welcome & confirmation email (with 1-click unsubscribe link) to ${email} for license ${displayLic}?`,
+            confirmLabel: isResend ? 'Yes, Resend Welcome Email' : 'Yes, Send Welcome Email',
             onConfirm: async () => {
                 setSendingNotifId(id)
                 try {
@@ -1474,15 +1474,20 @@ export default function AdminPage() {
                     })
                     const data = await res.json()
                     if (res.ok && data.status === 'success') {
-                        showToast(`Confirmation email sent to ${email}`)
+                        showToast(
+                            isResend
+                                ? `Welcome email resent to ${email}`
+                                : `Welcome email sent to ${email}`
+                        )
+                        const sentAt = data.data?.confirmationSentAt || Date.now()
                         setNotificationLogs((prev) =>
                             prev.map((item) =>
-                                item.id === id ? { ...item, confirmation_sent_at: Date.now() } : item
+                                item.id === id ? { ...item, confirmation_sent_at: sentAt } : item
                             )
                         )
                         setRefreshKey((k) => k + 1)
                     } else {
-                        showToast(data.error || 'Failed to send confirmation email', 'error')
+                        showToast(data.error || 'Failed to send welcome email', 'error')
                     }
                 } catch {
                     showToast('Network error sending email', 'error')
@@ -1491,6 +1496,49 @@ export default function AdminPage() {
                 }
             },
         })
+    }
+
+    const handleUpdateNotificationEmail = async (
+        id: string,
+        nextEmail: string,
+        resendWelcome: boolean
+    ): Promise<boolean> => {
+        try {
+            const res = await fetch('/api/admin/notifications', {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, email: nextEmail, resendWelcome }),
+            })
+            const data = await res.json()
+            if (res.ok && data.status === 'success') {
+                const updatedEmail = data.data?.email || nextEmail.trim().toLowerCase()
+                const updatedConfAt = data.data?.confirmationSentAt
+                setNotificationLogs((prev) =>
+                    prev.map((item) =>
+                        item.id === id
+                            ? {
+                                  ...item,
+                                  email: updatedEmail,
+                                  updated_at: Date.now(),
+                                  ...(updatedConfAt ? { confirmation_sent_at: updatedConfAt } : {}),
+                              }
+                            : item
+                    )
+                )
+                setRefreshKey((k) => k + 1)
+                showToast(
+                    data.message || `Updated email to ${updatedEmail}`,
+                    resendWelcome && data.data?.emailSent === false ? 'error' : 'success'
+                )
+                return true
+            } else {
+                showToast(data.error || 'Failed to update subscriber email', 'error')
+                return false
+            }
+        } catch {
+            showToast('Network error updating subscriber email', 'error')
+            return false
+        }
     }
 
     const handleSendSelectedNotifications = () => {
@@ -3348,6 +3396,7 @@ export default function AdminPage() {
                         handleDeleteNotificationsByStatus={handleDeleteNotificationsByStatus}
                         handleDeleteAllNotifications={handleDeleteAllNotifications}
                         handleSendNotificationEmail={handleSendNotificationEmail}
+                        handleUpdateNotificationEmail={handleUpdateNotificationEmail}
                         handleSendSelectedNotifications={handleSendSelectedNotifications}
                         handleSendAllPendingNotifications={handleSendAllPendingNotifications}
                         onOpenDeleteCancelledModal={() => setDeleteCancelledModalOpen(true)}

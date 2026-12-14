@@ -1,6 +1,7 @@
 // src/app/api/feedback/status/route.ts
 import { NextRequest, NextResponse } from 'next/server'
 import { getFeedbackByEmail, getFeedbackById, FEEDBACK_CATEGORIES, FeedbackItem } from '@/lib/feedback'
+import { getTurso } from '@/lib/turso'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
@@ -92,11 +93,62 @@ export async function GET(request: NextRequest) {
             }
         }
 
+        // Fallback: if admin_notes is missing on user_feedbacks, check if a status reply email was logged
+        const missingNotesIds = items
+            .filter((item) => !item.admin_notes?.trim())
+            .map((item) => item.id)
+
+        const fallbackNotesMap = new Map<string, string>()
+        if (missingNotesIds.length > 0) {
+            try {
+                const db = getTurso()
+                const placeholders = missingNotesIds.map(() => '?').join(', ')
+                const logRes = await db.execute({
+                    sql: `SELECT reference_id, metadata_json, snippet
+                          FROM email_logs
+                          WHERE template_type = 'feedback_status'
+                            AND reference_id IN (${placeholders})
+                          ORDER BY created_at DESC`,
+                    args: missingNotesIds,
+                })
+                for (const row of logRes.rows || []) {
+                    const refId = row.reference_id ? String(row.reference_id) : ''
+                    if (!refId || fallbackNotesMap.has(refId)) continue
+
+                    let noteText = ''
+                    if (row.metadata_json) {
+                        try {
+                            const parsed = JSON.parse(String(row.metadata_json)) as { adminNotes?: unknown }
+                            if (typeof parsed.adminNotes === 'string' && parsed.adminNotes.trim()) {
+                                noteText = parsed.adminNotes.trim()
+                            }
+                        } catch {
+                            // Ignore malformed JSON
+                        }
+                    }
+                    if (!noteText && row.snippet) {
+                        const snippet = String(row.snippet).trim()
+                        if (snippet && !snippet.startsWith('Status updated to ')) {
+                            noteText = snippet
+                        }
+                    }
+                    if (noteText) {
+                        fallbackNotesMap.set(refId, noteText)
+                    }
+                }
+            } catch {
+                // email_logs table may not exist yet; ignore
+            }
+        }
+
         // Enrich category labels
         const categoryMap = new Map(FEEDBACK_CATEGORIES.map((c) => [c.id, c]))
 
         const enriched = items.map((item) => {
             const catObj = categoryMap.get(item.category)
+            const resolvedNotes = item.admin_notes?.trim()
+                ? item.admin_notes
+                : fallbackNotesMap.get(item.id) || null
             return {
                 id: item.id,
                 name: item.name,
@@ -109,7 +161,7 @@ export async function GET(request: NextRequest) {
                 subject: item.subject,
                 message: item.message,
                 status: item.status,
-                admin_notes: item.admin_notes,
+                admin_notes: resolvedNotes,
                 created_at: item.created_at,
                 updated_at: item.updated_at,
             }
@@ -124,13 +176,20 @@ export async function GET(request: NextRequest) {
             })
         }
 
-        return NextResponse.json({
-            status: 'success',
-            email: email || undefined,
-            referenceId: referenceId || undefined,
-            total: enriched.length,
-            items: enriched,
-        })
+        return NextResponse.json(
+            {
+                status: 'success',
+                email: email || undefined,
+                referenceId: referenceId || undefined,
+                total: enriched.length,
+                items: enriched,
+            },
+            {
+                headers: {
+                    'Cache-Control': 'no-store, no-cache, must-revalidate',
+                },
+            }
+        )
     } catch (err: unknown) {
         console.error('Failed to track feedback status:', err)
         const error = err as Error

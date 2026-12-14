@@ -86,7 +86,7 @@ function FeedbackContent() {
       const isEmailSearch = clean.includes('@')
       const param = isEmailSearch ? `email=${encodeURIComponent(clean)}` : `id=${encodeURIComponent(clean)}`
       const url = `/api/feedback/status?${param}`
-      const res = await fetch(url)
+      const res = await fetch(url, { cache: 'no-store' })
       const data = await res.json()
 
       if (res.ok && data.status === 'success') {
@@ -113,7 +113,7 @@ function FeedbackContent() {
     const isEmailSearch = target.includes('@')
     const param = isEmailSearch ? `email=${encodeURIComponent(target)}` : `id=${encodeURIComponent(target)}`
 
-    fetch(`/api/feedback/status?${param}`)
+    fetch(`/api/feedback/status?${param}`, { cache: 'no-store' })
       .then((res) => res.json())
       .then((data) => {
         if (isSubscribed && data.status === 'success') {
@@ -662,7 +662,7 @@ function FeedbackContent() {
 
                             {/* Official Admin Response Box */}
                             <div className="mt-4">
-                              {item.admin_notes ? (
+                              {item.admin_notes?.trim() ? (
                                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs">
                                   <div className="flex items-center justify-between gap-2 mb-2">
                                     <div className="flex items-center gap-1.5">

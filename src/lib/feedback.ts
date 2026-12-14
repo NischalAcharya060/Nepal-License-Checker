@@ -36,6 +36,7 @@ export interface FeedbackItem {
     ip?: string | null
     created_at: number
     updated_at: number
+    previous_count?: number
 }
 
 export interface FeedbackStats {
@@ -258,7 +259,34 @@ export async function getFeedbackLogs(params?: {
         ip: row.ip ? String(row.ip) : null,
         created_at: Number(row.created_at),
         updated_at: Number(row.updated_at),
+        previous_count: 0,
     }))
+
+    if (logs.length > 0) {
+        try {
+            const idPlaceholders = logs.map(() => '?').join(', ')
+            const prevRes = await db.execute({
+                sql: `SELECT a.id, COUNT(b.id) as previous_count
+                      FROM user_feedbacks a
+                      JOIN user_feedbacks b
+                        ON LOWER(b.email) = LOWER(a.email)
+                       AND b.id != a.id
+                       AND b.created_at <= a.created_at
+                      WHERE a.id IN (${idPlaceholders})
+                      GROUP BY a.id`,
+                args: logs.map((l) => l.id),
+            })
+            const prevMap = new Map<string, number>()
+            for (const row of prevRes.rows || []) {
+                prevMap.set(String(row.id), Number(row.previous_count) || 0)
+            }
+            for (const log of logs) {
+                log.previous_count = prevMap.get(log.id) ?? 0
+            }
+        } catch {
+            // Non-critical enrichment; ignore if query fails
+        }
+    }
 
     return {
         logs,
@@ -317,6 +345,66 @@ export async function getFeedbackByEmail(email: string): Promise<FeedbackItem[]>
               ORDER BY created_at DESC
               LIMIT 50`,
         args: [cleanEmail],
+    })
+
+    return (res.rows || []).map((row) => ({
+        id: String(row.id),
+        name: String(row.name),
+        email: String(row.email),
+        license_number: row.license_number ? String(row.license_number) : null,
+        category: String(row.category),
+        subject: String(row.subject),
+        message: String(row.message),
+        status: (String(row.status) as FeedbackStatus) || 'new',
+        admin_notes: row.admin_notes ? String(row.admin_notes) : null,
+        ip: row.ip ? String(row.ip) : null,
+        created_at: Number(row.created_at),
+        updated_at: Number(row.updated_at),
+    }))
+}
+
+export async function getUserFeedbackHistory(params: {
+    email?: string | null
+    licenseNumber?: string | null
+    excludeId?: string | null
+    limit?: number
+}): Promise<FeedbackItem[]> {
+    await ensureFeedbackTable()
+    const db = getTurso()
+
+    const cleanEmail = params.email?.trim().toLowerCase() || ''
+    const cleanLicense = params.licenseNumber?.trim().toUpperCase() || ''
+    const excludeId = params.excludeId?.trim().replace(/^#/, '') || ''
+    const limit = Math.min(50, Math.max(1, params.limit || 25))
+
+    const matchClauses: string[] = []
+    const args: (string | number)[] = []
+
+    if (cleanEmail) {
+        matchClauses.push('LOWER(email) = ?')
+        args.push(cleanEmail)
+    }
+
+    if (cleanLicense && cleanLicense.length >= 5) {
+        matchClauses.push('(license_number IS NOT NULL AND UPPER(TRIM(license_number)) = ?)')
+        args.push(cleanLicense)
+    }
+
+    if (matchClauses.length === 0) return []
+
+    const whereParts: string[] = [`(${matchClauses.join(' OR ')})`]
+    if (excludeId) {
+        whereParts.push('id != ?')
+        args.push(excludeId)
+    }
+
+    const res = await db.execute({
+        sql: `SELECT id, name, email, license_number, category, subject, message, status, admin_notes, ip, created_at, updated_at
+              FROM user_feedbacks
+              WHERE ${whereParts.join(' AND ')}
+              ORDER BY created_at DESC
+              LIMIT ?`,
+        args: [...args, limit],
     })
 
     return (res.rows || []).map((row) => ({

@@ -1,8 +1,10 @@
 'use client'
 
+import { useState } from 'react'
 import { NotificationLog, NotificationStatsData } from '../types'
 import { formatNepalDateTime } from '@/lib/cronHelper'
 import { formatTimeAgo, maskLicenseNumber } from '../helpers'
+import { analyzeEmailAddress } from '@/utils/emailValidation'
 import AdminPagination from '../AdminPagination'
 
 export interface AdminNotificationsProps {
@@ -32,7 +34,8 @@ export interface AdminNotificationsProps {
     handleDeleteSelectedNotifications?: () => void
     handleDeleteNotificationsByStatus?: (status: 'cancelled' | 'sent' | 'failed') => void
     handleDeleteAllNotifications?: () => void
-    handleSendNotificationEmail?: (id: string, email: string, license: string) => void
+    handleSendNotificationEmail?: (id: string, email: string, license: string, isResend?: boolean) => void
+    handleUpdateNotificationEmail?: (id: string, nextEmail: string, resendWelcome: boolean) => Promise<boolean>
     handleSendSelectedNotifications?: () => void
     handleSendAllPendingNotifications?: () => void
     onOpenDeleteCancelledModal?: () => void
@@ -69,11 +72,40 @@ export default function AdminNotifications(props: any) {
         handleDeleteNotificationsByStatus = () => {},
         handleDeleteAllNotifications = () => {},
         handleSendNotificationEmail = () => {},
+        handleUpdateNotificationEmail = async () => false,
         handleSendSelectedNotifications = () => {},
         handleSendAllPendingNotifications = () => {},
         onOpenDeleteCancelledModal,
         startTransition = (cb) => cb(),
     }: AdminNotificationsProps = props || {}
+
+    const [editingEmailId, setEditingEmailId] = useState<string | null>(null)
+    const [editingEmailValue, setEditingEmailValue] = useState('')
+    const [savingEmailId, setSavingEmailId] = useState<string | null>(null)
+
+    const startEditingEmail = (log: NotificationLog) => {
+        setEditingEmailId(log.id)
+        setEditingEmailValue(log.email)
+    }
+
+    const cancelEditingEmail = () => {
+        setEditingEmailId(null)
+        setEditingEmailValue('')
+    }
+
+    const submitEditingEmail = async (id: string, resendWelcome: boolean) => {
+        if (!editingEmailValue.trim() || savingEmailId) return
+        setSavingEmailId(id)
+        try {
+            const ok = await handleUpdateNotificationEmail(id, editingEmailValue.trim(), resendWelcome)
+            if (ok) {
+                setEditingEmailId(null)
+                setEditingEmailValue('')
+            }
+        } finally {
+            setSavingEmailId(null)
+        }
+    }
 
     return (
         <section aria-label="Email Notifications Log">
@@ -525,31 +557,104 @@ export default function AdminNotifications(props: any) {
                                                     </div>
 
                                                     {/* Email Address */}
-                                                    <div className="mt-1 flex items-center gap-1.5 text-xs">
-                                                        <a
-                                                            href={`mailto:${log.email}`}
-                                                            className="font-mono text-xs text-[var(--nepal-blue)] hover:underline truncate font-medium"
-                                                        >
-                                                            {log.email}
-                                                        </a>
-                                                        <button
-                                                            type="button"
-                                                            onClick={() => copyToClipboard(log.email, `m-nemail-${log.id}`)}
-                                                            className="text-[var(--text-muted)] hover:text-[var(--nepal-blue)] shrink-0 transition cursor-pointer p-0.5"
-                                                            title="Copy email address"
-                                                        >
-                                                            {copiedKey === `m-nemail-${log.id}` ? (
-                                                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
-                                                                    <polyline points="20 6 9 17 4 12" />
+                                                    {editingEmailId === log.id ? (
+                                                        <div className="mt-1.5 space-y-1.5 rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--bg-secondary)]/70 p-2">
+                                                            <input
+                                                                type="email"
+                                                                value={editingEmailValue}
+                                                                onChange={(e) => setEditingEmailValue(e.target.value)}
+                                                                disabled={savingEmailId === log.id}
+                                                                placeholder="name@example.com"
+                                                                className="h-8 w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 font-mono text-xs text-[var(--text-primary)] focus:border-[var(--nepal-blue)] focus:outline-none"
+                                                            />
+                                                            {(() => {
+                                                                const fix = analyzeEmailAddress(editingEmailValue).suggestedEmail
+                                                                if (!fix) return null
+                                                                return (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => setEditingEmailValue(fix)}
+                                                                        className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer block"
+                                                                    >
+                                                                        Fix typo → {fix}
+                                                                    </button>
+                                                                )
+                                                            })()}
+                                                            <div className="flex flex-wrap items-center gap-1.5">
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => submitEditingEmail(log.id, true)}
+                                                                    disabled={savingEmailId === log.id}
+                                                                    className="rounded-lg bg-[var(--nepal-blue)] px-2.5 py-1 text-[10px] font-bold text-white hover:bg-[var(--nepal-blue-dark)] disabled:opacity-50 cursor-pointer"
+                                                                >
+                                                                    {savingEmailId === log.id ? 'Saving...' : 'Save & Resend Welcome'}
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => submitEditingEmail(log.id, false)}
+                                                                    disabled={savingEmailId === log.id}
+                                                                    className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-2 py-1 text-[10px] font-semibold text-[var(--text-primary)] hover:border-[var(--nepal-blue)] disabled:opacity-50 cursor-pointer"
+                                                                >
+                                                                    Save Only
+                                                                </button>
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={cancelEditingEmail}
+                                                                    disabled={savingEmailId === log.id}
+                                                                    className="rounded-lg px-2 py-1 text-[10px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                                                                >
+                                                                    Cancel
+                                                                </button>
+                                                            </div>
+                                                        </div>
+                                                    ) : (
+                                                        <div className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                                                            <a
+                                                                href={`mailto:${log.email}`}
+                                                                className="font-mono text-xs text-[var(--nepal-blue)] hover:underline truncate font-medium"
+                                                            >
+                                                                {log.email}
+                                                            </a>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => copyToClipboard(log.email, `m-nemail-${log.id}`)}
+                                                                className="text-[var(--text-muted)] hover:text-[var(--nepal-blue)] shrink-0 transition cursor-pointer p-0.5"
+                                                                title="Copy email address"
+                                                            >
+                                                                {copiedKey === `m-nemail-${log.id}` ? (
+                                                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
+                                                                        <polyline points="20 6 9 17 4 12" />
+                                                                    </svg>
+                                                                ) : (
+                                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                                                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                                                    </svg>
+                                                                )}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => startEditingEmail(log)}
+                                                                className="text-[var(--text-muted)] hover:text-[var(--nepal-blue)] shrink-0 transition cursor-pointer p-0.5"
+                                                                title="Edit / fix subscriber email"
+                                                            >
+                                                                <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                    <path d="M12 20h9" />
+                                                                    <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                                                                 </svg>
-                                                            ) : (
-                                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                                                </svg>
+                                                            </button>
+                                                            {analyzeEmailAddress(log.email).suggestedEmail && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => startEditingEmail(log)}
+                                                                    className="rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9.5px] font-bold text-amber-600 dark:text-amber-400 cursor-pointer"
+                                                                    title={`Possible typo — did they mean ${analyzeEmailAddress(log.email).suggestedEmail}?`}
+                                                                >
+                                                                    Typo?
+                                                                </button>
                                                             )}
-                                                        </button>
-                                                    </div>
+                                                        </div>
+                                                    )}
 
                                                     {/* Reason (Mobile View) */}
                                                     {log.reason && (
@@ -589,24 +694,45 @@ export default function AdminNotifications(props: any) {
                                                 </div>
 
                                                 <div className="flex items-center gap-1.5 shrink-0">
-                                                    {/* Email Confirmation Status or Send Button */}
+                                                    {/* Email Confirmation Status & Send / Resend Welcome Email */}
                                                     {log.confirmation_sent_at ? (
-                                                        <span
-                                                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400"
-                                                            title={`Confirmation email sent: ${formatNepalDateTime(log.confirmation_sent_at, 'en', true)}`}
-                                                        >
-                                                            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                                <polyline points="20 6 9 17 4 12" />
-                                                            </svg>
-                                                            <span>Email Sent</span>
-                                                        </span>
-                                                    ) : log.status === 'pending' ? (
+                                                        <div className="flex items-center gap-1">
+                                                            <span
+                                                                className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-2 py-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400"
+                                                                title={`Welcome email sent: ${formatNepalDateTime(log.confirmation_sent_at, 'en', true)}`}
+                                                            >
+                                                                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                    <polyline points="20 6 9 17 4 12" />
+                                                                </svg>
+                                                                <span>Email Sent</span>
+                                                            </span>
+                                                            {log.status !== 'cancelled' && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleSendNotificationEmail(log.id, log.email, log.license_number, true)}
+                                                                    disabled={sendingNotifId === log.id || sendingNotifBulk}
+                                                                    className="inline-flex h-8.5 items-center gap-1 rounded-xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] px-2 text-[10px] font-bold text-[var(--nepal-blue)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-95 cursor-pointer shadow-2xs disabled:opacity-50"
+                                                                    title="Resend Welcome Email (e.g. after email fix or mismatch)"
+                                                                >
+                                                                    {sendingNotifId === log.id ? (
+                                                                        <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
+                                                                    ) : (
+                                                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                            <polyline points="23 4 23 10 17 10" />
+                                                                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                                                                        </svg>
+                                                                    )}
+                                                                    <span>Resend</span>
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    ) : log.status !== 'cancelled' ? (
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleSendNotificationEmail(log.id, log.email, log.license_number)}
+                                                            onClick={() => handleSendNotificationEmail(log.id, log.email, log.license_number, false)}
                                                             disabled={sendingNotifId === log.id || sendingNotifBulk}
-                                                            className="inline-flex h-8.5 w-8.5 items-center justify-center rounded-xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] text-[var(--nepal-blue)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-95 cursor-pointer shadow-2xs disabled:opacity-50"
-                                                            title="Send confirmation email with unsubscribe link"
+                                                            className="inline-flex h-8.5 items-center gap-1 rounded-xl border border-[var(--border-default)]/80 bg-[var(--surface-primary)] px-2.5 text-[10px] font-bold text-[var(--nepal-blue)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-95 cursor-pointer shadow-2xs disabled:opacity-50"
+                                                            title="Send Welcome Email with unsubscribe link"
                                                         >
                                                             {sendingNotifId === log.id ? (
                                                                 <span className="inline-block h-3.5 w-3.5 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
@@ -616,6 +742,7 @@ export default function AdminNotifications(props: any) {
                                                                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                                                                 </svg>
                                                             )}
+                                                            <span>Welcome</span>
                                                         </button>
                                                     ) : null}
 
@@ -818,31 +945,104 @@ export default function AdminNotifications(props: any) {
 
                                             {/* User Email */}
                                             <td className="whitespace-nowrap px-4 py-3.5">
-                                                <div className="flex items-center gap-1">
-                                                    <a
-                                                        href={`mailto:${log.email}`}
-                                                        className="font-mono text-[10.5px] font-medium text-[var(--nepal-blue)] hover:underline"
-                                                    >
-                                                        {log.email}
-                                                    </a>
-                                                    <button
-                                                        type="button"
-                                                        onClick={() => copyToClipboard(log.email, `nemail-${log.id}`)}
-                                                        className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] opacity-0 transition-all duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-[var(--bg-secondary)] hover:text-[var(--nepal-blue)] active:scale-90 cursor-pointer"
-                                                        title="Copy email address"
-                                                    >
-                                                        {copiedKey === `nemail-${log.id}` ? (
-                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
-                                                                <polyline points="20 6 9 17 4 12" />
+                                                {editingEmailId === log.id ? (
+                                                    <div className="space-y-1.5 min-w-[230px]">
+                                                        <input
+                                                            type="email"
+                                                            value={editingEmailValue}
+                                                            onChange={(e) => setEditingEmailValue(e.target.value)}
+                                                            disabled={savingEmailId === log.id}
+                                                            placeholder="name@example.com"
+                                                            className="h-7 w-full rounded-lg border border-[var(--nepal-blue)]/40 bg-[var(--surface-primary)] px-2 font-mono text-[11px] text-[var(--text-primary)] focus:border-[var(--nepal-blue)] focus:outline-none"
+                                                        />
+                                                        {(() => {
+                                                            const fix = analyzeEmailAddress(editingEmailValue).suggestedEmail
+                                                            if (!fix) return null
+                                                            return (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => setEditingEmailValue(fix)}
+                                                                    className="text-[10px] font-bold text-amber-600 dark:text-amber-400 hover:underline cursor-pointer block"
+                                                                >
+                                                                    Fix typo → {fix}
+                                                                </button>
+                                                            )
+                                                        })()}
+                                                        <div className="flex items-center gap-1">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => submitEditingEmail(log.id, true)}
+                                                                disabled={savingEmailId === log.id}
+                                                                className="rounded-md bg-[var(--nepal-blue)] px-2 py-0.5 text-[10px] font-bold text-white hover:bg-[var(--nepal-blue-dark)] disabled:opacity-50 cursor-pointer"
+                                                            >
+                                                                {savingEmailId === log.id ? 'Saving...' : 'Save & Resend'}
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => submitEditingEmail(log.id, false)}
+                                                                disabled={savingEmailId === log.id}
+                                                                className="rounded-md border border-[var(--border-default)] bg-[var(--surface-primary)] px-2 py-0.5 text-[10px] font-semibold text-[var(--text-primary)] hover:border-[var(--nepal-blue)] disabled:opacity-50 cursor-pointer"
+                                                            >
+                                                                Save
+                                                            </button>
+                                                            <button
+                                                                type="button"
+                                                                onClick={cancelEditingEmail}
+                                                                disabled={savingEmailId === log.id}
+                                                                className="px-1.5 py-0.5 text-[10px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                                                            >
+                                                                Cancel
+                                                            </button>
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <div className="flex items-center gap-1">
+                                                        <a
+                                                            href={`mailto:${log.email}`}
+                                                            className="font-mono text-[10.5px] font-medium text-[var(--nepal-blue)] hover:underline"
+                                                        >
+                                                            {log.email}
+                                                        </a>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => copyToClipboard(log.email, `nemail-${log.id}`)}
+                                                            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] opacity-0 transition-all duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-[var(--bg-secondary)] hover:text-[var(--nepal-blue)] active:scale-90 cursor-pointer"
+                                                            title="Copy email address"
+                                                        >
+                                                            {copiedKey === `nemail-${log.id}` ? (
+                                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
+                                                                    <polyline points="20 6 9 17 4 12" />
+                                                                </svg>
+                                                            ) : (
+                                                                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                    <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                                                                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                                                                </svg>
+                                                            )}
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => startEditingEmail(log)}
+                                                            className="inline-flex h-5 w-5 items-center justify-center rounded-md text-[var(--text-muted)] opacity-0 transition-all duration-150 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-[var(--bg-secondary)] hover:text-[var(--nepal-blue)] active:scale-90 cursor-pointer"
+                                                            title="Edit / fix subscriber email"
+                                                        >
+                                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                <path d="M12 20h9" />
+                                                                <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                                                             </svg>
-                                                        ) : (
-                                                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                                <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                                                                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                                                            </svg>
+                                                        </button>
+                                                        {analyzeEmailAddress(log.email).suggestedEmail && (
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => startEditingEmail(log)}
+                                                                className="rounded-full border border-amber-500/30 bg-amber-500/10 px-1.5 py-0.5 text-[9px] font-bold text-amber-600 dark:text-amber-400 cursor-pointer"
+                                                                title={`Possible typo — did they mean ${analyzeEmailAddress(log.email).suggestedEmail}?`}
+                                                            >
+                                                                Typo?
+                                                            </button>
                                                         )}
-                                                    </button>
-                                                </div>
+                                                    </div>
+                                                )}
                                             </td>
 
                                             {/* Reason Column */}
@@ -989,24 +1189,45 @@ export default function AdminNotifications(props: any) {
                                             {/* Actions */}
                                             <td className="whitespace-nowrap py-3.5 pl-3 pr-4 text-right">
                                                 <div className="flex items-center justify-end gap-1.5">
-                                                    {/* Email Confirmation Status or Send Button */}
+                                                    {/* Email Confirmation Status & Send / Resend Welcome Email */}
                                                     {log.confirmation_sent_at ? (
-                                                        <span
-                                                            className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400"
-                                                            title={`Confirmation email sent: ${formatNepalDateTime(log.confirmation_sent_at, 'en', true)}`}
-                                                        >
-                                                            <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                                                                <polyline points="20 6 9 17 4 12" />
-                                                            </svg>
-                                                            <span>Email Sent</span>
-                                                        </span>
-                                                    ) : log.status === 'pending' ? (
+                                                        <div className="inline-flex items-center gap-1">
+                                                            <span
+                                                                className="inline-flex items-center gap-1 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 text-[9.5px] font-bold text-emerald-600 dark:text-emerald-400"
+                                                                title={`Welcome email sent: ${formatNepalDateTime(log.confirmation_sent_at, 'en', true)}`}
+                                                            >
+                                                                <svg width="9" height="9" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                    <polyline points="20 6 9 17 4 12" />
+                                                                </svg>
+                                                                <span>Email Sent</span>
+                                                            </span>
+                                                            {log.status !== 'cancelled' && (
+                                                                <button
+                                                                    type="button"
+                                                                    onClick={() => handleSendNotificationEmail(log.id, log.email, log.license_number, true)}
+                                                                    disabled={sendingNotifId === log.id || sendingNotifBulk}
+                                                                    className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--border-default)]/80 bg-[var(--surface-primary)] px-2 text-[10px] font-bold text-[var(--nepal-blue)] transition-all duration-150 hover:-translate-y-px hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-95 cursor-pointer shadow-2xs disabled:opacity-50"
+                                                                    title="Resend Welcome Email (e.g. after email fix or mismatch)"
+                                                                >
+                                                                    {sendingNotifId === log.id ? (
+                                                                        <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
+                                                                    ) : (
+                                                                        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                                            <polyline points="23 4 23 10 17 10" />
+                                                                            <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10" />
+                                                                        </svg>
+                                                                    )}
+                                                                    <span>Resend</span>
+                                                                </button>
+                                                            )}
+                                                        </div>
+                                                    ) : log.status !== 'cancelled' ? (
                                                         <button
                                                             type="button"
-                                                            onClick={() => handleSendNotificationEmail(log.id, log.email, log.license_number)}
+                                                            onClick={() => handleSendNotificationEmail(log.id, log.email, log.license_number, false)}
                                                             disabled={sendingNotifId === log.id || sendingNotifBulk}
-                                                            className="inline-flex h-7 w-7 items-center justify-center rounded-lg border border-[var(--border-default)]/80 bg-[var(--surface-primary)] text-[var(--nepal-blue)] transition-all duration-150 hover:-translate-y-px hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-95 cursor-pointer shadow-2xs disabled:opacity-50"
-                                                            title="Send confirmation email with unsubscribe link"
+                                                            className="inline-flex h-7 items-center gap-1 rounded-lg border border-[var(--border-default)]/80 bg-[var(--surface-primary)] px-2 text-[10px] font-bold text-[var(--nepal-blue)] transition-all duration-150 hover:-translate-y-px hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-95 cursor-pointer shadow-2xs disabled:opacity-50"
+                                                            title="Send Welcome Email with unsubscribe link"
                                                         >
                                                             {sendingNotifId === log.id ? (
                                                                 <span className="inline-block h-3 w-3 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
@@ -1016,6 +1237,7 @@ export default function AdminNotifications(props: any) {
                                                                     <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
                                                                 </svg>
                                                             )}
+                                                            <span>Welcome</span>
                                                         </button>
                                                     ) : null}
 
