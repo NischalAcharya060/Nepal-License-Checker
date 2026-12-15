@@ -24,6 +24,7 @@ import SponsorModal from '@/components/SponsorModal'
 import AnnouncementModal, { type AnnouncementModalData } from '@/components/AnnouncementModal'
 import { translations } from '@/lib/i18n'
 import type { Language } from '@/lib/i18n'
+import { trackEvent } from '@/lib/analytics'
 
 export type LicenseData = {
   license_number: string
@@ -321,6 +322,11 @@ export default function Home() {
           const rateMsg = copy.home.toasts.rateLimit
           toast.error(rateMsg, { duration: 6000 })
           setSearchState('error')
+          trackEvent('license_check_failed', {
+            source,
+            reason: 'client_rate_limit',
+            language,
+          })
           return
         }
 
@@ -332,6 +338,10 @@ export default function Home() {
       setSearchState('loading')
       setResult(null)
       setLastSearched(licenseNumber)
+      trackEvent('license_check_started', {
+        source,
+        language,
+      })
 
       // Update URL search param for shareability without refresh
       try {
@@ -359,16 +369,31 @@ export default function Home() {
           const rateMsg = data?.error || copy.home.toasts.rateLimit
           toast.error(rateMsg, { duration: 6000 })
           setSearchState('error')
+          trackEvent('license_check_failed', {
+            source,
+            reason: 'rate_limit',
+            language,
+          })
           return
         }
 
         if (data?.offline) {
           toast.error(copy.pwa.offlineMessage)
           setSearchState('error')
+          trackEvent('license_check_failed', {
+            source,
+            reason: 'offline',
+            language,
+          })
           return
         }
 
         if (response.status === 503) {
+          trackEvent('license_check_failed', {
+            source,
+            reason: 'maintenance',
+            language,
+          })
           window.location.href = '/maintenance'
           return
         }
@@ -397,21 +422,39 @@ export default function Home() {
           setResult(data.data)
           setSearchState('found')
           toast.success(copy.home.toasts.found)
+          trackEvent('license_check_completed', {
+            source,
+            result_status: 'found',
+            from_cache: isFromCache,
+            language,
+          })
         } else {
           setSearchState('not_found')
           toast.error(copy.home.toasts.notFound)
+          trackEvent('license_check_completed', {
+            source,
+            result_status: 'not_found',
+            from_cache: isFromCache,
+            language,
+          })
         }
       } catch (error) {
         console.error('Error checking license:', error)
         setSearchState('error')
+        const isOffline = typeof navigator !== 'undefined' && !navigator.onLine
+        trackEvent('license_check_failed', {
+          source,
+          reason: isOffline ? 'offline' : 'server_error',
+          language,
+        })
         toast.error(
-          typeof navigator !== 'undefined' && !navigator.onLine
+          isOffline
             ? copy.pwa.offlineMessage
             : copy.home.toasts.serverError
         )
       }
     },
-    [copy, lockoutUntil]
+    [copy, language, lockoutUntil]
   )
 
   const reset = useCallback(() => {

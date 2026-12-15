@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import Link from 'next/link'
 import { getSiteUrl } from '@/lib/siteUrl'
+import TutorialTracker from '@/components/TutorialTracker'
 
 const siteUrl = getSiteUrl()
 const videoUrl = `${siteUrl}/tutorial/tutorial.mp4`
@@ -117,6 +118,7 @@ const steps = [
 export default function TutorialPage() {
   return (
     <main className="public-canvas relative min-h-[90vh] overflow-hidden px-4 py-6 sm:px-6 sm:py-10">
+      <TutorialTracker />
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(videoObject) }}

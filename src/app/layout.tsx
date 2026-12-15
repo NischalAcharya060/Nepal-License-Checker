@@ -6,6 +6,7 @@ import { ThemeScript } from 'nepali-theme-toggle/react'
 import { Toaster } from 'react-hot-toast'
 import { getSiteUrl } from '@/lib/siteUrl'
 import { PwaProvider } from '@/components/PwaProvider'
+import GoogleTag from '@/components/GoogleTag'
 
 const plusJakartaSans = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -369,6 +370,86 @@ const structuredData = {
           acceptedAnswer: {
             '@type': 'Answer',
             text: 'अझ छपाइ हुन बाँकी हुन सक्छ। DOTM ले साप्ताहिक रूपमा सूची अद्यावधिक गर्छ — केही दिनपछि पुनः जाँच गर्नुहोस्। वा dotm.gov.np मा गएर पूर्ण सूची हेर्न सकिन्छ।',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I get notified automatically when my license is printed?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. When your result shows “Not Printed Yet”, you can subscribe for free Email alerts and/or Web Push notifications right below the result so you are notified automatically as soon as your license appears in a new DOTM list.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'मेरो लाइसेन्स छापिएपछि स्वतः सूचना (Notification) पाउन सकिन्छ?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'हो। नतिजा “छपाइ हुन बाँकी” देखियो भने नतिजा तल निःशुल्क इमेल वा ब्राउजर पुस सूचना सेवा सक्रिय गर्न सकिन्छ, जसले DOTM को नयाँ सूचीमा लाइसेन्स थपिनासाथ स्वतः जानकारी पठाउँछ।',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I scan my exam receipt or old license instead of typing the number?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. If your license number (XX-XX-XXXXXXXX) is printed on that paper, you can scan it instead of typing. Tap the scan button inside the search box to open the AI OCR scanner, take a photo or upload an image of your exam receipt, payment slip, or old smart card to extract your license number automatically.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'नम्बर टाइप नगरी परीक्षा रसिद वा पुरानो लाइसेन्स स्क्यान गरेर जाँच गर्न मिल्छ?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'मिल्छ। यदि उक्त कागज वा रसिदमा तपाईंको अनुमतिपत्र नम्बर (XX-XX-XXXXXXXX) लेखिएको छ भने टाइप नगरी स्क्यान गरेर प्रयोग गर्न सक्नुहुन्छ। खोज बक्सभित्र रहेको स्क्यान बटनमा थिचेर AI OCR स्क्यानरमार्फत रसिद वा पुरानो कार्डको फोटो स्क्यान गरी स्वतः लाइसेन्स नम्बर भर्न सकिन्छ।',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Does this check renewal, duplicate, and add-category licenses too?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Any smart card printed by DOTM and published in the official printed-license PDF lists—whether new, renewal, replacement, or an added vehicle category—can be checked using your license number (XX-XX-XXXXXXXX).',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'के यहाँ नवीकरण (Renewal), प्रतिलिपि वा वर्ग थप (Add Category) गरेको लाइसेन्स पनि चेक हुन्छ?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'हो। नयाँ, नवीकरण, प्रतिलिपि वा सवारी वर्ग थप जुनसुकै स्मार्ट कार्ड DOTM बाट छापिएर आधिकारिक PDF सूचीमा प्रकाशित भएपछि लाइसेन्स नम्बर (XX-XX-XXXXXXXX) बाट यहाँ जाँच गर्न सकिन्छ।',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'Can I install this as an app or view my recent checks offline?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'Yes. Nepal License Checker works as an installable PWA on mobile and desktop browsers (with an Android app option via the Install App button) and caches previously checked results locally for offline viewing.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'के यो वेबसाइटलाई एपको रूपमा इन्स्टल गर्न र अफलाइनमा हेर्न मिल्छ?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'मिल्छ। यो वेबसाइटलाई मोबाइल वा कम्प्युटरमा PWA एपको रूपमा इन्स्टल गर्न सकिन्छ, Android एप विकल्प पनि उपलब्ध छ, र पहिले जाँच गरिएका नतिजाहरू अफलाइनमा पनि हेर्न सकिन्छ।',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'How does this system get its data and know if my license is printed?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'After you pass your driving trial examination and your smart card is printed, the Department of Transport Management (DOTM) publishes official printed-license lists as PDF files on dotm.gov.np. Our system automatically collects and indexes the license numbers from those official DOTM PDFs. If your license number is found in the indexed list, it means your smart card license has been printed and is ready for collection at your transport office.',
+          },
+        },
+        {
+          '@type': 'Question',
+          name: 'यो प्रणालीले तथ्याङ्क (Data) कसरी प्राप्त गर्छ र मेरो लाइसेन्स छापिएको हो कि होइन कसरी थाहा पाउँछ?',
+          acceptedAnswer: {
+            '@type': 'Answer',
+            text: 'तपाईंले ट्रायल परीक्षा पास गरिसकेपछि यातायात व्यवस्था विभाग (DOTM) ले स्मार्ट कार्ड छपाइ गर्छ र छापिएका लाइसेन्स नम्बरहरूको आधिकारिक सूची PDF फाइलका रूपमा dotm.gov.np मा सार्वजनिक गर्छ। हाम्रो प्रणालीले ती आधिकारिक DOTM PDF हरूबाट लाइसेन्स नम्बरहरू स्वतः संकलन गरी अनुक्रमणिका तयार गर्छ। यदि तपाईंको नम्बर सूचीमा भेटियो भने स्मार्ट कार्ड लाइसेन्स छापिइसकेको भन्ने बुझिन्छ।',
           },
         },
         {
@@ -931,6 +1012,13 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${plusJakartaSans.variable} ${mukta.variable}`} suppressHydrationWarning>
       <head>
+        <GoogleTag />
+        <meta name="google-adsense-account" content="ca-pub-6001804407427513" />
+        <script
+          async
+          src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6001804407427513"
+          crossOrigin="anonymous"
+        />
         <ThemeScript attribute="data-theme" storageKey="ui-theme" />
         {/* prevent hydration mismatch */}
         <script

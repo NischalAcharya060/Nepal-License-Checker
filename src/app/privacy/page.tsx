@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
+import LegalPageHeader from '@/components/LegalPageHeader'
 
 export const metadata: Metadata = {
   title: 'Privacy Policy · गोपनीयता नीति | Nepal License Checker',
@@ -11,36 +11,17 @@ export const metadata: Metadata = {
   },
 }
 
-const LAST_UPDATED = 'December 9, 2026'
+const LAST_UPDATED = 'December 15, 2026'
 
 export default function PrivacyPage() {
   return (
     <main className="public-canvas relative min-h-screen px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto w-full max-w-3xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/"
-            prefetch={false}
-            className="inline-flex items-center gap-2.5 text-sm font-extrabold text-[var(--text-primary)] hover:text-[var(--nepal-blue)] transition"
-          >
-            <Image
-              src="/License-Checker-Nepal-logo.webp"
-              alt="Nepal License Checker Logo"
-              width={36}
-              height={36}
-              className="h-9 w-9 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 object-contain"
-            />
-            <span>Nepal License Checker</span>
-          </Link>
-
-          <Link
-            href="/"
-            prefetch={false}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]"
-          >
-            ← Back to Checker
-          </Link>
-        </div>
+        <LegalPageHeader
+          currentLabel="Privacy Policy"
+          siblingHref="/terms"
+          siblingLabel="Terms of Use"
+        />
 
         <article className="public-paper-card rounded-2xl p-6 sm:p-8 space-y-6 text-sm leading-relaxed text-[var(--text-secondary)]">
           <header className="border-b border-[var(--border-default)] pb-5">
@@ -114,11 +95,54 @@ export default function PrivacyPage() {
           </section>
 
           <section className="space-y-2">
-            <h2 className="text-base font-extrabold text-[var(--text-primary)]">3. Data Sharing &amp; Third-Party Services</h2>
+            <h2 className="text-base font-extrabold text-[var(--text-primary)]">3. Data Sharing, Advertising &amp; Third-Party Services</h2>
             <p>
-              We do <strong>not</strong> sell personal data or show third-party advertising. Infrastructure providers
+              We do <strong>not</strong> sell your personal data. Infrastructure providers
               (such as Vercel hosting, Turso database, transactional email delivery, and optional AI OCR endpoints)
               process requests strictly to operate the service.
+            </p>
+            <p>
+              We use <strong>Google Analytics</strong> (via Google Tag) on public pages to understand aggregated site
+              traffic, page views, and general usage patterns so we can improve reliability and performance. License
+              numbers you enter into the checker and personal account credentials are not intentionally sent to Google
+              Analytics. You can opt out using the{' '}
+              <a
+                href="https://tools.google.com/dlpage/gaoptout"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--nepal-blue)] underline font-semibold"
+              >
+                Google Analytics Opt-out Browser Add-on
+              </a>
+              .
+            </p>
+            <p>
+              We may also display advertisements through <strong>Google AdSense</strong> to help fund hosting and
+              maintenance of this free utility. Third-party vendors, including Google, use cookies, web beacons, or
+              device identifiers to serve and measure ads based on your prior visits to this website or other websites.
+              Google&apos;s use of advertising cookies enables it and its partners to serve ads based on your visits to
+              this site and/or other sites on the Internet.
+            </p>
+            <p>
+              You can opt out of personalized advertising by visiting{' '}
+              <a
+                href="https://adssettings.google.com"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--nepal-blue)] underline font-semibold"
+              >
+                Google Ads Settings
+              </a>
+              , or learn more about how Google uses data in advertising at{' '}
+              <a
+                href="https://policies.google.com/technologies/ads"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="text-[var(--nepal-blue)] underline font-semibold"
+              >
+                Google Privacy &amp; Terms
+              </a>
+              .
             </p>
           </section>
 

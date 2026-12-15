@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
-import Image from 'next/image'
 import Link from 'next/link'
+import LegalPageHeader from '@/components/LegalPageHeader'
 
 export const metadata: Metadata = {
   title: 'Terms of Use · प्रयोगका सर्तहरू | Nepal License Checker',
@@ -11,36 +11,17 @@ export const metadata: Metadata = {
   },
 }
 
-const LAST_UPDATED = 'December 9, 2026'
+const LAST_UPDATED = 'December 15, 2026'
 
 export default function TermsPage() {
   return (
     <main className="public-canvas relative min-h-screen px-4 py-8 sm:px-6 sm:py-12">
       <div className="mx-auto w-full max-w-3xl space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <Link
-            href="/"
-            prefetch={false}
-            className="inline-flex items-center gap-2.5 text-sm font-extrabold text-[var(--text-primary)] hover:text-[var(--nepal-blue)] transition"
-          >
-            <Image
-              src="/License-Checker-Nepal-logo.webp"
-              alt="Nepal License Checker Logo"
-              width={36}
-              height={36}
-              className="h-9 w-9 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 object-contain"
-            />
-            <span>Nepal License Checker</span>
-          </Link>
-
-          <Link
-            href="/"
-            prefetch={false}
-            className="inline-flex items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--text-primary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]"
-          >
-            ← Back to Checker
-          </Link>
-        </div>
+        <LegalPageHeader
+          currentLabel="Terms of Use"
+          siblingHref="/privacy"
+          siblingLabel="Privacy Policy"
+        />
 
         <article className="public-paper-card rounded-2xl p-6 sm:p-8 space-y-6 text-sm leading-relaxed text-[var(--text-secondary)]">
           <header className="border-b border-[var(--border-default)] pb-5">
@@ -89,6 +70,15 @@ export default function TermsPage() {
             <p>
               This software is provided &ldquo;as is&rdquo; under the MIT License without warranty of uninterrupted
               uptime or real-time synchronization with DOTM servers.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h2 className="text-base font-extrabold text-[var(--text-primary)]">5. Advertising &amp; Third-Party Links</h2>
+            <p>
+              To keep this service free to use, pages may display third-party advertisements served through Google
+              AdSense. Advertisements and external links are provided by third parties and are governed by their
+              respective terms and privacy policies.
             </p>
           </section>
 

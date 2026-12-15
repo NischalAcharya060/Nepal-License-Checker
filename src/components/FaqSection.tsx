@@ -1,6 +1,9 @@
 'use client'
 
+import { useState } from 'react'
 import type { Language } from '@/lib/i18n'
+
+const INITIAL_FAQ_COUNT = 10
 
 interface FaqSectionProps {
   language: Language
@@ -8,6 +11,8 @@ interface FaqSectionProps {
 }
 
 export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps) {
+  const [showAll, setShowAll] = useState(false)
+
   const faqs =
     language === 'ne'
       ? [
@@ -46,6 +51,26 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
           {
             q: '"छपाइ हुन बाँकी" देखाइयो भने के गर्ने?',
             a: 'अझ छपाइ हुन बाँकी हुन सक्छ। DOTM ले नियमित रूपमा सूची अद्यावधिक गर्छ — केही दिनपछि पुनः जाँच गर्नुहोस्। वा dotm.gov.np मा गएर पूर्ण सूची हेर्न सकिन्छ।',
+          },
+          {
+            q: 'मेरो लाइसेन्स छापिएपछि स्वतः सूचना (Notification) पाउन सकिन्छ?',
+            a: 'हो। यदि नतिजा “छपाइ हुन बाँकी” देखियो भने नतिजा तल निःशुल्क इमेल (Email) वा ब्राउजर पुस (Web Push) सूचना सेवा सक्रिय गर्न सकिन्छ। DOTM को नयाँ सूचीमा तपाईंको लाइसेन्स नम्बर थपिनेबित्तिकै तपाईंलाई स्वतः जानकारी पठाइन्छ र चाहेको बेला बन्द गर्न पनि सकिन्छ।',
+          },
+          {
+            q: 'नम्बर टाइप नगरी परीक्षा रसिद वा पुरानो लाइसेन्स स्क्यान गरेर जाँच गर्न मिल्छ?',
+            a: 'मिल्छ। यदि उक्त कागज वा रसिदमा तपाईंको अनुमतिपत्र नम्बर (XX-XX-XXXXXXXX) लेखिएको छ भने टाइप नगरी स्क्यान गरेर प्रयोग गर्न सक्नुहुन्छ। खोज बक्सभित्र रहेको स्क्यान बटनमा थिचेर AI OCR स्क्यानर खोल्नुहोस् र परीक्षा रसिद, राजस्व रसिद वा पुरानो कार्डको फोटो खिचेर वा अपलोड गरेर स्वतः नम्बर भर्न सक्नुहुन्छ।',
+          },
+          {
+            q: 'के यहाँ नवीकरण (Renewal), प्रतिलिपि वा वर्ग थप (Add Category) गरेको लाइसेन्स पनि चेक हुन्छ?',
+            a: 'हो। नयाँ लाइसेन्स, नवीकरण, हराएको प्रतिलिपि वा सवारी वर्ग थप (जस्तै A, B, K आदि) मध्ये जुनसुकै स्मार्ट कार्ड DOTM बाट छापिएर आधिकारिक PDF सूचीमा प्रकाशित भएपछि तपाईंको अनुमतिपत्र नम्बर (XX-XX-XXXXXXXX) बाट यहाँ जाँच गर्न सकिन्छ।',
+          },
+          {
+            q: 'के यो वेबसाइटलाई एपको रूपमा इन्स्टल गर्न र अफलाइनमा हेर्न मिल्छ?',
+            a: 'मिल्छ। नेपाल लाइसेन्स चेकरलाई मोबाइल वा कम्प्युटर ब्राउजरबाट सिधै PWA एपको रूपमा इन्स्टल गर्न सकिन्छ र Android प्रयोगकर्ताका लागि Install App बटनबाट एप विकल्प पनि उपलब्ध छ। पहिले जाँच गरिएका नतिजा र हालैका खोजहरू तपाईंको उपकरणमा सेभ हुने भएकाले अफलाइन हुँदा पनि हेर्न सकिन्छ।',
+          },
+          {
+            q: 'यो प्रणालीले तथ्याङ्क (Data) कसरी प्राप्त गर्छ र मेरो लाइसेन्स छापिएको हो कि होइन कसरी थाहा पाउँछ?',
+            a: 'तपाईंले ट्रायल परीक्षा पास गरिसकेपछि यातायात व्यवस्था विभाग (DOTM) ले स्मार्ट कार्ड छपाइ गर्छ र छापिएका लाइसेन्स नम्बरहरूको आधिकारिक सूची PDF फाइलका रूपमा dotm.gov.np मा सार्वजनिक गर्छ। हाम्रो प्रणालीले ती आधिकारिक DOTM PDF हरूबाट लाइसेन्स नम्बरहरू स्वतः संकलन गरी अनुक्रमणिका तयार गर्छ। तपाईंले यहाँ नम्बर खोज्दा यदि सूचीमा भेटियो भने तपाईंको स्मार्ट कार्ड लाइसेन्स छापिइसकेको र सम्बन्धित यातायात कार्यालयबाट लिन तयार रहेको भन्ने बुझिन्छ।',
           },
           {
             q: 'सूची कति पटक अद्यावधिक हुन्छ?',
@@ -106,8 +131,28 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
             a: 'Your card is likely still in the print backlog. DOTM updates the list regularly, so check back in a few days. You can also view the full list at dotm.gov.np.',
           },
           {
+            q: 'Can I get notified automatically when my license is printed?',
+            a: 'Yes. If your result shows “Not Printed Yet”, you can subscribe for free Email alerts and/or Web Push notifications right below the result. As soon as our system syncs a new DOTM list containing your license number, you will receive an alert automatically. You can also unsubscribe anytime.',
+          },
+          {
+            q: 'Can I scan my exam receipt or old license instead of typing the number?',
+            a: 'Yes. If your license number (XX-XX-XXXXXXXX) is printed on that paper, you can scan it instead of typing. Tap the scan button inside the search box to open the AI OCR scanner, take a photo or upload an image of your exam receipt, payment slip, or old smart card, and it will read and fill in your license number automatically.',
+          },
+          {
+            q: 'Does this check renewal, duplicate, and add-category licenses too?',
+            a: 'Yes. Any smart card printed by DOTM and published in the official printed-license PDF lists—whether it is a new license, renewal, replacement, or an added vehicle category (such as A, B, or K)—is searchable here using your license number (XX-XX-XXXXXXXX).',
+          },
+          {
+            q: 'Can I install this as an app or view my recent checks offline?',
+            a: 'Yes. Nepal License Checker works as an installable web app (PWA) on mobile and desktop browsers, and an Android app option is also available from the Install App button. Previously checked results and recent searches are cached on your device so you can revisit them even when offline.',
+          },
+          {
             q: 'Can I also check via SMS?',
             a: 'Yes! Send your license number (LC <space> <Application ID or License No>) to 33001, 34949 or 31003 — works on NTC, Ncell, and Smart Cell.',
+          },
+          {
+            q: 'How does this system get its data and know if my license is printed?',
+            a: 'After you pass your driving trial examination and your smart card is printed, the Department of Transport Management (DOTM) publishes official printed-license lists as PDF files on dotm.gov.np. Our system automatically collects and indexes the license numbers from those official DOTM PDFs. When you search your number here, if it is found in the indexed list, that means your smart card license has been printed and is ready for collection at your transport office.',
           },
           {
             q: 'How often is the data updated?',
@@ -126,6 +171,10 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
             a: 'The license number you enter is used only to query the database. We do not store or track personal searches.',
           },
         ]
+
+  const hasMore = faqs.length > INITIAL_FAQ_COUNT
+  const visibleFaqs = showAll ? faqs : faqs.slice(0, INITIAL_FAQ_COUNT)
+  const remainingCount = faqs.length - INITIAL_FAQ_COUNT
 
   return (
     <section
@@ -167,7 +216,7 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
 
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 items-start">
-          {faqs.map((f, idx) => (
+          {visibleFaqs.map((f, idx) => (
             <details
               key={idx}
               className="group public-paper-card public-paper-card-hover rounded-xl p-4 sm:p-5 hover-lift"
@@ -189,6 +238,41 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
             </details>
           ))}
         </div>
+
+        {hasMore && (
+          <div className="mt-5 flex justify-center">
+            <button
+              type="button"
+              onClick={() => setShowAll((prev) => !prev)}
+              aria-expanded={showAll}
+              className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-2.5 text-xs sm:text-sm font-bold text-[var(--text-primary)] shadow-2xs transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] hover:text-[var(--nepal-blue)] cursor-pointer"
+            >
+              <span>
+                {showAll
+                  ? language === 'ne'
+                    ? 'कम प्रश्नहरू देखाउनुहोस्'
+                    : 'Show fewer questions'
+                  : language === 'ne'
+                    ? `थप ${String(remainingCount).replace(/\d/g, (d) => '०१२३४५६७८९'[Number(d)])} प्रश्नहरू हेर्नुहोस्`
+                    : `Show ${remainingCount} more questions`}
+              </span>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className={`transition-transform duration-200 ${showAll ? 'rotate-180' : ''}`}
+                aria-hidden="true"
+              >
+                <polyline points="6 9 12 15 18 9" />
+              </svg>
+            </button>
+          </div>
+        )}
       </div>
     </section>
   )
