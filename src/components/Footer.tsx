@@ -625,7 +625,7 @@ export default function Footer({
         </div>
 
         {/* Bottom Landscape Attribution & Status Bar (Flat) */}
-        <div className="pt-5 flex flex-col items-center justify-between gap-4 sm:flex-row text-[11px] text-[var(--text-muted)] text-center sm:text-left">
+        <div className="pt-5 pb-14 sm:pb-4 lg:pr-14 flex flex-col items-center justify-between gap-4 sm:flex-row text-[11px] text-[var(--text-muted)] text-center sm:text-left">
           {/* Left: Copyright & Developer Link */}
           <div className="flex flex-wrap items-center justify-center sm:justify-start gap-x-2 gap-y-1">
             <span className="font-semibold text-[var(--text-primary)]">

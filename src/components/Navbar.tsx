@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { NepaliThemeToggle, useTheme } from 'nepali-theme-toggle/react'
@@ -9,6 +9,26 @@ import { SdkCodeIcon } from '@/components/SdkLogos'
 import type { Language } from '@/lib/i18n'
 
 export type ThemeMode = 'light' | 'dark'
+type FontSize = 'normal' | 'lg' | 'xl'
+
+function getStoredFontSizeSnapshot(): FontSize {
+  try {
+    const saved = window.localStorage.getItem('ui-font-size')
+    if (saved === 'lg' || saved === 'xl') return saved
+  } catch {
+    // Ignore
+  }
+  return 'normal'
+}
+
+function subscribeToFontSize(onChange: () => void) {
+  window.addEventListener('storage', onChange)
+  window.addEventListener('ui-font-size-change', onChange)
+  return () => {
+    window.removeEventListener('storage', onChange)
+    window.removeEventListener('ui-font-size-change', onChange)
+  }
+}
 
 interface NavbarProps {
   language: Language
@@ -68,17 +88,15 @@ export default function Navbar({
       isMounted = false
     }
   }, [])
-  type FontSize = 'normal' | 'lg' | 'xl'
-  const [fontSize, setFontSize] = useState<FontSize>(() => {
-    if (typeof window === 'undefined') return 'normal'
-    const saved = window.localStorage.getItem('ui-font-size')
-    return saved === 'lg' || saved === 'xl' ? saved : 'normal'
-  })
+  const fontSize = useSyncExternalStore(
+    subscribeToFontSize,
+    getStoredFontSizeSnapshot,
+    () => 'normal' as const
+  )
 
-  const handleToggleFontSize = () => {
-    const nextSize: FontSize = fontSize === 'normal' ? 'lg' : fontSize === 'lg' ? 'xl' : 'normal'
-    setFontSize(nextSize)
-    if (typeof window !== 'undefined') {
+  const setFontSize = (nextSize: FontSize) => {
+    if (typeof window === 'undefined') return
+    try {
       if (nextSize === 'normal') {
         window.localStorage.removeItem('ui-font-size')
         document.documentElement.removeAttribute('data-font-size')
@@ -86,7 +104,15 @@ export default function Navbar({
         window.localStorage.setItem('ui-font-size', nextSize)
         document.documentElement.setAttribute('data-font-size', nextSize)
       }
+      window.dispatchEvent(new Event('ui-font-size-change'))
+    } catch {
+      // Ignore
     }
+  }
+
+  const handleToggleFontSize = () => {
+    const nextSize: FontSize = fontSize === 'normal' ? 'lg' : fontSize === 'lg' ? 'xl' : 'normal'
+    setFontSize(nextSize)
   }
 
 
@@ -120,18 +146,20 @@ export default function Navbar({
             alt="Nepal License Checker Logo"
             width={56}
             height={56}
-            className="h-8 w-8 min-[380px]:h-9 min-[380px]:w-9 sm:h-12 sm:w-12 rounded-xl shadow-xs object-contain transition-transform group-hover:scale-105 shrink-0"
+            className="h-7 w-7 min-[380px]:h-8 min-[380px]:w-8 sm:h-10 sm:w-10 rounded-xl shadow-xs object-contain transition-transform group-hover:scale-105 shrink-0"
             priority
           />
           <div className="flex flex-col justify-center min-w-0">
-            <span className="text-[13px] min-[390px]:text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-tight whitespace-nowrap truncate">
+            <span className="text-[12.5px] min-[390px]:text-sm sm:text-base font-extrabold tracking-tight text-[var(--text-primary)] leading-tight whitespace-nowrap truncate">
               {language === 'ne' ? (
                 <>
-                  <span className="hidden min-[340px]:inline">नेपाल </span>लाइसेन्स जाँच
+                  <span className="hidden min-[430px]:inline">नेपाल </span>लाइसेन्स जाँच
                 </>
               ) : (
                 <>
-                  <span className="hidden min-[360px]:inline">Nepal </span>License Checker
+                  <span className="hidden min-[460px]:inline">Nepal </span>
+                  <span className="hidden min-[410px]:inline">License Checker</span>
+                  <span className="min-[410px]:hidden">License</span>
                 </>
               )}
             </span>
@@ -140,11 +168,11 @@ export default function Navbar({
 
         {/* Quick Actions & Navigation */}
         <div className="flex items-center justify-end gap-1 min-[380px]:gap-1.5 sm:gap-2 shrink-0">
-          {/* Offices Directory button (Desktop) */}
+          {/* Offices Directory button (Desktop lg+) */}
           <button
             type="button"
             onClick={onOpenOffices}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] hover:text-[var(--nepal-blue)] active:scale-95 sm:inline-flex cursor-pointer"
+            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] hover:text-[var(--nepal-blue)] active:scale-95 lg:inline-flex cursor-pointer"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--nepal-blue)]" aria-hidden="true">
               <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
@@ -154,11 +182,11 @@ export default function Navbar({
             <span>{language === 'ne' ? 'कार्यालयहरू' : 'Offices'}</span>
           </button>
 
-          {/* SMS Guide button (Desktop) */}
+          {/* SMS Guide button (Desktop lg+) */}
           <button
             type="button"
             onClick={onOpenSms}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 active:scale-95 sm:inline-flex cursor-pointer"
+            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 active:scale-95 lg:inline-flex cursor-pointer"
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
               <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
@@ -167,12 +195,12 @@ export default function Navbar({
             <span>{language === 'ne' ? 'एसएमएस सेवा' : 'SMS Check'}</span>
           </button>
 
-          {/* Feedback & Support button (Desktop) */}
+          {/* Feedback & Support button (Desktop lg+) */}
           {onOpenFeedback && (
             <button
               type="button"
               onClick={onOpenFeedback}
-              className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-sky-500 hover:bg-sky-500/10 hover:text-sky-600 dark:hover:text-sky-400 active:scale-95 sm:inline-flex cursor-pointer"
+              className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-sky-500 hover:bg-sky-500/10 hover:text-sky-600 dark:hover:text-sky-400 active:scale-95 lg:inline-flex cursor-pointer"
               title={language === 'ne' ? 'प्रतिक्रिया तथा सहायता' : 'Feedback & Support'}
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-sky-500" aria-hidden="true">
@@ -182,14 +210,14 @@ export default function Navbar({
             </button>
           )}
 
-          {/* Testimonials / Reviews shortcut (Desktop) */}
+          {/* Testimonials / Reviews shortcut (Desktop xl+) */}
           <button
             type="button"
             onClick={() => {
               const el = document.getElementById('testimonials')
               if (el) el.scrollIntoView({ behavior: 'smooth' })
             }}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-amber-500 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 active:scale-95 md:inline-flex cursor-pointer"
+            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-amber-500 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 active:scale-95 xl:inline-flex cursor-pointer"
             title={language === 'ne' ? 'नागरिक समीक्षा तथा अनुभवहरू' : 'Citizen Reviews & Testimonials'}
           >
             <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500" aria-hidden="true">
@@ -198,12 +226,12 @@ export default function Navbar({
             <span>{language === 'ne' ? 'समीक्षाहरू' : 'Reviews'}</span>
           </button>
 
-          {/* Developer SDKs Button (Desktop) */}
+          {/* Developer SDKs Button (Desktop xl+) */}
           {onOpenNpm && (
             <button
               type="button"
               onClick={onOpenNpm}
-              className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 hover:text-[var(--nepal-blue)] active:scale-95 sm:inline-flex cursor-pointer group shadow-2xs"
+              className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 hover:text-[var(--nepal-blue)] active:scale-95 xl:inline-flex cursor-pointer group shadow-2xs"
               title={language === 'ne' ? 'विकासकर्ता SDK तथा API' : 'Developer SDKs & API'}
             >
               <SdkCodeIcon className="h-3.5 w-3.5 text-[var(--nepal-blue)] transition-transform group-hover:scale-110" />
@@ -237,11 +265,11 @@ export default function Navbar({
             </button>
           )}
 
-          {/* Citizen Account / Dashboard Button (Desktop) */}
+          {/* Citizen Account / Dashboard Button (Desktop xl+) */}
           <Link
             href={currentUser ? '/dashboard' : '/login'}
             prefetch={false}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 sm:inline-flex cursor-pointer shadow-2xs group"
+            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 xl:inline-flex cursor-pointer shadow-2xs group"
             title={currentUser ? (language === 'ne' ? 'नागरिक ड्यासबोर्ड' : 'My Dashboard') : (language === 'ne' ? 'लगइन / दर्ता' : 'Sign In')}
           >
             {currentUser ? (
@@ -298,11 +326,11 @@ export default function Navbar({
             </button>
           </div>
 
-          {/* Text Size / Accessibility Scaler (Aa) - visible on wider screens; on narrow devices it is featured in the drawer */}
+          {/* Text Size / Accessibility Scaler (Aa) - desktop xl+; on narrower devices it is in the drawer */}
           <button
             type="button"
             onClick={handleToggleFontSize}
-            className={`hidden min-[480px]:inline-flex sm:inline-flex min-h-[34px] sm:min-h-[36px] items-center justify-center rounded-full border px-2 sm:px-2.5 text-xs font-bold transition active:scale-95 cursor-pointer shrink-0 ${
+            className={`hidden xl:inline-flex min-h-[34px] sm:min-h-[36px] items-center justify-center rounded-full border px-2 sm:px-2.5 text-xs font-bold transition active:scale-95 cursor-pointer shrink-0 ${
               fontSize !== 'normal'
                 ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] shadow-xs'
                 : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]'
@@ -320,36 +348,33 @@ export default function Navbar({
             </span>
           </button>
 
-          {/* Install PWA Button (Desktop) */}
-          <span className="hidden sm:inline-flex">
+          {/* Install PWA Button (Desktop xl+) */}
+          <span className="hidden xl:inline-flex">
             <InstallAppButton language={language} variant="pill" />
           </span>
 
           {/* Nepali Theme Toggle Switch (Sun & Moon of Nepal's Flag) */}
-          <div
-            className="inline-flex items-center justify-center shrink-0 text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition-colors"
-            title={theme === 'dark' ? lightLabel : darkLabel}
-          >
+          <div className="inline-flex items-center justify-center shrink-0 text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition-colors">
             <NepaliThemeToggle
               variant="switch"
               size="sm"
-              transition="flag"
-              duration={1150}
+              transition="circle"
+              duration={420}
               attribute="data-theme"
               storageKey="ui-theme"
-              label={theme === 'dark' ? lightLabel : darkLabel}
+              labels={{ light: lightLabel, dark: darkLabel }}
               onThemeChange={(state) => {
                 document.documentElement.classList.toggle('dark', state.resolved === 'dark')
               }}
             />
           </div>
 
-          {/* GitHub Repo Button (Desktop) */}
+          {/* GitHub Repo Button (Desktop xl+) */}
           <a
             href="https://github.com/NischalAcharya060/Nepal-License-Checker"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 sm:inline-flex"
+            className="hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 xl:inline-flex"
             title="GitHub Repository & Contribute"
             aria-label="GitHub Repository"
           >
@@ -358,13 +383,13 @@ export default function Navbar({
             </svg>
           </a>
 
-          {/* Mobile Menu Hamburger Button (<sm) */}
+          {/* Mobile & Tablet Menu Hamburger Button (<xl) */}
           <button
             type="button"
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-expanded={isMobileMenuOpen}
             aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-            className="inline-flex h-8 w-8 min-[380px]:h-8.5 min-[380px]:w-8.5 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 sm:hidden cursor-pointer shrink-0"
+            className="inline-flex h-8 w-8 min-[380px]:h-8.5 min-[380px]:w-8.5 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 xl:hidden cursor-pointer shrink-0"
           >
             {isMobileMenuOpen ? (
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -382,9 +407,9 @@ export default function Navbar({
         </div>
       </div>
 
-      {/* Collapsible Mobile Menu Drawer (<sm) */}
+      {/* Collapsible Mobile & Tablet Menu Drawer (<xl) */}
       {isMobileMenuOpen && (
-        <div className="public-acrylic-modal border-x-0 border-b-0 border-t border-[var(--border-default)] px-3.5 py-3 sm:hidden animate-in fade-in slide-in-from-top-2 duration-200 max-h-[calc(100vh-60px)] overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="public-acrylic-modal border-x-0 border-b-0 border-t border-[var(--border-default)] px-3.5 py-3 xl:hidden animate-in fade-in slide-in-from-top-2 duration-200 max-h-[calc(100vh-60px)] overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div className="flex flex-col gap-2">
             {/* Quick Settings & Mode Switcher in Mobile Drawer */}
             <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 p-2">
@@ -401,11 +426,11 @@ export default function Navbar({
                 <NepaliThemeToggle
                   variant="switch"
                   size="sm"
-                  transition="flag"
-                  duration={1150}
+                  transition="circle"
+                  duration={420}
                   attribute="data-theme"
                   storageKey="ui-theme"
-                  label={theme === 'dark' ? lightLabel : darkLabel}
+                  labels={{ light: lightLabel, dark: darkLabel }}
                   onThemeChange={(state) => {
                     document.documentElement.classList.toggle('dark', state.resolved === 'dark')
                   }}
@@ -619,7 +644,7 @@ export default function Navbar({
                 </span>
                 <div className="flex flex-col">
                   <span className="text-xs font-bold text-[var(--text-primary)]">
-                    {language === 'ne' ? 'नागरिक समीक्षा (Testimonials)' : 'Reviews & Testimonials'}
+                    {language === 'ne' ? 'नागरिक समीक्षाहरू' : 'Reviews & Testimonials'}
                   </span>
                   <span className="text-[10px] text-[var(--text-secondary)]">
                     {language === 'ne' ? 'अन्य चालकहरूको अनुभव र मूल्याङ्कन हेर्नुहोस्' : 'See what drivers across Nepal are saying'}
@@ -678,7 +703,7 @@ export default function Navbar({
                   </span>
                   <div className="flex flex-col">
                     <span className="text-xs font-bold text-[var(--text-primary)]">
-                      {language === 'ne' ? 'परियोजनालाई सहयोग (Sponsor)' : 'Support this Project'}
+                      {language === 'ne' ? 'परियोजनालाई सहयोग' : 'Support this Project'}
                     </span>
                     <span className="text-[10px] text-[var(--text-secondary)]">
                       {language === 'ne'
@@ -702,7 +727,7 @@ export default function Navbar({
                     <line x1="9" y1="20" x2="15" y2="20" />
                     <line x1="12" y1="4" x2="12" y2="20" />
                   </svg>
-                  <span>{language === 'ne' ? 'अक्षरको आकार (Accessibility)' : 'Text Size & Readability'}</span>
+                  <span>{language === 'ne' ? 'अक्षरको आकार र पठनीयता' : 'Text Size & Readability'}</span>
                 </span>
                 <span className="text-[10px] font-semibold text-[var(--text-muted)]">
                   {fontSize === 'normal' ? '100%' : fontSize === 'lg' ? '112%' : '125%'}
@@ -713,8 +738,6 @@ export default function Navbar({
                   type="button"
                   onClick={() => {
                     setFontSize('normal')
-                    window.localStorage.removeItem('ui-font-size')
-                    document.documentElement.removeAttribute('data-font-size')
                   }}
                   className={`rounded-lg py-1.5 text-center text-[11px] font-semibold transition ${
                     fontSize === 'normal'
@@ -728,8 +751,6 @@ export default function Navbar({
                   type="button"
                   onClick={() => {
                     setFontSize('lg')
-                    window.localStorage.setItem('ui-font-size', 'lg')
-                    document.documentElement.setAttribute('data-font-size', 'lg')
                   }}
                   className={`rounded-lg py-1.5 text-center text-[11px] font-semibold transition ${
                     fontSize === 'lg'
@@ -743,8 +764,6 @@ export default function Navbar({
                   type="button"
                   onClick={() => {
                     setFontSize('xl')
-                    window.localStorage.setItem('ui-font-size', 'xl')
-                    document.documentElement.setAttribute('data-font-size', 'xl')
                   }}
                   className={`rounded-lg py-1.5 text-center text-[11px] font-semibold transition ${
                     fontSize === 'xl'
@@ -768,7 +787,7 @@ export default function Navbar({
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
                   <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
                 </svg>
-                <span>GitHub Repository</span>
+                <span>{language === 'ne' ? 'GitHub स्रोत कोड' : 'GitHub Repository'}</span>
               </a>
             </div>
           </div>

@@ -136,9 +136,12 @@ export default function EducationalSection({
 
             {tile.meta && (
               <div className="mt-3.5 rounded-xl border border-[var(--nepal-blue)]/25 bg-[var(--surface-primary)]/80 p-3 shadow-2xs">
-                <div className="flex items-center gap-2 text-xs font-semibold text-[var(--nepal-blue)]">
-                  <span className="inline-flex h-2 w-2 rounded-full bg-[var(--success)] animate-glow-pulse" />
-                  <span className="font-mono tabular-nums">{tile.meta}</span>
+                <div className="flex items-start gap-2 text-xs font-semibold text-[var(--nepal-blue)]">
+                  <span className="mt-1 inline-flex h-2 w-2 shrink-0 rounded-full bg-[var(--success)]" />
+                  <span className="font-mono tabular-nums leading-snug">
+                    <span>{lastUpdatedLabel}: </span>
+                    <span className="whitespace-nowrap">{lastUpdatedDisplay}</span>
+                  </span>
                 </div>
                 {tile.metaSub && <div className="mt-1 font-mono tabular-nums text-xs text-[var(--text-secondary)]">{tile.metaSub}</div>}
               </div>
@@ -204,15 +207,26 @@ export default function EducationalSection({
           </button>
         </div>
         <div className="flex flex-wrap gap-1.5">
-          {[
-            { label: 'Kathmandu Valley', detail: 'Ekantakuna, Thulo Bharyang, Chabahil, Radhe Radhe' },
-            { label: 'Gandaki', detail: 'Pokhara, Kaski' },
-            { label: 'Lumbini', detail: 'Butwal, Rupandehi, Palpa' },
-            { label: 'Madhesh', detail: 'Janakpur, Birgunj, Lahan, Bardibas' },
-            { label: 'Koshi', detail: 'Itahari, Biratnagar, Birtamod Jhapa' },
-            { label: 'Bagmati (Outer)', detail: 'Chitwan, Bharatpur, Hetauda' },
-            { label: 'Karnali & Sudurpashchim', detail: 'Nepalgunj, Dhangadhi' },
-          ].map((region) => (
+          {(language === 'ne'
+            ? [
+                { label: 'काठमाडौं उपत्यका', detail: 'एकान्तकुना, ठूलोभर्‍याङ, चाबहिल, राधेराधे' },
+                { label: 'गण्डकी', detail: 'पोखरा, कास्की' },
+                { label: 'लुम्बिनी', detail: 'बुटवल, रूपन्देही, पाल्पा' },
+                { label: 'मधेश', detail: 'जनकपुर, वीरगञ्ज, लहान, बर्दिबास' },
+                { label: 'कोशी', detail: 'इटहरी, विराटनगर, बिर्तामोड झापा' },
+                { label: 'बागमती (बाहिरी)', detail: 'चितवन, भरतपुर, हेटौंडा' },
+                { label: 'कर्णाली र सुदूरपश्चिम', detail: 'नेपालगञ्ज, धनगढी' },
+              ]
+            : [
+                { label: 'Kathmandu Valley', detail: 'Ekantakuna, Thulo Bharyang, Chabahil, Radhe Radhe' },
+                { label: 'Gandaki', detail: 'Pokhara, Kaski' },
+                { label: 'Lumbini', detail: 'Butwal, Rupandehi, Palpa' },
+                { label: 'Madhesh', detail: 'Janakpur, Birgunj, Lahan, Bardibas' },
+                { label: 'Koshi', detail: 'Itahari, Biratnagar, Birtamod Jhapa' },
+                { label: 'Bagmati (Outer)', detail: 'Chitwan, Bharatpur, Hetauda' },
+                { label: 'Karnali & Sudurpashchim', detail: 'Nepalgunj, Dhangadhi' },
+              ]
+          ).map((region) => (
             <span
               key={region.label}
               className="inline-flex items-center gap-1 rounded-lg border border-[var(--border-default)]/60 bg-[var(--surface-primary)] px-2.5 py-1 text-[11px] font-medium text-[var(--text-secondary)] shadow-2xs"

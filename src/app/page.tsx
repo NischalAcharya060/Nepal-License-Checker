@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useSyncExternalStore } from 'react'
 import toast from 'react-hot-toast'
 import Navbar from '@/components/Navbar'
 import HeroHeader from '@/components/HeroHeader'
@@ -51,6 +51,29 @@ function readViewParam() {
   }
 }
 
+function getStoredHomeLanguageSnapshot(): Language {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const urlLang = params.get('lang')
+    if (urlLang === 'ne' || urlLang === 'en') return urlLang
+    const savedLang = window.localStorage.getItem('ui-language')
+    if (savedLang === 'ne' || savedLang === 'en') return savedLang
+    if (navigator.language.startsWith('ne')) return 'ne'
+  } catch {
+    // Ignore
+  }
+  return 'en'
+}
+
+function subscribeToHomeLanguage(onChange: () => void) {
+  window.addEventListener('storage', onChange)
+  window.addEventListener('ui-language-change', onChange)
+  return () => {
+    window.removeEventListener('storage', onChange)
+    window.removeEventListener('ui-language-change', onChange)
+  }
+}
+
 export default function Home() {
   const [searchState, setSearchState] = useState<SearchState>('idle')
   const [result, setResult] = useState<LicenseData | null>(null)
@@ -74,20 +97,25 @@ export default function Home() {
     const v = readViewParam()
     return v === 'sponsor' || v === 'support' || v === 'donate'
   })
-  const [language, setLanguage] = useState<Language>(() => {
-    if (typeof window === 'undefined') return 'en'
+  const language = useSyncExternalStore(
+    subscribeToHomeLanguage,
+    getStoredHomeLanguageSnapshot,
+    () => 'en' as const
+  )
+  const setLanguage = useCallback((lang: Language) => {
     try {
-      const params = new URLSearchParams(window.location.search)
-      const urlLang = params.get('lang')
-      const savedLang = window.localStorage.getItem('ui-language')
-      if (urlLang === 'ne' || urlLang === 'en') return urlLang
-      if (savedLang === 'ne' || savedLang === 'en') return savedLang
-      if (navigator.language.startsWith('ne')) return 'ne'
+      window.localStorage.setItem('ui-language', lang)
+      applyLangToDocument(lang)
+      const url = new URL(window.location.href)
+      if (url.searchParams.has('lang')) {
+        url.searchParams.delete('lang')
+        window.history.replaceState({}, '', url.toString())
+      }
+      window.dispatchEvent(new Event('ui-language-change'))
     } catch {
       // Ignore
     }
-    return 'en'
-  })
+  }, [])
   const [externalNumber] = useState<string>(() => {
     if (typeof window === 'undefined') return ''
     try {
@@ -97,21 +125,24 @@ export default function Home() {
       return ''
     }
   })
-  const [lockoutUntil, setLockoutUntil] = useState<number | null>(() => {
-    if (typeof window === 'undefined') return null
-    try {
-      const stored = window.sessionStorage.getItem('nepal_license_lockout_until')
-      if (stored) {
-        const parsed = parseInt(stored, 10)
-        if (!isNaN(parsed) && parsed > Date.now()) {
-          return parsed
+  const [lockoutUntil, setLockoutUntil] = useState<number | null>(null)
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      try {
+        const stored = window.sessionStorage.getItem('nepal_license_lockout_until')
+        if (stored) {
+          const parsed = parseInt(stored, 10)
+          if (!isNaN(parsed) && parsed > Date.now()) {
+            setLockoutUntil(parsed)
+          }
         }
+      } catch {
+        // Ignore
       }
-    } catch {
-      // Ignore
-    }
-    return null
-  })
+    }, 0)
+    return () => window.clearTimeout(timer)
+  }, [])
 
   // Clean up shortcut-only params so a refresh does not reopen a modal.
   useEffect(() => {
@@ -129,7 +160,6 @@ export default function Home() {
   const copy = translations[language]
 
   useEffect(() => {
-    window.localStorage.setItem('ui-language', language)
     applyLangToDocument(language)
   }, [language])
 
@@ -471,7 +501,7 @@ export default function Home() {
   }, [])
 
   return (
-    <main className="public-canvas relative min-h-screen overflow-hidden print:bg-white print:bg-none print:min-h-0 print:overflow-visible print:static">
+    <main className="public-canvas relative min-h-screen overflow-x-clip print:bg-white print:bg-none print:min-h-0 print:overflow-visible print:static">
       {/* Offline / connection-lost notice */}
       <OfflineBanner language={language} />
 

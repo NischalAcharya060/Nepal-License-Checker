@@ -1039,6 +1039,7 @@ export default function RootLayout({
           <Toaster
             position="top-center"
             containerClassName="print:hidden"
+            containerStyle={{ top: 72 }}
             toastOptions={{
               duration: 4000,
               style: {

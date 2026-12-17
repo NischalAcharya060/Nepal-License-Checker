@@ -373,10 +373,10 @@ export default function LicenseNotificationCard({
               <polyline points="12 6 12 12 16 14" />
             </svg>
             <span>{copy.nextScrapeLabel}</span>
-          </span>
+          </span>{' '}
           <span className="font-semibold text-[var(--text-primary)]">
             {formattedNextRun}
-          </span>
+          </span>{' '}
           {timeUntilNextRun && (
             <span className="rounded-full bg-[var(--nepal-blue)]/10 px-2 py-0.5 text-[11px] font-bold text-[var(--nepal-blue)]">
               {timeUntilNextRun}

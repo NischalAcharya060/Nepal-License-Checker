@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useRef, useEffect } from 'react'
+import { useState, useCallback, useRef, useEffect, useSyncExternalStore } from 'react'
 import toast from 'react-hot-toast'
 import { validateLicenseNumber, formatLicenseNumber } from '@/utils/validation'
 import { devanagariToAsciiDigits } from '@/utils/sanitize'
@@ -18,6 +18,37 @@ interface LicenseFormProps {
 }
 
 const RECENT_SEARCHES_KEY = 'nepal_license_recent_history_v1'
+const EMPTY_RECENT_SEARCHES: string[] = []
+let cachedRecentRaw: string | null = null
+let cachedRecentList: string[] = EMPTY_RECENT_SEARCHES
+
+function getRecentSearchesSnapshot(): string[] {
+  try {
+    const raw = localStorage.getItem(RECENT_SEARCHES_KEY)
+    if (raw === cachedRecentRaw) return cachedRecentList
+    cachedRecentRaw = raw
+    if (raw) {
+      const parsed = JSON.parse(raw)
+      if (Array.isArray(parsed)) {
+        cachedRecentList = parsed.slice(0, 5)
+        return cachedRecentList
+      }
+    }
+    cachedRecentList = EMPTY_RECENT_SEARCHES
+    return EMPTY_RECENT_SEARCHES
+  } catch {
+    return EMPTY_RECENT_SEARCHES
+  }
+}
+
+function subscribeToRecentSearches(onChange: () => void) {
+  window.addEventListener('storage', onChange)
+  window.addEventListener('nlc-recent-searches-change', onChange)
+  return () => {
+    window.removeEventListener('storage', onChange)
+    window.removeEventListener('nlc-recent-searches-change', onChange)
+  }
+}
 
 export default function LicenseForm({
   onSubmit,
@@ -28,13 +59,11 @@ export default function LicenseForm({
   externalNumber,
   lockoutUntil,
 }: LicenseFormProps) {
-  const [now, setNow] = useState(() => Date.now())
+  const [now, setNow] = useState(0)
 
   useEffect(() => {
-    if (!lockoutUntil || lockoutUntil <= Date.now()) {
-      return
-    }
-
+    if (!lockoutUntil) return
+    const initTimer = setTimeout(() => setNow(Date.now()), 0)
     const timer = setInterval(() => {
       const current = Date.now()
       setNow(current)
@@ -48,7 +77,10 @@ export default function LicenseForm({
       }
     }, 1000)
 
-    return () => clearInterval(timer)
+    return () => {
+      clearTimeout(initTimer)
+      clearInterval(timer)
+    }
   }, [lockoutUntil])
 
   const formatCountdown = (totalSecs: number) => {
@@ -69,21 +101,11 @@ export default function LicenseForm({
   const [isScanModalOpen, setIsScanModalOpen] = useState(false)
   const [searchSource, setSearchSource] = useState<'manual' | 'scanner'>('manual')
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0)
-  const [recentSearches, setRecentSearches] = useState<string[]>(() => {
-    if (typeof window === 'undefined') return []
-    try {
-      const stored = localStorage.getItem(RECENT_SEARCHES_KEY)
-      if (stored) {
-        const parsed = JSON.parse(stored)
-        if (Array.isArray(parsed)) {
-          return parsed.slice(0, 5)
-        }
-      }
-    } catch {
-      // LocalStorage access might fail in privacy modes
-    }
-    return []
-  })
+  const recentSearches = useSyncExternalStore(
+    subscribeToRecentSearches,
+    getRecentSearchesSnapshot,
+    () => EMPTY_RECENT_SEARCHES
+  )
   const inputRef = useRef<HTMLInputElement>(null)
   const debounceTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
   const loadingInterval = useRef<ReturnType<typeof setInterval> | null>(null)
@@ -165,17 +187,17 @@ export default function LicenseForm({
   const saveRecentSearch = (num: string) => {
     try {
       const updated = [num, ...recentSearches.filter((n) => n !== num)].slice(0, 5)
-      setRecentSearches(updated)
       localStorage.setItem(RECENT_SEARCHES_KEY, JSON.stringify(updated))
+      window.dispatchEvent(new Event('nlc-recent-searches-change'))
     } catch {
       // Ignore storage errors
     }
   }
 
   const clearRecentSearches = () => {
-    setRecentSearches([])
     try {
       localStorage.removeItem(RECENT_SEARCHES_KEY)
+      window.dispatchEvent(new Event('nlc-recent-searches-change'))
     } catch {
       // Ignore
     }
@@ -461,7 +483,7 @@ export default function LicenseForm({
               <button
                 type="submit"
                 disabled={loading || isLockedOut || !!error || !licenseNumber}
-                className="inline-flex h-12 flex-1 sm:flex-initial sm:min-w-[155px] items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-6 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--nepal-blue-dark)] hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:bg-[var(--text-muted)] disabled:shadow-none sm:h-[54px] cursor-pointer"
+                className="inline-flex h-12 flex-1 sm:flex-initial sm:min-w-[155px] items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-6 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--nepal-blue-dark)] hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-slate-700/80 dark:disabled:text-slate-300 disabled:shadow-none sm:h-[54px] cursor-pointer"
               >
                 {isLockedOut ? (
                   <span className="flex items-center gap-1.5 font-mono text-white/95">

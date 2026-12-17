@@ -641,7 +641,7 @@ export default function OcrScannerModal({
               <h2 className="text-sm min-[380px]:text-base sm:text-lg font-bold text-[var(--text-primary)] leading-snug truncate">
                 {modalTitle}
               </h2>
-              <p className="text-[11px] min-[380px]:text-xs text-[var(--text-muted)] line-clamp-1">
+              <p className="text-[11px] min-[380px]:text-xs text-[var(--text-muted)] leading-snug">
                 {modalSubtitle}
               </p>
             </div>
