@@ -43,7 +43,15 @@ XX-XX-XXXXXXXX
 - Payment receipt from application
 
 ## Supported Vehicle Categories
-A, B, C, C1, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z and sub-categories
+All 22 official Nepal DOTM license classes with minimum age limits and vehicle icons:
+- Age 16+: A (Motorcycle/Scooter/Moped), K (Scooter/Moped gearless)
+- Age 18+: B (Car/Jeep/Delivery Van)
+- Age 21+: C (Tempo/Auto-Rickshaw), C1 (E-Rickshaw), D (Power Tiller), E (Tractor), F (Minibus/Mini Truck), G (Truck/Bus/Lorry), H/H1/H2 (Dozer & Road Roller), I/I1/I2/I3 (Crane, Fire Brigade, Loader), J/J1–J5 (Excavator, Backhoe Loader, Grader, Forklift, Other Heavy Equipment)
+
+## Online License Application (eDLVRS Guide — /apply)
+- Dedicated bilingual (/apply) directory for Nepal's province-wise Electronic Driving License & Vehicle Registration System (eDLVRS)
+- Links to edlvrs.dotm.gov.np and all 7 official provincial portals (Koshi, Madhesh, Bagmati, Gandaki, Lumbini, Karnali, Sudurpashchim)
+- Explains the transition from legacy applydlnew.dotm.gov.np, documents needed, age eligibility, and 4-step online application workflow
 
 ## Privacy & Security
 - No sign-up or account required
@@ -60,6 +68,8 @@ A, B, C, C1, D, E, F, G, H, I, J, K, L, M, N, O, P, Q, R, S, T, U, V, W, X, Y, Z
 - **Q**: Is my information safe? **A**: License numbers are used only for lookups and not stored or sold.
 
 ## Related Resources
+- Apply Online (eDLVRS Guide): https://license-checker.acharyanischal.com.np/apply
+- Official eDLVRS Gateway (All Provinces): https://edlvrs.dotm.gov.np/
 - DOTM Official Site: https://dotm.gov.np
 - DOTM Printed Licenses: https://dotm.gov.np/category/details-of-printed-licenses/
 - Developer Portfolio: https://acharyanischal.com.np

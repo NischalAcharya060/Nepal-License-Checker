@@ -16,6 +16,8 @@ Enter your license number in format XX-XX-XXXXXXXX (Office-District-Number) and 
 
 ## Links
 - Homepage: https://license-checker.acharyanischal.com.np
+- Apply Online (eDLVRS Guide): https://license-checker.acharyanischal.com.np/apply
 - Check license: https://license-checker.acharyanischal.com.np/?number=XX-XX-XXXXXXXX
-- Official source: https://dotm.gov.np/category/details-of-printed-licenses/
+- Official print source: https://dotm.gov.np/category/details-of-printed-licenses/
+- Official eDLVRS gateway: https://edlvrs.dotm.gov.np/
 - Developer: https://acharyanischal.com.np

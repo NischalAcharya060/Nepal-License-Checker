@@ -168,6 +168,22 @@ export default function Navbar({
 
         {/* Quick Actions & Navigation */}
         <div className="flex items-center justify-end gap-1 min-[380px]:gap-1.5 sm:gap-2 shrink-0">
+          {/* Apply Online (eDLVRS) link (Desktop lg+) */}
+          <Link
+            href="/apply"
+            prefetch={false}
+            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-indigo-500 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 active:scale-95 lg:inline-flex"
+            title={language === 'ne' ? 'अनलाइन सवारी चालक अनुमतिपत्र आवेदन (eDLVRS)' : 'Apply for Driving License Online (eDLVRS)'}
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-500" aria-hidden="true">
+              <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+              <polyline points="14 2 14 8 20 8" />
+              <line x1="12" y1="18" x2="12" y2="12" />
+              <line x1="9" y1="15" x2="15" y2="15" />
+            </svg>
+            <span>{language === 'ne' ? 'अनलाइन आवेदन' : 'Apply Online'}</span>
+          </Link>
+
           {/* Offices Directory button (Desktop lg+) */}
           <button
             type="button"
@@ -500,6 +516,36 @@ export default function Navbar({
                 </div>
               </div>
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--nepal-blue)]">
+                <polyline points="9 18 15 12 9 6" />
+              </svg>
+            </Link>
+
+            {/* Apply Online (eDLVRS) Link (Mobile) */}
+            <Link
+              href="/apply"
+              prefetch={false}
+              onClick={() => setIsMobileMenuOpen(false)}
+              className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-indigo-500 hover:bg-indigo-500/10 active:scale-[0.99]"
+            >
+              <div className="flex items-center gap-2.5">
+                <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="12" y1="18" x2="12" y2="12" />
+                    <line x1="9" y1="15" x2="15" y2="15" />
+                  </svg>
+                </span>
+                <div className="flex flex-col">
+                  <span className="text-xs font-bold text-[var(--text-primary)]">
+                    {language === 'ne' ? 'अनलाइन आवेदन (eDLVRS)' : 'Apply Online (eDLVRS)'}
+                  </span>
+                  <span className="text-[10px] text-[var(--text-secondary)]">
+                    {language === 'ne' ? 'सबै ७ प्रदेशको पोर्टल, उमेर योग्यता र कागजात' : 'All 7 province portals, eligibility & guide'}
+                  </span>
+                </div>
+              </div>
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--text-muted)]">
                 <polyline points="9 18 15 12 9 6" />
               </svg>
             </Link>

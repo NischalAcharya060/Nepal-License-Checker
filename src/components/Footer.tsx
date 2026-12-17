@@ -228,6 +228,20 @@ export default function Footer({
               <span>{isNe ? 'लाइसेन्स जाँच्नुहोस्' : 'Check a License'}</span>
             </button>
 
+            <Link
+              href="/apply"
+              prefetch={false}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 transition hover:bg-indigo-500/20 active:scale-95 shadow-2xs"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+              </svg>
+              <span>{isNe ? 'अनलाइन आवेदन (eDLVRS)' : 'Apply Online (eDLVRS)'}</span>
+            </Link>
+
             {onOpenNpm && (
               <button
                 type="button"
@@ -331,7 +345,21 @@ export default function Footer({
               <span>{isNe ? 'सेवा तथा उपकरणहरू' : 'Services & Tools'}</span>
             </div>
             <ul className="space-y-2 text-xs">
-              {onOpenNpm && (
+              <Link
+              href="/apply"
+              prefetch={false}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 transition hover:bg-indigo-500/20 active:scale-95 shadow-2xs"
+            >
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+                <line x1="12" y1="18" x2="12" y2="12" />
+                <line x1="9" y1="15" x2="15" y2="15" />
+              </svg>
+              <span>{isNe ? 'अनलाइन आवेदन (eDLVRS)' : 'Apply Online (eDLVRS)'}</span>
+            </Link>
+
+            {onOpenNpm && (
                 <li>
                   <button
                     type="button"
@@ -343,6 +371,21 @@ export default function Footer({
                   </button>
                 </li>
               )}
+              <li>
+                <Link
+                  href="/apply"
+                  prefetch={false}
+                  className="group flex items-center gap-2 text-left font-medium text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition w-full"
+                >
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-500 shrink-0 transition-transform group-hover:scale-110" aria-hidden="true">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                    <line x1="12" y1="18" x2="12" y2="12" />
+                    <line x1="9" y1="15" x2="15" y2="15" />
+                  </svg>
+                  <span>{isNe ? 'अनलाइन आवेदन गाइड (eDLVRS)' : 'Apply Online Guide (eDLVRS)'}</span>
+                </Link>
+              </li>
               <li>
                 <button
                   type="button"
@@ -438,6 +481,17 @@ export default function Footer({
               <span>{isNe ? 'सरकारी तथा आधिकारिक पोर्टलहरू' : 'Official Portals'}</span>
             </div>
             <ul className="space-y-2 text-xs">
+              <li>
+                <a
+                  href="https://edlvrs.dotm.gov.np/"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="group flex items-center justify-between text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-medium"
+                >
+                  <span className="truncate">{isNe ? 'eDLVRS (सबै प्रदेश आवेदन पोर्टल)' : 'eDLVRS (All Provinces Portal)'}</span>
+                  <span className="text-[10px] text-[var(--text-muted)] group-hover:text-[var(--nepal-blue)] transition">↗</span>
+                </a>
+              </li>
               <li>
                 <a
                   href="https://dotm.gov.np"

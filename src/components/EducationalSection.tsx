@@ -198,17 +198,27 @@ export default function EducationalSection({
               </p>
             </div>
           </div>
-          <button
-            type="button"
-            onClick={onOpenOffices}
-            className="inline-flex items-center justify-center gap-1.5 self-start sm:self-auto rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue-soft)]/60 px-3 py-1.5 text-xs font-bold text-[var(--nepal-blue)] transition hover:bg-[var(--nepal-blue)] hover:text-white active:scale-95 cursor-pointer shadow-2xs"
-          >
-            <span>{language === 'ne' ? 'सबै २५+ कार्यालय विवरण' : 'View All 25+ Offices'}</span>
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-              <line x1="5" y1="12" x2="19" y2="12" />
-              <polyline points="12 5 19 12 12 19" />
-            </svg>
-          </button>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            <Link
+              href="/apply"
+              prefetch={false}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-bold text-indigo-600 dark:text-indigo-400 transition hover:bg-indigo-500 hover:text-white active:scale-95 shadow-2xs"
+            >
+              <span>{language === 'ne' ? 'अनलाइन आवेदन (eDLVRS)' : 'Apply Online (eDLVRS)'}</span>
+              <span aria-hidden="true">→</span>
+            </Link>
+            <button
+              type="button"
+              onClick={onOpenOffices}
+              className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue-soft)]/60 px-3 py-1.5 text-xs font-bold text-[var(--nepal-blue)] transition hover:bg-[var(--nepal-blue)] hover:text-white active:scale-95 cursor-pointer shadow-2xs"
+            >
+              <span>{language === 'ne' ? 'सबै २५+ कार्यालय विवरण' : 'View All 25+ Offices'}</span>
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                <line x1="5" y1="12" x2="19" y2="12" />
+                <polyline points="12 5 19 12 12 19" />
+              </svg>
+            </button>
+          </div>
         </div>
         <div className="flex flex-wrap gap-1.5">
           {(language === 'ne'

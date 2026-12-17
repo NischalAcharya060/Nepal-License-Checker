@@ -957,6 +957,14 @@ export const metadata: Metadata = {
     'लाइसेन्स प्रिंट चेक',
     'नेपाली लाइसेन्स चेक',
     'सवारी चालक अनुमति पत्र खोजी',
+    // Online Application (eDLVRS) & Category Eligibility
+    'dotm online driving license form',
+    'edlvrs dotm gov np',
+    'edlvrs nepal',
+    'apply driving license nepal online',
+    'online driving license form nepal',
+    'अनलाइन सवारी चालक अनुमतिपत्र फारम',
+    'नेपाल लाइसेन्स अनलाइन आवेदन',
   ],
   authors: [
     { name: 'Nischal Acharya', url: 'https://acharyanischal.com.np/' },
