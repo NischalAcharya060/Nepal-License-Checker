@@ -136,6 +136,10 @@ export default function LicenseResult({
 
   const officeInfo = getTransportOfficeByOfficeName(result?.office)
   const categoryList = parseCategoryCodes(result?.category || '')
+  const primaryOfficeTel = (() => {
+    const clean = officeInfo?.phone?.split('/')[0]?.trim().replace(/[^0-9+]/g, '')
+    return clean ? `tel:${clean}` : null
+  })()
 
   const displayOfficeName = officeInfo
     ? (language === 'ne' ? officeInfo.nameNe : officeInfo.nameEn)
@@ -345,7 +349,18 @@ export default function LicenseResult({
                 </div>
                 {officeInfo.phone && (
                   <div className="mt-1 text-xs text-[var(--text-secondary)]">
-                    {copy.officePhoneLabel}: <span className="font-mono">{officeInfo.phone}</span>
+                    {copy.officePhoneLabel}:{' '}
+                    {primaryOfficeTel ? (
+                      <a
+                        href={primaryOfficeTel}
+                        className="inline-flex items-center gap-1 font-mono font-semibold text-emerald-600 dark:text-emerald-400 hover:underline"
+                        title={language === 'ne' ? 'फोन गर्नुहोस्' : 'Call transport office'}
+                      >
+                        {officeInfo.phone}
+                      </a>
+                    ) : (
+                      <span className="font-mono">{officeInfo.phone}</span>
+                    )}
                   </div>
                 )}
               </div>
@@ -548,12 +563,25 @@ export default function LicenseResult({
                       <span>{language === 'ne' ? officeInfo.addressNe : officeInfo.addressEn}</span>
                     </span>
                     {officeInfo.phone && (
-                      <span className="inline-flex items-center gap-1.5">
-                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
-                          <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
-                        </svg>
-                        <span className="font-mono tabular-nums">{officeInfo.phone}</span>
-                      </span>
+                      primaryOfficeTel ? (
+                        <a
+                          href={primaryOfficeTel}
+                          className="inline-flex items-center gap-1.5 rounded-md border border-emerald-500/25 bg-emerald-500/10 px-2 py-0.5 font-mono tabular-nums font-semibold text-emerald-700 dark:text-emerald-300 transition hover:bg-emerald-500/20"
+                          title={language === 'ne' ? 'कार्यालयमा फोन गर्नुहोस्' : 'Tap to call transport office'}
+                        >
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                          </svg>
+                          <span>{officeInfo.phone}</span>
+                        </a>
+                      ) : (
+                        <span className="inline-flex items-center gap-1.5">
+                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
+                            <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z" />
+                          </svg>
+                          <span className="font-mono tabular-nums">{officeInfo.phone}</span>
+                        </span>
+                      )
                     )}
                     <span className="rounded bg-[var(--nepal-blue-soft)] px-2 py-0.5 font-semibold text-[var(--nepal-blue)]">
                       {language === 'ne' ? officeInfo.provinceNe : officeInfo.provinceEn}
@@ -612,19 +640,65 @@ export default function LicenseResult({
 
             {/* Mandatory Documents Checklist */}
             <div className="rounded-xl border border-[var(--info-border)] bg-[var(--info-bg)] p-4">
-              <div className="mb-2 flex items-center gap-2">
+              <div className="mb-2.5 flex items-center gap-2">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--nepal-blue)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
                   <polyline points="22 4 12 14.01 9 11.01" />
                 </svg>
                 <h3 className="text-sm font-bold text-[var(--info-text)]">{copy.whatToBringTitle}</h3>
               </div>
-              <ul className="space-y-1.5 pl-6 text-xs text-[var(--info-text)] sm:text-sm">
-                {copy.requiredDocs.map((doc, idx) => (
-                  <li key={idx} className="list-disc">
-                    {doc}
-                  </li>
-                ))}
+              <ul className="space-y-2 text-xs text-[var(--info-text)] sm:text-sm">
+                {copy.requiredDocs.map((doc, idx) => {
+                  const docBadge =
+                    idx === 0
+                      ? {
+                          bg: 'bg-sky-500/15 border-sky-500/30 text-sky-600 dark:text-sky-400',
+                          icon: (
+                            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                              <rect x="2" y="4" width="20" height="16" rx="2" />
+                              <circle cx="8" cy="11" r="2.2" />
+                              <path d="M5.5 16c.6-1.4 1.8-2 2.5-2s1.9.6 2.5 2" />
+                              <line x1="13.5" y1="9.5" x2="19" y2="9.5" />
+                              <line x1="13.5" y1="13" x2="18" y2="13" />
+                            </svg>
+                          ),
+                        }
+                      : idx === 1
+                        ? {
+                            bg: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-600 dark:text-emerald-400',
+                            icon: (
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1Z" />
+                                <path d="M8 8h8" />
+                                <path d="M8 12h8" />
+                                <path d="M8 16h5" />
+                              </svg>
+                            ),
+                          }
+                        : {
+                            bg: 'bg-amber-500/15 border-amber-500/30 text-amber-600 dark:text-amber-400',
+                            icon: (
+                              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                <rect x="2" y="5" width="20" height="14" rx="2" />
+                                <line x1="2" y1="10" x2="22" y2="10" />
+                                <line x1="6" y1="15" x2="10" y2="15" />
+                                <line x1="14" y1="15" x2="18" y2="15" />
+                              </svg>
+                            ),
+                          }
+
+                  return (
+                    <li
+                      key={idx}
+                      className="flex items-center gap-2.5 rounded-lg border border-[var(--info-border)]/70 bg-[var(--surface-primary)]/70 px-3 py-2 shadow-2xs"
+                    >
+                      <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${docBadge.bg}`}>
+                        {docBadge.icon}
+                      </span>
+                      <span className="font-medium leading-snug">{doc}</span>
+                    </li>
+                  )
+                })}
               </ul>
             </div>
 

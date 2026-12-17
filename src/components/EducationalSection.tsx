@@ -31,6 +31,7 @@ export default function EducationalSection({
   const infoTiles = [
     {
       key: 'format',
+      iconClass: 'border-sky-500/25 bg-sky-500/12 text-sky-600 dark:text-sky-400',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <rect x="2" y="5" width="20" height="14" rx="2" />
@@ -46,6 +47,7 @@ export default function EducationalSection({
     },
     {
       key: 'collection',
+      iconClass: 'border-rose-500/25 bg-rose-500/12 text-rose-600 dark:text-rose-400',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z" />
@@ -61,6 +63,7 @@ export default function EducationalSection({
     },
     {
       key: 'source',
+      iconClass: 'border-emerald-500/25 bg-emerald-500/12 text-emerald-600 dark:text-emerald-400',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -75,6 +78,7 @@ export default function EducationalSection({
     },
     {
       key: 'recent',
+      iconClass: 'border-amber-500/25 bg-amber-500/12 text-amber-600 dark:text-amber-400',
       icon: (
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
           <circle cx="12" cy="12" r="10" />
@@ -113,7 +117,7 @@ export default function EducationalSection({
             }`}
             style={{ animationDelay: `${i * 0.06}s` }}
           >
-            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-xl bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] transition-transform duration-200 group-hover:scale-110 shadow-2xs">
+            <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-110 shadow-2xs ${tile.iconClass}`}>
               {tile.icon}
             </div>
 

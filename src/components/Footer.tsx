@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect, useSyncExternalStore } from 'react'
+import { useState, useEffect, useMemo, useSyncExternalStore } from 'react'
 import { createPortal } from 'react-dom'
 import Image from 'next/image'
 import Link from 'next/link'
@@ -48,6 +48,8 @@ export default function Footer({
 }: FooterProps) {
   const [isDocsModalOpen, setIsDocsModalOpen] = useState(false)
   const [isCategoriesModalOpen, setIsCategoriesModalOpen] = useState(false)
+  const [categorySearch, setCategorySearch] = useState('')
+  const [categoryGroup, setCategoryGroup] = useState<'all' | 'two-wheel' | 'light' | 'commercial' | 'heavy'>('all')
   const mounted = useSyncExternalStore(
     () => () => {},
     () => true,
@@ -111,6 +113,36 @@ export default function Footer({
 
   const isNe = language === 'ne'
   const currentYear = 2026
+
+  const allCategories = useMemo(() => Object.values(VEHICLE_CATEGORIES), [])
+
+  const categoryGroups = useMemo(() => {
+    const groups: Record<'two-wheel' | 'light' | 'commercial' | 'heavy', Set<string>> = {
+      'two-wheel': new Set(['A', 'K']),
+      light: new Set(['B', 'C', 'C1', 'D', 'E']),
+      commercial: new Set(['F', 'G']),
+      heavy: new Set(['H', 'H1', 'H2', 'I', 'I1', 'I2', 'I3', 'J', 'J1', 'J2', 'J3', 'J4', 'J5']),
+    }
+    return groups
+  }, [])
+
+  const filteredCategories = useMemo(() => {
+    const q = categorySearch.trim().toLowerCase()
+    return allCategories.filter((cat) => {
+      if (categoryGroup !== 'all' && !categoryGroups[categoryGroup].has(cat.code)) {
+        return false
+      }
+      if (!q) return true
+      return (
+        cat.code.toLowerCase().includes(q) ||
+        cat.nameEn.toLowerCase().includes(q) ||
+        cat.nameNe.includes(q) ||
+        cat.vehiclesEn.toLowerCase().includes(q) ||
+        cat.vehiclesNe.includes(q) ||
+        String(cat.minAge).includes(q)
+      )
+    })
+  }, [allCategories, categoryGroup, categoryGroups, categorySearch])
 
   return (
     <footer className="w-full border-t border-[var(--border-default)] bg-[var(--surface-primary)] pt-10 pb-12 print:hidden text-xs text-[var(--text-secondary)]">
@@ -911,43 +943,133 @@ export default function Footer({
               </button>
             </div>
 
+            {/* Search & Group Filter Bar */}
+            <div className="border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/35 px-4 sm:px-6 py-3 space-y-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-center gap-2.5">
+                <div className="relative flex-1">
+                  <svg
+                    width="15"
+                    height="15"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)]"
+                    aria-hidden="true"
+                  >
+                    <circle cx="11" cy="11" r="8" />
+                    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                  </svg>
+                  <input
+                    type="text"
+                    value={categorySearch}
+                    onChange={(e) => setCategorySearch(e.target.value)}
+                    placeholder={isNe ? 'कोड (जस्तै A, J1) वा सवारीको नाम खोज्नुहोस्...' : 'Search by code (e.g. A, C1, J2) or vehicle name...'}
+                    className="h-9 w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] pl-9 pr-8 text-xs outline-none transition focus:border-[var(--nepal-blue)] focus:ring-2 focus:ring-[var(--nepal-blue)]/20"
+                  />
+                  {categorySearch && (
+                    <button
+                      type="button"
+                      onClick={() => setCategorySearch('')}
+                      aria-label={isNe ? 'खोज मेटाउनुहोस्' : 'Clear search'}
+                      className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-full p-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                    >
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
+                        <line x1="18" y1="6" x2="6" y2="18" />
+                        <line x1="6" y1="6" x2="18" y2="18" />
+                      </svg>
+                    </button>
+                  )}
+                </div>
+                <span className="hidden sm:inline-flex items-center rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-1.5 font-mono text-[11px] font-semibold text-[var(--text-secondary)] shrink-0">
+                  {isNe ? `${filteredCategories.length} / ${allCategories.length} वर्ग` : `${filteredCategories.length} of ${allCategories.length} categories`}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
+                {[
+                  { id: 'all' as const, labelEn: 'All Classes', labelNe: 'सबै वर्ग', count: allCategories.length },
+                  { id: 'two-wheel' as const, labelEn: '2-Wheelers (A, K)', labelNe: 'दुई पाङ्ग्रे (A, K)', count: categoryGroups['two-wheel'].size },
+                  { id: 'light' as const, labelEn: 'Light & 3-Wheel (B–E)', labelNe: 'साना तथा कृषि (B–E)', count: categoryGroups.light.size },
+                  { id: 'commercial' as const, labelEn: 'Bus & Truck (F, G)', labelNe: 'बस तथा ट्रक (F, G)', count: categoryGroups.commercial.size },
+                  { id: 'heavy' as const, labelEn: 'Heavy Equipment (H–J5)', labelNe: 'हेभी मेसिनरी (H–J5)', count: categoryGroups.heavy.size },
+                ].map((tab) => {
+                  const isActive = categoryGroup === tab.id
+                  return (
+                    <button
+                      key={tab.id}
+                      type="button"
+                      onClick={() => setCategoryGroup(tab.id)}
+                      className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-[11px] font-bold transition shrink-0 cursor-pointer border ${
+                        isActive
+                          ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue)] text-white shadow-2xs'
+                          : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:border-[var(--nepal-blue)]/50 hover:text-[var(--text-primary)]'
+                      }`}
+                    >
+                      <span>{isNe ? tab.labelNe : tab.labelEn}</span>
+                      <span className={`font-mono text-[10px] ${isActive ? 'text-white/85' : 'text-[var(--text-muted)]'}`}>
+                        ({tab.count})
+                      </span>
+                    </button>
+                  )
+                })}
+              </div>
+            </div>
+
             {/* Grid of Categories */}
             <div className="p-4 sm:p-6 overflow-y-auto flex-1 overscroll-contain">
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
-                {Object.values(VEHICLE_CATEGORIES).map((cat) => (
-                  <div
-                    key={cat.code}
-                    className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-3 sm:p-3.5 hover:border-[var(--nepal-blue)]/40 transition"
-                  >
-                    <div className="flex items-center gap-2.5 mb-1.5">
-                      <span className="flex h-7 min-w-7 px-1 shrink-0 items-center justify-center rounded-lg bg-[var(--nepal-blue)] text-white font-mono font-extrabold text-xs shadow-2xs">
-                        {cat.code}
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <span className="font-bold text-xs text-[var(--text-primary)] block leading-tight">
-                          {isNe ? cat.nameNe : cat.nameEn}
-                        </span>
-                        <span className="text-[10px] font-semibold text-[var(--text-muted)]">
-                          {isNe ? `न्यूनतम उमेर: ${cat.minAge} वर्ष` : `Min. Age: ${cat.minAge}+ yrs`}
-                        </span>
-                      </div>
-                      <span
-                        className="flex h-8 w-10 shrink-0 items-center justify-center rounded-md border"
-                        style={{
-                          borderColor: `${cat.color}45`,
-                          backgroundColor: `${cat.color}16`,
-                        }}
-                        aria-hidden="true"
+              {filteredCategories.length === 0 ? (
+                <div className="py-10 text-center text-xs sm:text-sm text-[var(--text-muted)]">
+                  {isNe ? 'तपाईंले खोज्नुभएको वर्ग फेला परेन।' : 'No vehicle category matched your filter.'}
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
+                  {filteredCategories.map((cat) => {
+                    const ageBadgeClass =
+                      cat.minAge <= 16
+                        ? 'border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
+                        : cat.minAge <= 18
+                          ? 'border-sky-500/30 bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                          : 'border-amber-500/30 bg-amber-500/12 text-amber-700 dark:text-amber-300'
+
+                    return (
+                      <div
+                        key={cat.code}
+                        className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-3 sm:p-3.5 hover:border-[var(--nepal-blue)]/40 transition flex flex-col justify-between"
                       >
-                        <VehicleCategoryIcon icon={cat.icon} className="h-5 w-7" />
-                      </span>
-                    </div>
-                    <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
-                      {isNe ? cat.vehiclesNe : cat.vehiclesEn}
-                    </p>
-                  </div>
-                ))}
-              </div>
+                        <div className="flex items-center gap-2.5 mb-2">
+                          <span className="flex h-7 min-w-7 px-1 shrink-0 items-center justify-center rounded-lg bg-[var(--nepal-blue)] text-white font-mono font-extrabold text-xs shadow-2xs">
+                            {cat.code}
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <span className="font-bold text-xs text-[var(--text-primary)] block leading-tight">
+                              {isNe ? cat.nameNe : cat.nameEn}
+                            </span>
+                            <span className={`mt-1 inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-bold leading-none ${ageBadgeClass}`}>
+                              {isNe ? `न्यूनतम उमेर ${cat.minAge}+ वर्ष` : `Min. Age ${cat.minAge}+ yrs`}
+                            </span>
+                          </div>
+                          <span
+                            className="flex h-8 w-10 shrink-0 items-center justify-center rounded-md border"
+                            style={{
+                              borderColor: `${cat.color}45`,
+                              backgroundColor: `${cat.color}16`,
+                            }}
+                            aria-hidden="true"
+                          >
+                            <VehicleCategoryIcon icon={cat.icon} className="h-5 w-7" />
+                          </span>
+                        </div>
+                        <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
+                          {isNe ? cat.vehiclesNe : cat.vehiclesEn}
+                        </p>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Footer */}
