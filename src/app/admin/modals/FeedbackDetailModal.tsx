@@ -79,6 +79,55 @@ const QUICK_TEMPLATES = [
         textNe: 'तपाईंको सोधपुछबारे थप जाँच गर्नका लागि कृपया तपाईंको आवेदन/टोकन नम्बर, दर्ता भएको मोबाइल नम्बर, वा बायोमेट्रिक प्रमाणीकरण मिति उपलब्ध गराउन सक्नुहुन्छ? तपाईंले यसै इमेलमा सिधै जवाफ पठाउन सक्नुहुन्छ।',
         status: 'in_progress' as FeedbackStatus,
     },
+    {
+        label: 'Pre-System / Old Record',
+        badge: 'Resolved',
+        text: 'If you applied for your driving license before this system was launched, your license may have already been printed. However, your license number may not be available in our system because we do not have records from previous dates.\n\nPlease note that this is not the official government portal for driving license services. It is only a license status-checking platform designed to help users check their license status.\n\nYou can directly visit your respective Transport Management Office to inquire about your license status and get further information.',
+        textNe: 'यदि तपाईंले यो प्रणाली सञ्चालनमा आउनुभन्दा अगाडि नै सवारी चालक अनुमतिपत्रका लागि आवेदन दिनुभएको हो भने, तपाईंको लाइसेन्स छापिइसकेको हुन सक्छ। तर, पुराना मितिहरूको विवरण हाम्रो प्रणालीमा उपलब्ध नभएकाले तपाईंको लाइसेन्स नम्बर यहाँ देखिएको नहुन सक्छ।\n\nकृपया ध्यान दिनुहोस्, यो सवारी चालक अनुमतिपत्रसम्बन्धी सरकारी आधिकारिक पोर्टल होइन। यो केवल लाइसेन्सको अवस्था (छापिएको वा नछापिएको) जाँच गर्न सहयोग गर्ने एउटा प्लेटफर्म मात्र हो।\n\nआफ्नो लाइसेन्सको अवस्थाबारे थप जानकारी लिन तपाईं आफ्नो सम्बन्धित यातायात व्यवस्था कार्यालयमा सिधै सम्पर्क गर्न वा कार्यालयमा उपस्थित भई बुझ्न सक्नुहुन्छ।',
+        status: 'resolved' as FeedbackStatus,
+    },
+    {
+        label: 'DOB Correction',
+        badge: 'Resolved',
+        text: 'This system does not provide services for correcting date of birth on driving licenses. To correct your date of birth, kindly visit your respective Transport Management Office with the necessary documents. They will guide you through the correction process.',
+        textNe: 'यस प्रणालीबाट सवारी चालक अनुमतिपत्रमा जन्ममिति सच्याउने सेवा उपलब्ध छैन। जन्ममिति सच्याउन आवश्यक कागजातसहित आफ्नो सम्बन्धित यातायात व्यवस्था कार्यालयमा जानुहोस्। त्यहाँबाट तपाईंलाई आवश्यक प्रक्रिया र जानकारी उपलब्ध गराइनेछ।',
+        status: 'resolved' as FeedbackStatus,
+    },
+    {
+        label: 'Printing Delay',
+        badge: 'In Progress',
+        text: 'Your driving license smart card is currently in the printing queue at the central Department of Transport Management (DoTM) facility. You can continue tracking its status through our portal. We will notify you as soon as there is any status update.\n\nWe understand your concern regarding the delay in printing your license. However, please note that this platform is only a driving license status checker, not an official government portal. We do not handle the printing process or have any control over printing schedules.\n\nFor further information regarding the printing delay, you can contact or directly visit your respective Transport Management Office.',
+        textNe: 'तपाईंको सवारी चालक अनुमतिपत्रको स्मार्ट कार्ड हाल यातायात व्यवस्था विभागको केन्द्रीय कार्यालयमा छपाइको प्रतीक्षामा रहेको छ। तपाईं हाम्रो पोर्टलमार्फत आफ्नो लाइसेन्सको अवस्था जाँच गरिरहन सक्नुहुन्छ। अवस्थाबारे कुनै नयाँ जानकारी प्राप्त हुनासाथ हामी तपाईंलाई सूचित गर्नेछौँ।\n\nलाइसेन्स छपाइमा भएको ढिलाइप्रति हामी तपाईंको चिन्ता बुझ्छौँ। तर, कृपया ध्यान दिनुहोस्, यो प्लेटफर्म केवल सवारी चालक अनुमतिपत्रको अवस्था जाँच गर्ने माध्यम मात्र हो, सरकारी आधिकारिक पोर्टल होइन। हामीले लाइसेन्स छपाइ गर्ने वा छपाइ प्रक्रियालाई नियन्त्रण गर्ने काम गर्दैनौँ।\n\nछपाइमा भएको ढिलाइबारे थप जानकारी लिन आफ्नो सम्बन्धित यातायात व्यवस्था कार्यालयमा सम्पर्क गर्नुहोस् वा सिधै कार्यालयमा गएर बुझ्नुहोस्।',
+        status: 'in_progress' as FeedbackStatus,
+    },
+    {
+        label: 'Not Printed / Backlog',
+        badge: 'In Progress',
+        text: 'Your driving license is currently in the printing queue at the central Department of Transport Management (DoTM) facility. This does not necessarily mean there is any problem with your license. Printing may take time due to processing delays or a backlog.\n\nPlease note that our platform only provides license status-checking services. We do not handle or control the printing process.\n\nYou can contact or visit your respective Transport Management Office for more details. We will notify you as soon as your license status is updated.',
+        textNe: 'तपाईंको सवारी चालक अनुमतिपत्र हाल यातायात व्यवस्था विभागको केन्द्रीय कार्यालयमा छपाइको प्रतीक्षामा रहेको छ। यसको अर्थ तपाईंको लाइसेन्समा कुनै समस्या छ भन्ने होइन। प्रक्रिया पूरा हुन समय लाग्ने वा छपाइको चाप बढी हुने कारणले ढिलाइ भएको हुन सक्छ।\n\nकृपया ध्यान दिनुहोस्, हाम्रो प्लेटफर्मले लाइसेन्सको अवस्था जाँच गर्ने सेवा मात्र प्रदान गर्दछ। हामीले लाइसेन्स छपाइ गर्ने वा छपाइ प्रक्रियालाई नियन्त्रण गर्ने काम गर्दैनौँ।\n\nथप जानकारीका लागि आफ्नो सम्बन्धित यातायात व्यवस्था कार्यालयमा सम्पर्क गर्नुहोस् वा सिधै कार्यालयमा जानुहोस्। लाइसेन्सको अवस्थामा कुनै परिवर्तन आएमा हामी तपाईंलाई सूचित गर्नेछौँ।',
+        status: 'in_progress' as FeedbackStatus,
+    },
+    {
+        label: 'Ask Trial Date',
+        badge: 'In Progress',
+        text: 'When did you pass your driving license trial examination? Please share the date so we can better understand your issue and guide you accordingly.\n\nAlso, please note that this is not an official government portal. Our platform is only a driving license status checker that provides information based on publicly available data from the Department of Transport Management (DoTM). We do not manage license records or control the license issuance and printing process.',
+        textNe: 'तपाईंले सवारी चालक अनुमतिपत्रको ट्रायल परीक्षा कहिले पास गर्नुभएको हो? कृपया मिति उपलब्ध गराउनुहोस्, जसले गर्दा हामी तपाईंको समस्या अझ राम्ररी बुझेर उपयुक्त मार्गदर्शन गर्न सकौँ।\n\nसाथै, कृपया ध्यान दिनुहोस् कि यो सरकारी आधिकारिक पोर्टल होइन। हाम्रो प्लेटफर्म यातायात व्यवस्था विभाग (DoTM) बाट सार्वजनिक रूपमा उपलब्ध विवरणका आधारमा लाइसेन्सको अवस्था जाँच गर्ने सेवा मात्र हो। हामीले लाइसेन्सको अभिलेख व्यवस्थापन गर्ने वा लाइसेन्स जारी तथा छपाइ प्रक्रियालाई नियन्त्रण गर्ने काम गर्दैनौँ।',
+        status: 'in_progress' as FeedbackStatus,
+    },
+    {
+        label: 'Describe Issue',
+        badge: 'In Progress',
+        text: 'To help us investigate your inquiry further, could you please describe your issue in detail?',
+        textNe: 'तपाईंको समस्याबारे थप जानकारी लिन कृपया आफ्नो समस्या विस्तृत रूपमा बताइदिनुहोस्।',
+        status: 'in_progress' as FeedbackStatus,
+    },
+    {
+        label: 'Maintenance Notice',
+        badge: 'Resolved',
+        text: '📢 Scheduled Maintenance Notice\n\nWe are currently receiving a high number of daily requests, so we are upgrading and migrating our website to a new hosting server to improve performance, stability, and reliability.\n\nAs part of this process, our website will be temporarily unavailable for approximately 1 hour tomorrow.\n\nWe apologize for the inconvenience and appreciate your patience and understanding.\n\nThank you for using our Driving License Status Checker!\n— Team License Checker',
+        textNe: '📢 निर्धारित मर्मतसम्भार सूचना\n\nहामीले दैनिक रूपमा धेरै अनुरोधहरू प्राप्त गरिरहेका छौँ। त्यसैले वेबसाइटको कार्यक्षमता, गति र स्थिरता अझ राम्रो बनाउन हाल हामी वेबसाइटलाई नयाँ होस्टिङ सर्भरमा स्थानान्तरण गर्दैछौँ।\n\nयस प्रक्रियाका कारण भोलि करिब १ घण्टाका लागि हाम्रो वेबसाइट अस्थायी रूपमा बन्द रहनेछ।\n\nयसबाट पर्न जाने असुविधाप्रति हामी क्षमाप्रार्थी छौँ। तपाईंहरूको धैर्यता र सहयोगका लागि धन्यवाद।\n\nहाम्रो Driving License Status Checker प्रयोग गर्नुभएकोमा धन्यवाद!\n— Team License Checker',
+        status: 'resolved' as FeedbackStatus,
+    },
 ]
 
 export default function FeedbackDetailModal({
