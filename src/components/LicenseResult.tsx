@@ -6,6 +6,7 @@ import toast from 'react-hot-toast'
 import { formatDate } from '@/utils/helpers'
 import { getTransportOfficeByOfficeName } from '@/lib/offices'
 import { parseCategoryCodes } from '@/lib/categories'
+import VehicleCategoryIcon from '@/components/VehicleCategoryIcon'
 import { SearchState, LicenseData } from '@/app/page'
 import type { LicenseResultCopy, NotificationCopy } from '@/lib/i18n'
 import LicenseNotificationCard from '@/components/LicenseNotificationCard'
@@ -570,7 +571,7 @@ export default function LicenseResult({
                   <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                     {categoryList.map((cat) => (
                       <div key={cat.code} className="flex items-center gap-2.5 rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] p-2.5">
-                        <span className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md bg-[var(--nepal-blue)] font-mono text-sm font-bold text-white">
+                        <span className="flex h-8 min-w-8 px-1 flex-shrink-0 items-center justify-center rounded-md bg-[var(--nepal-blue)] font-mono text-xs font-bold text-white">
                           {cat.code}
                         </span>
                         <div className="min-w-0 flex-1">
@@ -581,6 +582,16 @@ export default function LicenseResult({
                             {language === 'ne' ? cat.vehiclesNe : cat.vehiclesEn}
                           </div>
                         </div>
+                        <span
+                          className="flex h-9 w-11 flex-shrink-0 items-center justify-center rounded-lg border"
+                          style={{
+                            borderColor: `${cat.color}45`,
+                            backgroundColor: `${cat.color}16`,
+                          }}
+                          aria-hidden="true"
+                        >
+                          <VehicleCategoryIcon icon={cat.icon} className="h-6 w-8" />
+                        </span>
                       </div>
                     ))}
                   </div>
@@ -896,10 +907,18 @@ export default function LicenseResult({
                     {result.category || '—'}
                   </div>
                   {categoryList.length > 0 && (
-                    <ul className="text-[10px] text-gray-800 list-disc pl-3.5 space-y-0.5 mt-0.5">
+                    <ul className="text-[10px] text-gray-800 list-none space-y-1 mt-1">
                       {categoryList.map((cat) => (
-                        <li key={cat.code}>
-                          <strong>Category {cat.code}:</strong> {cat.nameEn} ({cat.nameNe})
+                        <li key={cat.code} className="flex items-center gap-1.5">
+                          <span
+                            className="inline-flex h-4 w-5 shrink-0 items-center justify-center rounded border border-gray-300 bg-slate-50"
+                            aria-hidden="true"
+                          >
+                            <VehicleCategoryIcon icon={cat.icon} className="h-3.5 w-4.5" />
+                          </span>
+                          <span>
+                            <strong>Category {cat.code}:</strong> {cat.nameEn} ({cat.nameNe})
+                          </span>
                         </li>
                       ))}
                     </ul>

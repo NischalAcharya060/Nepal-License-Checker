@@ -8,6 +8,7 @@ import { SdkCodeIcon } from '@/components/SdkLogos'
 import { useSwipeDownToClose } from '@/hooks/useSwipeDownToClose'
 import type { Language } from '@/lib/i18n'
 import { VEHICLE_CATEGORIES } from '@/lib/categories'
+import VehicleCategoryIcon from '@/components/VehicleCategoryIcon'
 import { formatNepalDateTime, formatTimeUntil } from '@/lib/cronHelper'
 
 interface FooterProps {
@@ -861,7 +862,7 @@ export default function Footer({
           />
           <div
             style={categoriesSwipe.modalStyle}
-            className="public-acrylic-modal relative flex flex-col w-full max-w-2xl max-h-[83vh] sm:max-h-[85vh] overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
+            className="public-acrylic-modal relative flex flex-col w-full max-w-6xl max-h-[85vh] sm:max-h-[90vh] overflow-hidden rounded-t-[24px] sm:rounded-2xl pb-[max(1rem,env(safe-area-inset-bottom))] sm:pb-0"
             onClick={(e) => e.stopPropagation()}
           >
             {/* Mobile handle indicator & Swipe Down zone */}
@@ -911,19 +912,34 @@ export default function Footer({
             </div>
 
             {/* Grid of Categories */}
-            <div className="p-5 sm:p-6 overflow-y-auto flex-1 overscroll-contain">
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
+            <div className="p-4 sm:p-6 overflow-y-auto flex-1 overscroll-contain">
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
                 {Object.values(VEHICLE_CATEGORIES).map((cat) => (
                   <div
                     key={cat.code}
                     className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-3 sm:p-3.5 hover:border-[var(--nepal-blue)]/40 transition"
                   >
                     <div className="flex items-center gap-2.5 mb-1.5">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[var(--nepal-blue)] text-white font-mono font-extrabold text-xs shadow-2xs">
+                      <span className="flex h-7 min-w-7 px-1 shrink-0 items-center justify-center rounded-lg bg-[var(--nepal-blue)] text-white font-mono font-extrabold text-xs shadow-2xs">
                         {cat.code}
                       </span>
-                      <span className="font-bold text-xs text-[var(--text-primary)]">
-                        {isNe ? cat.nameNe : cat.nameEn}
+                      <div className="min-w-0 flex-1">
+                        <span className="font-bold text-xs text-[var(--text-primary)] block leading-tight">
+                          {isNe ? cat.nameNe : cat.nameEn}
+                        </span>
+                        <span className="text-[10px] font-semibold text-[var(--text-muted)]">
+                          {isNe ? `न्यूनतम उमेर: ${cat.minAge} वर्ष` : `Min. Age: ${cat.minAge}+ yrs`}
+                        </span>
+                      </div>
+                      <span
+                        className="flex h-8 w-10 shrink-0 items-center justify-center rounded-md border"
+                        style={{
+                          borderColor: `${cat.color}45`,
+                          backgroundColor: `${cat.color}16`,
+                        }}
+                        aria-hidden="true"
+                      >
+                        <VehicleCategoryIcon icon={cat.icon} className="h-5 w-7" />
                       </span>
                     </div>
                     <p className="text-[11px] text-[var(--text-secondary)] leading-relaxed">
