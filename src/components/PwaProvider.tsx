@@ -139,7 +139,25 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
       (window.location.search.includes('enable_sw=1') ||
         process.env.NEXT_PUBLIC_ENABLE_SW === 'true')
 
-    if (process.env.NODE_ENV !== 'production' && !allowSwInDev) return
+    if (process.env.NODE_ENV !== 'production' && !allowSwInDev) {
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker
+          .getRegistrations()
+          .then(async (regs) => {
+            if (regs.length === 0) return
+            await Promise.all(regs.map((r) => r.unregister()))
+            if ('caches' in window) {
+              const keys = await caches.keys()
+              await Promise.all(
+                keys.filter((k) => k.startsWith('nlc-')).map((k) => caches.delete(k))
+              )
+            }
+            window.location.reload()
+          })
+          .catch(() => undefined)
+      }
+      return
+    }
     if (!('serviceWorker' in navigator)) return
 
     let cancelled = false

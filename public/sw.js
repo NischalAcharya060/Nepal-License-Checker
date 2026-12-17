@@ -9,7 +9,9 @@
  *  - never cached     : non-GET requests, cross-origin requests, video/audio
  */
 
-const VERSION = 'v13'
+const VERSION = 'v14'
+const IS_LOCALHOST =
+  self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1'
 const PRECACHE = `nlc-precache-${VERSION}`
 const PAGES = `nlc-pages-${VERSION}`
 const ASSETS = `nlc-assets-${VERSION}`
@@ -224,6 +226,9 @@ self.addEventListener('install', (event) => {
             .catch(() => undefined)
         )
       )
+      if (IS_LOCALHOST) {
+        await self.skipWaiting()
+      }
     })()
   )
 })
@@ -239,6 +244,9 @@ self.addEventListener('activate', (event) => {
         await self.registration.navigationPreload.disable().catch(() => undefined)
       }
       await self.clients.claim()
+      if (IS_LOCALHOST) {
+        await self.skipWaiting()
+      }
     })()
   )
 })
@@ -269,6 +277,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.origin !== self.location.origin) return
+  if (IS_LOCALHOST && url.pathname.startsWith('/_next/')) return
   if (isHeavyMedia(url)) return
 
   // 1. NEVER intercept OAuth / auth redirects or dynamic auth endpoints in the service worker.
