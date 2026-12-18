@@ -11,7 +11,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import toast from 'react-hot-toast'
-import { useTheme } from 'nepali-theme-toggle/react'
+import { useTheme } from '@/lib/theme'
 
 interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>
@@ -87,9 +87,9 @@ export function PwaProvider({ children }: { children: React.ReactNode }) {
   const isInstalled = useSyncExternalStore(subscribeToDisplayMode, getStandaloneSnapshot, () => false)
   const isOnline = useSyncExternalStore(subscribeToConnection, getOnlineSnapshot, () => true)
   const isIos = useState(() => isIosBrowser())[0]
-  const { theme: resolvedTheme } = useTheme({ storageKey: 'ui-theme', attribute: 'data-theme' })
+  const { theme: resolvedTheme } = useTheme()
 
-  // Keep `.dark` class and PWA dark/light manifest in sync with nepali-theme-toggle.
+  // Keep `.dark` class and PWA dark/light manifest in sync with theme state.
   useEffect(() => {
     const isDark = resolvedTheme === 'dark'
     document.documentElement.classList.toggle('dark', isDark)

@@ -1,8 +1,6 @@
 import type { Metadata, Viewport } from 'next'
 import { Plus_Jakarta_Sans, Mukta } from 'next/font/google'
 import './globals.css'
-import 'nepali-theme-toggle/styles.css'
-import { ThemeScript } from 'nepali-theme-toggle/react'
 import { Toaster } from 'react-hot-toast'
 import { getSiteUrl } from '@/lib/siteUrl'
 import { PwaProvider } from '@/components/PwaProvider'
@@ -40,9 +38,23 @@ const headInitScript = `
       document.documentElement.setAttribute('data-font-size', savedFont);
     }
   } catch {}
+  try {
+    const savedLang = localStorage.getItem('ui-language') || localStorage.getItem('nlc_language');
+    const resolvedLang = savedLang === 'ne' ? 'ne' : savedLang === 'en' ? 'en' : null;
+    if (resolvedLang) {
+      document.documentElement.setAttribute('lang', resolvedLang === 'ne' ? 'ne-NP' : 'en-NP');
+      document.documentElement.setAttribute('data-lang', resolvedLang);
+    }
+  } catch {}
 (() => {
   try {
-    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    let savedTheme = null;
+    try {
+      savedTheme = localStorage.getItem('ui-theme');
+    } catch {}
+    const resolvedTheme = savedTheme === 'light' ? 'light' : 'dark';
+    const isDark = resolvedTheme === 'dark';
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
     document.documentElement.classList.toggle('dark', isDark);
     const updateManifest = (dark) => {
       const link = document.querySelector('link[rel="manifest"]');
@@ -1018,20 +1030,24 @@ export default function RootLayout({
   children: React.ReactNode
 }) {
   return (
-    <html lang="en" className={`${plusJakartaSans.variable} ${mukta.variable}`} suppressHydrationWarning>
+    <html
+      lang="en"
+      data-theme="dark"
+      className={`${plusJakartaSans.variable} ${mukta.variable} dark`}
+      suppressHydrationWarning
+    >
       <head>
+        {/* prevent hydration mismatch */}
+        <script
+          suppressHydrationWarning
+          dangerouslySetInnerHTML={{ __html: headInitScript }}
+        />
         <GoogleTag />
         <meta name="google-adsense-account" content="ca-pub-6001804407427513" />
         <script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-6001804407427513"
           crossOrigin="anonymous"
-        />
-        <ThemeScript attribute="data-theme" storageKey="ui-theme" />
-        {/* prevent hydration mismatch */}
-        <script
-          suppressHydrationWarning
-          dangerouslySetInnerHTML={{ __html: headInitScript }}
         />
         <script
           type="application/ld+json"

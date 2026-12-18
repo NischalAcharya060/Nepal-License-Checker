@@ -8,6 +8,8 @@ import { useRouter } from 'next/navigation'
 import type { UserProfile, UserSavedLicense } from '@/lib/userAuth'
 import type { FeedbackItem } from '@/lib/feedback'
 import { FEEDBACK_CATEGORIES } from '@/lib/feedback'
+import LanguageToggle from '@/components/LanguageToggle'
+import { applyLanguageToDom, useLanguage } from '@/lib/language'
 
 // Helper to convert Nepali numerals to English numerals
 function nepaliToEnglishDigits(str: string): string {
@@ -30,7 +32,7 @@ export default function UserDashboardPage() {
     const router = useRouter()
     const [loadingUser, setLoadingUser] = useState(true)
     const [user, setUser] = useState<UserProfile | null>(null)
-    const [language, setLanguage] = useState<'en' | 'ne'>('en')
+    const { language, setLanguage } = useLanguage()
 
     // Active Tab: 'licenses' | 'support' | 'security'
     const [activeTab, setActiveTab] = useState<'licenses' | 'support' | 'security'>('licenses')
@@ -218,20 +220,10 @@ export default function UserDashboardPage() {
         }
     }, [deleteTarget, unsubscribeTarget, isAddModalOpen, isNewTicketModalOpen, isSetPasswordPromptOpen])
 
-    // Detect language from URL or local storage
+    // Sync <html lang> with selected language
     useEffect(() => {
-        if (typeof window !== 'undefined') {
-            const urlLang = new URLSearchParams(window.location.search).get('lang')
-            const saved = localStorage.getItem('nlc_language')
-            const targetLang = (urlLang === 'ne' || urlLang === 'en')
-                ? urlLang
-                : (saved === 'ne' || saved === 'en' ? saved : null)
-
-            queueMicrotask(() => {
-                if (targetLang) setLanguage(targetLang)
-            })
-        }
-    }, [])
+        applyLanguageToDom(language)
+    }, [language])
 
     // Load Authenticated User
     const fetchUser = useCallback(async () => {
@@ -1004,26 +996,11 @@ export default function UserDashboardPage() {
                     {/* Actions */}
                     <div className="flex items-center gap-2 sm:gap-3">
                         {/* Language Switch */}
-                        <div className="inline-flex items-center rounded-full border border-[var(--border-default)] bg-[var(--bg-secondary)] p-0.5 text-xs shadow-2xs">
-                            <button
-                                type="button"
-                                onClick={() => setLanguage('en')}
-                                className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
-                                    language === 'en' ? 'bg-[var(--nepal-blue)] text-white shadow-2xs' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                }`}
-                            >
-                                EN
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setLanguage('ne')}
-                                className={`rounded-full px-2.5 py-1 text-[10px] font-bold transition cursor-pointer ${
-                                    language === 'ne' ? 'bg-[var(--nepal-blue)] text-white shadow-2xs' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                                }`}
-                            >
-                                नेपाली
-                            </button>
-                        </div>
+                        <LanguageToggle
+                            value={language}
+                            onChange={setLanguage}
+                            size="sm"
+                        />
 
                         {/* Sign Out */}
                         <button

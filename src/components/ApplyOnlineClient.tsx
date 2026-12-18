@@ -1,9 +1,11 @@
 'use client'
 
-import { useState, useMemo, useEffect, useCallback, useSyncExternalStore } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
-import { NepaliThemeToggle } from 'nepali-theme-toggle/react'
+import LanguageToggle from '@/components/LanguageToggle'
+import ThemeToggle from '@/components/ThemeToggle'
+import { applyLanguageToDom, useLanguage } from '@/lib/language'
 import { VEHICLE_CATEGORIES } from '@/lib/categories'
 import { getAllTransportOffices } from '@/lib/offices'
 import VehicleCategoryIcon from '@/components/VehicleCategoryIcon'
@@ -12,7 +14,6 @@ import NepalProvinceMap, {
   type NepalProvinceKey,
 } from '@/components/NepalProvinceMap'
 import ScrollProgressButton from '@/components/ScrollProgressButton'
-import type { Language } from '@/lib/i18n'
 
 interface ProvincePortal {
   id: number
@@ -114,51 +115,12 @@ const PROVINCE_PORTALS: ProvincePortal[] = [
   },
 ]
 
-function getStoredLanguageSnapshot(): Language {
-  try {
-    const params = new URLSearchParams(window.location.search)
-    const urlLang = params.get('lang')
-    if (urlLang === 'ne' || urlLang === 'en') return urlLang
-    const saved = window.localStorage.getItem('ui-language')
-    if (saved === 'ne' || saved === 'en') return saved
-    if (navigator.language.startsWith('ne')) return 'ne'
-  } catch {
-    // Ignore
-  }
-  return 'en'
-}
-
-function subscribeToLanguage(onChange: () => void) {
-  window.addEventListener('storage', onChange)
-  window.addEventListener('ui-language-change', onChange)
-  return () => {
-    window.removeEventListener('storage', onChange)
-    window.removeEventListener('ui-language-change', onChange)
-  }
-}
-
 export default function ApplyOnlineClient() {
-  const language = useSyncExternalStore(
-    subscribeToLanguage,
-    getStoredLanguageSnapshot,
-    () => 'en' as const
-  )
-
-  const setLanguage = useCallback((lang: Language) => {
-    try {
-      window.localStorage.setItem('ui-language', lang)
-      document.documentElement.setAttribute('lang', lang === 'ne' ? 'ne-NP' : 'en-NP')
-      window.dispatchEvent(new Event('ui-language-change'))
-    } catch {
-      // Ignore
-    }
-  }, [])
+  const { language, setLanguage, isNe } = useLanguage()
 
   useEffect(() => {
-    document.documentElement.setAttribute('lang', language === 'ne' ? 'ne-NP' : 'en-NP')
+    applyLanguageToDom(language)
   }, [language])
-
-  const isNe = language === 'ne'
 
   const [officeQuery, setOfficeQuery] = useState('')
   const [selectedMapProvince, setSelectedMapProvince] = useState<NepalProvinceKey>('bagmati')
@@ -395,7 +357,7 @@ export default function ApplyOnlineClient() {
             <Link
               href="/"
               prefetch={false}
-              className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-[var(--nepal-blue)] bg-[var(--nepal-blue)] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--nepal-blue-mid)] active:scale-95"
+              className="hidden h-8 items-center gap-1.5 rounded-full border border-[var(--nepal-blue)] bg-[var(--nepal-blue)] px-3 text-[11px] font-bold text-white shadow-xs transition hover:bg-[var(--nepal-blue-mid)] active:scale-95 sm:inline-flex whitespace-nowrap"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
@@ -404,50 +366,16 @@ export default function ApplyOnlineClient() {
               <span>{isNe ? 'प्रिन्ट जाँच गर्नुहोस्' : 'Check Print Status'}</span>
             </Link>
 
-            <div
-              className="inline-flex items-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 text-xs"
-              role="group"
-              aria-label="Language switch"
-            >
-              <button
-                type="button"
-                onClick={() => setLanguage('en')}
-                aria-pressed={language === 'en'}
-                className={`h-7 rounded-full px-2.5 text-[11px] font-semibold transition cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-[var(--nepal-blue)] text-white shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                onClick={() => setLanguage('ne')}
-                aria-pressed={language === 'ne'}
-                lang="ne"
-                className={`h-7 rounded-full px-2.5 text-[11px] font-semibold transition cursor-pointer ${
-                  language === 'ne'
-                    ? 'bg-[var(--nepal-red)] text-white shadow-xs'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-                }`}
-              >
-                नेपाली
-              </button>
-            </div>
+            <LanguageToggle
+              value={language}
+              onChange={setLanguage}
+              size="sm"
+            />
 
-            <div className="inline-flex items-center justify-center shrink-0 text-[var(--text-secondary)]">
-              <NepaliThemeToggle
-                variant="switch"
+            <div className="inline-flex items-center justify-center shrink-0">
+              <ThemeToggle
                 size="sm"
-                transition="circle"
-                duration={420}
-                attribute="data-theme"
-                storageKey="ui-theme"
                 labels={{ light: 'Light', dark: 'Dark' }}
-                onThemeChange={(state) => {
-                  document.documentElement.classList.toggle('dark', state.resolved === 'dark')
-                }}
               />
             </div>
           </div>
@@ -706,13 +634,36 @@ export default function ApplyOnlineClient() {
               </span>
             </div>
 
-            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/45 p-3 sm:p-5">
+            <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/45 p-3 sm:p-5 space-y-3">
               <NepalFullMapWithLabels
                 language={language}
                 selectedProvince={selectedMapProvince}
                 onSelectProvince={setSelectedMapProvince}
                 className="mx-auto w-full max-w-3xl h-auto select-none"
               />
+              <p className="flex items-center justify-center gap-1.5 text-center text-[11px] leading-relaxed text-[var(--text-muted)]">
+                <svg
+                  width="13"
+                  height="13"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="shrink-0 text-[var(--text-muted)]"
+                  aria-hidden="true"
+                >
+                  <circle cx="12" cy="12" r="10" />
+                  <line x1="12" y1="16" x2="12" y2="12" />
+                  <line x1="12" y1="8" x2="12.01" y2="8" />
+                </svg>
+                <span>
+                  {isNe
+                    ? 'नोट: यो प्रदेश छनोटको सहजताका लागि बनाइएको सांकेतिक नक्सा मोकअप मात्र हो — आधिकारिक वा भौगोलिक रूपमा वास्तविक नक्सा होइन।'
+                    : 'Note: This is an illustrative map mockup for quick province selection only — not an official or geographically exact map of Nepal.'}
+                </span>
+              </p>
             </div>
 
             {/* Selected Province Detail Bar */}

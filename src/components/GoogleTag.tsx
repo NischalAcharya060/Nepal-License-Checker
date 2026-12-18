@@ -7,6 +7,7 @@ const GTM_ID = (process.env.NEXT_PUBLIC_GTM_ID ?? 'GTM-W5CN6XTJ').trim()
 // Only tag high-value public pages; exclude auth, private dashboards, utility, legal, admin, and maintenance routes.
 const TRACKED_PUBLIC_PATHS = new Set([
   '/',
+  '/apply',
   '/updates',
   '/tutorial',
   '/developer',

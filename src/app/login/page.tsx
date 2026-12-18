@@ -5,13 +5,15 @@ import { useState, useEffect, useRef, useCallback } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
+import LanguageToggle from '@/components/LanguageToggle'
+import { applyLanguageToDom, useLanguage } from '@/lib/language'
 
 export default function LoginPage() {
     const router = useRouter()
     const [checkingAuth, setCheckingAuth] = useState(true)
 
-    // Language state
-    const [language, setLanguage] = useState<'en' | 'ne'>('en')
+    // Language state (synced globally via ui-language)
+    const { language, setLanguage } = useLanguage()
 
     // Mode: 'password' (Sign In) | 'otp' (Create Account / One-Time Code)
     const [mode, setMode] = useState<'password' | 'otp'>('password')
@@ -40,25 +42,22 @@ export default function LoginPage() {
 
     const codeInputRefs = useRef<(HTMLInputElement | null)[]>([])
 
-    // Detect language and mode from URL or local storage
+    // Detect mode from URL and sync <html lang>
+    useEffect(() => {
+        applyLanguageToDom(language)
+    }, [language])
+
     useEffect(() => {
         if (typeof window !== 'undefined') {
             const params = new URLSearchParams(window.location.search)
-            const urlLang = params.get('lang')
             const urlMode = params.get('mode')
             const urlTab = params.get('tab')
-
-            const savedLang = localStorage.getItem('nlc_language')
-            const targetLang = (urlLang === 'ne' || urlLang === 'en')
-                ? urlLang
-                : (savedLang === 'ne' || savedLang === 'en' ? savedLang : null)
 
             const targetMode = (urlMode === 'otp' || urlTab === 'signup' || urlTab === 'register')
                 ? 'otp'
                 : (urlMode === 'password' || urlTab === 'signin' || urlTab === 'login' ? 'password' : null)
 
             queueMicrotask(() => {
-                if (targetLang) setLanguage(targetLang)
                 if (targetMode) setMode(targetMode)
             })
         }
@@ -385,26 +384,11 @@ export default function LoginPage() {
                     </Link>
 
                     {/* Language Switch */}
-                    <div className="inline-flex items-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 text-xs shadow-2xs">
-                        <button
-                            type="button"
-                            onClick={() => setLanguage('en')}
-                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                                language === 'en' ? 'bg-[var(--nepal-blue)] text-white' : 'text-[var(--text-secondary)]'
-                            }`}
-                        >
-                            EN
-                        </button>
-                        <button
-                            type="button"
-                            onClick={() => setLanguage('ne')}
-                            className={`rounded-full px-2.5 py-1 text-[11px] font-bold transition cursor-pointer ${
-                                language === 'ne' ? 'bg-[var(--nepal-blue)] text-white' : 'text-[var(--text-secondary)]'
-                            }`}
-                        >
-                            नेपाली
-                        </button>
-                    </div>
+                    <LanguageToggle
+                        value={language}
+                        onChange={setLanguage}
+                        size="sm"
+                    />
                 </div>
 
                 {/* Wide 2-Column Authentication Paper Card */}

@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import LanguageToggle from '@/components/LanguageToggle'
 import type { Language } from '@/lib/i18n'
 import type { AnnouncementLevel } from '@/lib/systemMode'
 
@@ -176,30 +177,11 @@ export default function AnnouncementModal({
                 >
                   {badgeLabel}
                 </span>
-                <div className="inline-flex rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)]/60 p-0.5 text-[10px] font-bold">
-                  <button
-                    type="button"
-                    onClick={() => setModalLang('en')}
-                    className={`rounded-md px-2 py-0.5 transition cursor-pointer ${
-                      !isNe
-                        ? 'bg-[var(--nepal-blue)] text-white shadow-2xs'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    EN
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setModalLang('ne')}
-                    className={`rounded-md px-2 py-0.5 transition cursor-pointer ${
-                      isNe
-                        ? 'bg-[var(--nepal-blue)] text-white shadow-2xs'
-                        : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    }`}
-                  >
-                    नेपाली
-                  </button>
-                </div>
+                <LanguageToggle
+                  size="xs"
+                  value={modalLang}
+                  onChange={setModalLang}
+                />
               </div>
               <h2
                 id="public-announcement-modal-title"

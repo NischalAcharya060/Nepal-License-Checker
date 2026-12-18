@@ -4,7 +4,9 @@ import { useState, useEffect, useMemo, useRef, useSyncExternalStore } from 'reac
 import Link from 'next/link'
 import Image from 'next/image'
 import toast from 'react-hot-toast'
-import { NepaliThemeToggle } from 'nepali-theme-toggle/react'
+import LanguageToggle from '@/components/LanguageToggle'
+import ThemeToggle from '@/components/ThemeToggle'
+import { applyLanguageToDom, useLanguage } from '@/lib/language'
 import {
   getAllTransportOffices,
   getTransportOfficeByOfficeName,
@@ -199,26 +201,6 @@ function normalizeWebsiteHref(url: string): string {
   return url.startsWith('http') ? url : `https://${url}`
 }
 
-function getStoredLanguageSnapshot(): 'en' | 'ne' {
-  try {
-    const savedLang = window.localStorage.getItem('ui-language')
-    if (savedLang === 'ne' || savedLang === 'en') return savedLang
-    if (navigator.language.startsWith('ne')) return 'ne'
-  } catch {
-    // Ignore storage errors
-  }
-  return 'en'
-}
-
-function subscribeToLanguage(onChange: () => void) {
-  window.addEventListener('storage', onChange)
-  window.addEventListener('ui-language-change', onChange)
-  return () => {
-    window.removeEventListener('storage', onChange)
-    window.removeEventListener('ui-language-change', onChange)
-  }
-}
-
 const REFRESH_COOLDOWN_MS = 24 * 60 * 60 * 1000
 const REFRESH_STORAGE_KEY = 'nlc-updates-last-refresh-at'
 
@@ -273,11 +255,7 @@ interface ResolvedOfficeItem {
 const INITIAL_OFFICES_PREVIEW = 6
 
 export default function UpdatesPage() {
-  const language = useSyncExternalStore(
-    subscribeToLanguage,
-    getStoredLanguageSnapshot,
-    () => 'en' as const
-  )
+  const { language, setLanguage } = useLanguage()
   const lastManualRefreshAt = useSyncExternalStore(
     subscribeToRefreshAt,
     getStoredRefreshAtSnapshot,
@@ -297,7 +275,7 @@ export default function UpdatesPage() {
   const tabsSectionRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    document.documentElement.lang = language === 'ne' ? 'ne-NP' : 'en-NP'
+    applyLanguageToDom(language)
   }, [language])
 
   useEffect(() => {
@@ -309,16 +287,6 @@ export default function UpdatesPage() {
       window.clearInterval(interval)
     }
   }, [lastManualRefreshAt])
-
-  const handleLanguageToggle = (lang: 'en' | 'ne') => {
-    try {
-      window.localStorage.setItem('ui-language', lang)
-      document.documentElement.lang = lang === 'ne' ? 'ne-NP' : 'en-NP'
-      window.dispatchEvent(new Event('ui-language-change'))
-    } catch {
-      // Ignore
-    }
-  }
 
   const fetchMeta = async (bypassCache = false): Promise<boolean> => {
     try {
@@ -653,7 +621,7 @@ export default function UpdatesPage() {
               prefetch={false}
               title={language === 'ne' ? 'लाइसेन्स जाँच' : 'Check License'}
               aria-label={language === 'ne' ? 'लाइसेन्स जाँच' : 'Check License'}
-              className="inline-flex h-8 w-8 sm:h-auto sm:w-auto items-center justify-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] sm:px-3 sm:py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]"
+              className="inline-flex h-8 w-8 sm:w-auto items-center justify-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] sm:px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] shadow-2xs whitespace-nowrap"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
@@ -670,7 +638,7 @@ export default function UpdatesPage() {
               prefetch={false}
               title={language === 'ne' ? 'सहायता तथा प्रतिक्रिया' : 'Support & Feedback'}
               aria-label={language === 'ne' ? 'सहायता तथा प्रतिक्रिया' : 'Support & Feedback'}
-              className="inline-flex h-8 w-8 md:h-auto md:w-auto items-center justify-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] md:px-3 md:py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]"
+              className="inline-flex h-8 w-8 md:w-auto items-center justify-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] md:px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] shadow-2xs whitespace-nowrap"
             >
               <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
@@ -681,53 +649,19 @@ export default function UpdatesPage() {
             </Link>
 
             {/* Language Switcher */}
-            <div
-              className="inline-flex items-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 text-xs font-semibold"
-              role="group"
-              aria-label="Language switch"
-            >
-              <button
-                type="button"
-                aria-pressed={language === 'en'}
-                onClick={() => handleLanguageToggle('en')}
-                className={`rounded-full px-2 sm:px-2.5 py-1 text-[11px] transition cursor-pointer ${
-                  language === 'en'
-                    ? 'bg-[var(--nepal-blue)] text-white shadow-2xs'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-                }`}
-              >
-                EN
-              </button>
-              <button
-                type="button"
-                aria-pressed={language === 'ne'}
-                onClick={() => handleLanguageToggle('ne')}
-                lang="ne"
-                className={`rounded-full px-2 sm:px-2.5 py-1 text-[11px] transition cursor-pointer ${
-                  language === 'ne'
-                    ? 'bg-[var(--nepal-red)] text-white shadow-2xs'
-                    : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-                }`}
-              >
-                नेपाली
-              </button>
-            </div>
+            <LanguageToggle
+              value={language}
+              onChange={setLanguage}
+              size="sm"
+            />
 
-            {/* Theme Toggle (snappy circle transition + stable accessible labels) */}
-            <div className="inline-flex items-center justify-center text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition-colors">
-              <NepaliThemeToggle
-                variant="switch"
+            {/* Theme Toggle (custom Surya/Chandra circle ripple + accessible labels) */}
+            <div className="inline-flex items-center justify-center">
+              <ThemeToggle
                 size="sm"
-                transition="circle"
-                duration={420}
-                attribute="data-theme"
-                storageKey="ui-theme"
                 labels={{
                   light: language === 'ne' ? 'उज्यालो मोड' : 'Light Mode',
                   dark: language === 'ne' ? 'अँध्यारो मोड' : 'Dark Mode',
-                }}
-                onThemeChange={(state) => {
-                  document.documentElement.classList.toggle('dark', state.resolved === 'dark')
                 }}
               />
             </div>

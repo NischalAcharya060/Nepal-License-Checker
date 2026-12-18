@@ -5,7 +5,9 @@ import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
 import toast, { Toaster } from 'react-hot-toast'
-import { translations, type Language } from '@/lib/i18n'
+import { translations } from '@/lib/i18n'
+import LanguageToggle from '@/components/LanguageToggle'
+import { applyLanguageToDom, useLanguage } from '@/lib/language'
 import { formatLicenseNumber } from '@/utils/validation'
 import { sanitizeInput } from '@/utils/sanitize'
 
@@ -22,11 +24,11 @@ function UnsubscribeContent() {
   const searchParams = useSearchParams()
   const token = searchParams.get('token')
 
-  const [language, setLanguage] = useState<Language>(() => {
-    if (typeof window === 'undefined') return 'en'
-    const saved = window.localStorage.getItem('ui-language')
-    return saved === 'ne' || saved === 'en' ? saved : 'en'
-  })
+  const { language, setLanguage } = useLanguage()
+
+  useEffect(() => {
+    applyLanguageToDom(language)
+  }, [language])
 
   const [loading, setLoading] = useState(Boolean(token))
   const [data, setData] = useState<SubscriptionData | null>(null)
@@ -175,22 +177,11 @@ function UnsubscribeContent() {
     <div className="mx-auto w-full max-w-xl px-4 py-8 sm:py-14">
       {/* Language toggle */}
       <div className="mb-6 flex justify-end">
-        <div className="inline-flex rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-1 text-xs">
-          <button
-            type="button"
-            onClick={() => setLanguage('en')}
-            className={`rounded-lg px-2.5 py-1 font-bold transition ${language === 'en' ? 'bg-[var(--nepal-blue)] text-white shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
-          >
-            English
-          </button>
-          <button
-            type="button"
-            onClick={() => setLanguage('ne')}
-            className={`rounded-lg px-2.5 py-1 font-bold transition ${language === 'ne' ? 'bg-[var(--nepal-blue)] text-white shadow-sm' : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'}`}
-          >
-            नेपाली
-          </button>
-        </div>
+        <LanguageToggle
+          value={language}
+          onChange={setLanguage}
+          size="sm"
+        />
       </div>
 
       {/* Main card */}

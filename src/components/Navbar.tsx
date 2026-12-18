@@ -3,7 +3,9 @@
 import { useState, useEffect, useSyncExternalStore } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { NepaliThemeToggle, useTheme } from 'nepali-theme-toggle/react'
+import LanguageToggle from '@/components/LanguageToggle'
+import ThemeToggle from '@/components/ThemeToggle'
+import { useTheme } from '@/lib/theme'
 import InstallAppButton from '@/components/InstallAppButton'
 import { SdkCodeIcon } from '@/components/SdkLogos'
 import type { Language } from '@/lib/i18n'
@@ -57,7 +59,7 @@ export default function Navbar({
   onOpenNpm,
   onOpenSponsor,
 }: NavbarProps) {
-  const { theme } = useTheme({ storageKey: 'ui-theme', attribute: 'data-theme' })
+  const { theme } = useTheme()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [currentUser, setCurrentUser] = useState<{ email: string } | null>(null)
 
@@ -84,6 +86,7 @@ export default function Navbar({
         }
       })
       .catch(() => {})
+
     return () => {
       isMounted = false
     }
@@ -130,6 +133,9 @@ export default function Navbar({
     }
   }
 
+  const pillBaseClass =
+    'hidden h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] transition active:scale-95 whitespace-nowrap shadow-2xs'
+
   return (
     <nav className="public-acrylic-bar sticky top-0 z-40 shadow-2xs print:hidden">
       <div className="mx-auto flex w-full max-w-7xl lg:max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 py-2 sm:px-6 lg:px-8 sm:py-2.5">
@@ -172,10 +178,10 @@ export default function Navbar({
           <Link
             href="/apply"
             prefetch={false}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-indigo-500 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 active:scale-95 lg:inline-flex"
+            className={`${pillBaseClass} hover:border-indigo-500 hover:bg-indigo-500/10 hover:text-indigo-600 dark:hover:text-indigo-400 lg:inline-flex`}
             title={language === 'ne' ? 'अनलाइन सवारी चालक अनुमतिपत्र आवेदन (eDLVRS)' : 'Apply for Driving License Online (eDLVRS)'}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-500" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-indigo-500 shrink-0" aria-hidden="true">
               <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
               <polyline points="14 2 14 8 20 8" />
               <line x1="12" y1="18" x2="12" y2="12" />
@@ -188,9 +194,9 @@ export default function Navbar({
           <button
             type="button"
             onClick={onOpenOffices}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] hover:text-[var(--nepal-blue)] active:scale-95 lg:inline-flex cursor-pointer"
+            className={`${pillBaseClass} hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] hover:text-[var(--nepal-blue)] lg:inline-flex cursor-pointer`}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--nepal-blue)]" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--nepal-blue)] shrink-0" aria-hidden="true">
               <rect x="4" y="2" width="16" height="20" rx="2" ry="2" />
               <path d="M9 22v-4h6v4" />
               <path d="M8 6h.01M16 6h.01M12 6h.01M12 10h.01M12 14h.01M16 10h.01M16 14h.01M8 10h.01M8 14h.01" />
@@ -202,9 +208,9 @@ export default function Navbar({
           <button
             type="button"
             onClick={onOpenSms}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 active:scale-95 lg:inline-flex cursor-pointer"
+            className={`${pillBaseClass} hover:border-emerald-500 hover:bg-emerald-500/10 hover:text-emerald-600 dark:hover:text-emerald-400 lg:inline-flex cursor-pointer`}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-emerald-500 shrink-0" aria-hidden="true">
               <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
               <line x1="12" y1="18" x2="12.01" y2="18" />
             </svg>
@@ -216,10 +222,10 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenFeedback}
-              className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-sky-500 hover:bg-sky-500/10 hover:text-sky-600 dark:hover:text-sky-400 active:scale-95 lg:inline-flex cursor-pointer"
+              className={`${pillBaseClass} hover:border-sky-500 hover:bg-sky-500/10 hover:text-sky-600 dark:hover:text-sky-400 lg:inline-flex cursor-pointer`}
               title={language === 'ne' ? 'प्रतिक्रिया तथा सहायता' : 'Feedback & Support'}
             >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-sky-500" aria-hidden="true">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-sky-500 shrink-0" aria-hidden="true">
                 <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
               </svg>
               <span>{language === 'ne' ? 'प्रतिक्रिया' : 'Feedback'}</span>
@@ -233,10 +239,10 @@ export default function Navbar({
               const el = document.getElementById('testimonials')
               if (el) el.scrollIntoView({ behavior: 'smooth' })
             }}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:border-amber-500 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 active:scale-95 xl:inline-flex cursor-pointer"
+            className={`${pillBaseClass} hover:border-amber-500 hover:bg-amber-500/10 hover:text-amber-600 dark:hover:text-amber-400 xl:inline-flex cursor-pointer`}
             title={language === 'ne' ? 'नागरिक समीक्षा तथा अनुभवहरू' : 'Citizen Reviews & Testimonials'}
           >
-            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500" aria-hidden="true">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-amber-500 shrink-0" aria-hidden="true">
               <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
             </svg>
             <span>{language === 'ne' ? 'समीक्षाहरू' : 'Reviews'}</span>
@@ -247,10 +253,10 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenNpm}
-              className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 hover:text-[var(--nepal-blue)] active:scale-95 xl:inline-flex cursor-pointer group shadow-2xs"
+              className={`${pillBaseClass} hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 hover:text-[var(--nepal-blue)] xl:inline-flex cursor-pointer group`}
               title={language === 'ne' ? 'विकासकर्ता SDK तथा API' : 'Developer SDKs & API'}
             >
-              <SdkCodeIcon className="h-3.5 w-3.5 text-[var(--nepal-blue)] transition-transform group-hover:scale-110" />
+              <SdkCodeIcon className="h-3.5 w-3.5 text-[var(--nepal-blue)] transition-transform group-hover:scale-110 shrink-0" />
               <span>{language === 'ne' ? 'SDK प्याकेजहरू' : 'SDKs & API'}</span>
             </button>
           )}
@@ -260,7 +266,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenSponsor}
-              className="inline-flex h-8 w-8 min-[380px]:w-auto min-[380px]:h-auto items-center justify-center gap-1 min-[380px]:gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-2 min-[380px]:px-2.5 sm:px-3 py-1 sm:py-1.5 text-[11px] sm:text-xs font-bold text-rose-600 dark:text-rose-400 transition hover:bg-rose-500/20 active:scale-95 cursor-pointer group shadow-2xs shrink-0"
+              className="inline-flex h-8 w-8 min-[380px]:w-auto items-center justify-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-0 min-[380px]:px-2.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 transition hover:bg-rose-500/20 active:scale-95 cursor-pointer group shadow-2xs shrink-0 whitespace-nowrap"
               title={
                 language === 'ne'
                   ? 'परियोजनालाई .com डोमेन र होस्टिङका लागि सहयोग गर्नुहोस्'
@@ -285,7 +291,7 @@ export default function Navbar({
           <Link
             href={currentUser ? '/dashboard' : '/login'}
             prefetch={false}
-            className="hidden items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-1.5 text-xs font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 xl:inline-flex cursor-pointer shadow-2xs group"
+            className={`${pillBaseClass} hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] xl:inline-flex cursor-pointer group`}
             title={currentUser ? (language === 'ne' ? 'नागरिक ड्यासबोर्ड' : 'My Dashboard') : (language === 'ne' ? 'लगइन / दर्ता' : 'Sign In')}
           >
             {currentUser ? (
@@ -297,7 +303,7 @@ export default function Navbar({
               </>
             ) : (
               <>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--nepal-blue)] transition-transform group-hover:scale-110">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--nepal-blue)] transition-transform group-hover:scale-110 shrink-0">
                   <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
                   <circle cx="12" cy="7" r="4" />
                 </svg>
@@ -306,47 +312,20 @@ export default function Navbar({
             )}
           </Link>
 
-          {/* Language Switcher - compact, touch-friendly on all mobile screens */}
-          <div
-            className="inline-flex items-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 sm:p-1 text-xs shrink-0"
-            role="group"
-            aria-label="Language switch"
-          >
-            <button
-              type="button"
-              id="lang-en"
-              aria-pressed={language === 'en'}
-              onClick={() => setLanguage('en')}
-              className={`h-7 min-w-[28px] sm:min-h-[32px] sm:min-w-[32px] rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold transition active:scale-95 ${
-                language === 'en'
-                  ? 'bg-[var(--nepal-blue)] text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-              }`}
-            >
-              EN
-            </button>
-            <button
-              type="button"
-              id="lang-ne"
-              aria-pressed={language === 'ne'}
-              onClick={() => setLanguage('ne')}
-              lang="ne"
-              className={`h-7 min-w-[28px] sm:min-h-[32px] sm:min-w-[32px] rounded-full px-2 sm:px-2.5 py-0.5 sm:py-1 text-[11px] sm:text-xs font-semibold transition active:scale-95 ${
-                language === 'ne'
-                  ? 'bg-[var(--nepal-red)] text-white shadow-xs'
-                  : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-              }`}
-            >
-              <span className="sm:hidden">ने</span>
-              <span className="hidden sm:inline">नेपाली</span>
-            </button>
-          </div>
+          {/* Language Switcher - unified animated flag pill */}
+          <LanguageToggle
+            value={language}
+            onChange={setLanguage}
+            size="sm"
+            enId="lang-en"
+            neId="lang-ne"
+          />
 
           {/* Text Size / Accessibility Scaler (Aa) - desktop xl+; on narrower devices it is in the drawer */}
           <button
             type="button"
             onClick={handleToggleFontSize}
-            className={`hidden xl:inline-flex min-h-[34px] sm:min-h-[36px] items-center justify-center rounded-full border px-2 sm:px-2.5 text-xs font-bold transition active:scale-95 cursor-pointer shrink-0 ${
+            className={`hidden xl:inline-flex h-8 w-8 items-center justify-center rounded-full border text-[11px] font-bold transition active:scale-95 cursor-pointer shrink-0 shadow-2xs ${
               fontSize !== 'normal'
                 ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] shadow-xs'
                 : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]'
@@ -369,19 +348,11 @@ export default function Navbar({
             <InstallAppButton language={language} variant="pill" />
           </span>
 
-          {/* Nepali Theme Toggle Switch (Sun & Moon of Nepal's Flag) */}
-          <div className="inline-flex items-center justify-center shrink-0 text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition-colors">
-            <NepaliThemeToggle
-              variant="switch"
+          {/* Custom Surya/Chandra Theme Toggle Switch */}
+          <div className="inline-flex items-center justify-center shrink-0">
+            <ThemeToggle
               size="sm"
-              transition="circle"
-              duration={420}
-              attribute="data-theme"
-              storageKey="ui-theme"
               labels={{ light: lightLabel, dark: darkLabel }}
-              onThemeChange={(state) => {
-                document.documentElement.classList.toggle('dark', state.resolved === 'dark')
-              }}
             />
           </div>
 
@@ -390,11 +361,11 @@ export default function Navbar({
             href="https://github.com/NischalAcharya060/Nepal-License-Checker"
             target="_blank"
             rel="noopener noreferrer"
-            className="hidden min-h-[36px] min-w-[36px] items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 xl:inline-flex"
+            className="hidden h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 xl:inline-flex shrink-0 shadow-2xs"
             title="GitHub Repository & Contribute"
             aria-label="GitHub Repository"
           >
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor">
               <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
             </svg>
           </a>
@@ -405,7 +376,7 @@ export default function Navbar({
             onClick={() => setIsMobileMenuOpen((prev) => !prev)}
             aria-expanded={isMobileMenuOpen}
             aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-            className="inline-flex h-8 w-8 min-[380px]:h-8.5 min-[380px]:w-8.5 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 xl:hidden cursor-pointer shrink-0"
+            className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)] active:scale-95 xl:hidden cursor-pointer shrink-0 shadow-2xs"
           >
             {isMobileMenuOpen ? (
               <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -439,45 +410,19 @@ export default function Navbar({
                     {language === 'ne' ? 'बदल्नुहोस्' : 'Tap to switch'}
                   </span>
                 </div>
-                <NepaliThemeToggle
-                  variant="switch"
+                <ThemeToggle
                   size="sm"
-                  transition="circle"
-                  duration={420}
-                  attribute="data-theme"
-                  storageKey="ui-theme"
                   labels={{ light: lightLabel, dark: darkLabel }}
-                  onThemeChange={(state) => {
-                    document.documentElement.classList.toggle('dark', state.resolved === 'dark')
-                  }}
-                  className="text-[var(--text-secondary)] shrink-0"
                 />
               </div>
 
               {/* Language Toggle in Drawer */}
-              <div className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-1 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setLanguage('en')}
-                  className={`flex-1 rounded-lg py-1.5 text-center text-[11px] font-bold transition cursor-pointer ${
-                    language === 'en'
-                      ? 'bg-[var(--nepal-blue)] text-white shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-                  }`}
-                >
-                  English
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setLanguage('ne')}
-                  className={`flex-1 rounded-lg py-1.5 text-center text-[11px] font-bold transition cursor-pointer ${
-                    language === 'ne'
-                      ? 'bg-[var(--nepal-red)] text-white shadow-xs'
-                      : 'text-[var(--text-secondary)] hover:bg-[var(--bg-secondary)]'
-                  }`}
-                >
-                  नेपाली
-                </button>
+              <div className="flex items-center">
+                <LanguageToggle
+                  value={language}
+                  onChange={setLanguage}
+                  size="drawer"
+                />
               </div>
             </div>
 

@@ -15,7 +15,7 @@
 
 ## 📸 Product Overview
 
-![Nepal License Checker product screenshot](public/og-image.png)
+![Nepal License Checker dark mode homepage screenshot](public/screenshot/homepage-dark.png)
 
 > **Disclaimer:** This project is an independent public utility designed to assist Nepali citizens. Data is mirrored and indexed directly from public notices and printed lists published by [dotm.gov.np](https://dotm.gov.np).
 

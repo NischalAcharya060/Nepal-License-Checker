@@ -99,7 +99,7 @@ export default function InstallAppButton({ language, variant = 'pill' }: Install
         onClick={handleClick}
         aria-label={label}
         title={label}
-        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] transition hover:bg-[var(--nepal-blue)] hover:text-white active:scale-95"
+        className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)] transition hover:bg-[var(--nepal-blue)] hover:text-white active:scale-95 shadow-2xs cursor-pointer"
       >
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
           <path d="M12 3v12" />

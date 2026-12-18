@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useCallback, useEffect, useSyncExternalStore } from 'react'
+import { useState, useCallback, useEffect } from 'react'
 import toast from 'react-hot-toast'
 import Navbar from '@/components/Navbar'
 import HeroHeader from '@/components/HeroHeader'
@@ -23,7 +23,7 @@ import NpmModal from '@/components/NpmModal'
 import SponsorModal from '@/components/SponsorModal'
 import AnnouncementModal, { type AnnouncementModalData } from '@/components/AnnouncementModal'
 import { translations } from '@/lib/i18n'
-import type { Language } from '@/lib/i18n'
+import { applyLanguageToDom, useLanguage } from '@/lib/language'
 import { trackEvent } from '@/lib/analytics'
 
 export type LicenseData = {
@@ -37,10 +37,6 @@ export type LicenseData = {
 
 export type SearchState = 'idle' | 'loading' | 'found' | 'not_found' | 'error'
 
-function applyLangToDocument(lang: Language) {
-  document.documentElement.setAttribute('lang', lang === 'ne' ? 'ne-NP' : 'en-NP')
-}
-
 /** Reads `?view=` once, for PWA app shortcuts that deep-link into a modal. */
 function readViewParam() {
   if (typeof window === 'undefined') return ''
@@ -48,29 +44,6 @@ function readViewParam() {
     return new URLSearchParams(window.location.search).get('view') || ''
   } catch {
     return ''
-  }
-}
-
-function getStoredHomeLanguageSnapshot(): Language {
-  try {
-    const params = new URLSearchParams(window.location.search)
-    const urlLang = params.get('lang')
-    if (urlLang === 'ne' || urlLang === 'en') return urlLang
-    const savedLang = window.localStorage.getItem('ui-language')
-    if (savedLang === 'ne' || savedLang === 'en') return savedLang
-    if (navigator.language.startsWith('ne')) return 'ne'
-  } catch {
-    // Ignore
-  }
-  return 'en'
-}
-
-function subscribeToHomeLanguage(onChange: () => void) {
-  window.addEventListener('storage', onChange)
-  window.addEventListener('ui-language-change', onChange)
-  return () => {
-    window.removeEventListener('storage', onChange)
-    window.removeEventListener('ui-language-change', onChange)
   }
 }
 
@@ -97,25 +70,7 @@ export default function Home() {
     const v = readViewParam()
     return v === 'sponsor' || v === 'support' || v === 'donate'
   })
-  const language = useSyncExternalStore(
-    subscribeToHomeLanguage,
-    getStoredHomeLanguageSnapshot,
-    () => 'en' as const
-  )
-  const setLanguage = useCallback((lang: Language) => {
-    try {
-      window.localStorage.setItem('ui-language', lang)
-      applyLangToDocument(lang)
-      const url = new URL(window.location.href)
-      if (url.searchParams.has('lang')) {
-        url.searchParams.delete('lang')
-        window.history.replaceState({}, '', url.toString())
-      }
-      window.dispatchEvent(new Event('ui-language-change'))
-    } catch {
-      // Ignore
-    }
-  }, [])
+  const { language, setLanguage } = useLanguage()
   const [externalNumber] = useState<string>(() => {
     if (typeof window === 'undefined') return ''
     try {
@@ -160,7 +115,7 @@ export default function Home() {
   const copy = translations[language]
 
   useEffect(() => {
-    applyLangToDocument(language)
+    applyLanguageToDom(language)
   }, [language])
 
   useEffect(() => {
