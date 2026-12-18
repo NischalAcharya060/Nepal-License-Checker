@@ -32,15 +32,20 @@ function Field({
   mono = false,
   fullWidth = false,
   action,
+  delayMs = 0,
 }: {
   label: string
   value: string
   mono?: boolean
   fullWidth?: boolean
   action?: React.ReactNode
+  delayMs?: number
 }) {
   return (
-    <div className={`rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-3.5 sm:p-4 ${fullWidth ? 'sm:col-span-2' : ''}`}>
+    <div
+      className={`animate-rise-in rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-3.5 sm:p-4 ${fullWidth ? 'sm:col-span-2' : ''}`}
+      style={delayMs > 0 ? { animationDelay: `${delayMs}ms` } : undefined}
+    >
       <div className="mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
         <span>{label}</span>
         {action}
@@ -49,6 +54,54 @@ function Field({
         {value || '—'}
       </div>
     </div>
+  )
+}
+
+function SpeechButton({
+  isSpeaking,
+  onClick,
+  activeClassName,
+  listenLabel,
+  stopLabel,
+}: {
+  isSpeaking: boolean
+  onClick: () => void
+  activeClassName: string
+  listenLabel: string
+  stopLabel: string
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-label={isSpeaking ? stopLabel : listenLabel}
+      className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition shadow-sm cursor-pointer shrink-0 active:scale-95 ${
+        isSpeaking
+          ? activeClassName
+          : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm'
+      }`}
+      title={isSpeaking ? stopLabel : listenLabel}
+    >
+      {isSpeaking ? (
+        <>
+          <span className="inline-flex h-3 items-end gap-[2px]" aria-hidden="true">
+            <span className="eq-bar" style={{ animationDelay: '0ms' }} />
+            <span className="eq-bar" style={{ animationDelay: '180ms' }} />
+            <span className="eq-bar" style={{ animationDelay: '340ms' }} />
+          </span>
+          <span>{stopLabel}</span>
+        </>
+      ) : (
+        <>
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+            <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+          </svg>
+          <span>{listenLabel}</span>
+        </>
+      )}
+    </button>
   )
 }
 
@@ -210,35 +263,13 @@ export default function LicenseResult({
               <p className="text-sm text-white/85">{copy.errorDescription}</p>
             </div>
           </div>
-          <button
-            type="button"
+          <SpeechButton
+            isSpeaking={isSpeaking}
             onClick={handleToggleSpeech}
-            aria-label={isSpeaking ? copy.stopAudioLabel : copy.listenResultLabel}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition shadow-sm cursor-pointer shrink-0 ${
-              isSpeaking
-                ? 'bg-white text-[var(--error)] ring-2 ring-white/60'
-                : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm'
-            }`}
-            title={isSpeaking ? copy.stopAudioLabel : copy.listenResultLabel}
-          >
-            {isSpeaking ? (
-              <>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                  <rect x="6" y="6" width="12" height="12" rx="2" />
-                </svg>
-                <span>{copy.stopAudioLabel}</span>
-              </>
-            ) : (
-              <>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                </svg>
-                <span>{copy.listenResultLabel}</span>
-              </>
-            )}
-          </button>
+            activeClassName="bg-white text-[var(--error)] ring-2 ring-white/60"
+            listenLabel={copy.listenResultLabel}
+            stopLabel={copy.stopAudioLabel}
+          />
         </div>
         <div className="space-y-4 p-4 sm:p-6">
           <div className="rounded-xl border border-[var(--warning-border)] bg-[var(--warning-bg)] p-4">
@@ -296,35 +327,13 @@ export default function LicenseResult({
               <p className="text-sm text-white/90">{copy.notFoundDescription}</p>
             </div>
           </div>
-          <button
-            type="button"
+          <SpeechButton
+            isSpeaking={isSpeaking}
             onClick={handleToggleSpeech}
-            aria-label={isSpeaking ? copy.stopAudioLabel : copy.listenResultLabel}
-            className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition shadow-sm cursor-pointer shrink-0 ${
-              isSpeaking
-                ? 'bg-white text-orange-700 ring-2 ring-white/60'
-                : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm'
-            }`}
-            title={isSpeaking ? copy.stopAudioLabel : copy.listenResultLabel}
-          >
-            {isSpeaking ? (
-              <>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                  <rect x="6" y="6" width="12" height="12" rx="2" />
-                </svg>
-                <span>{copy.stopAudioLabel}</span>
-              </>
-            ) : (
-              <>
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                  <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                  <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                  <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                </svg>
-                <span>{copy.listenResultLabel}</span>
-              </>
-            )}
-          </button>
+            activeClassName="bg-white text-orange-700 ring-2 ring-white/60"
+            listenLabel={copy.listenResultLabel}
+            stopLabel={copy.stopAudioLabel}
+          />
         </div>
 
         <div className="space-y-4 p-4 sm:p-6">
@@ -455,7 +464,7 @@ export default function LicenseResult({
               <div className="flex h-11 w-11 flex-shrink-0 items-center justify-center rounded-full bg-white/20 shadow-inner">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14" />
-                  <polyline points="22 4 12 14.01 9 11.01" />
+                  <polyline points="22 4 12 14.01 9 11.01" className="animate-check-draw" />
                 </svg>
               </div>
               <div>
@@ -470,35 +479,13 @@ export default function LicenseResult({
             </div>
 
             <div className="flex items-center gap-2">
-              <button
-                type="button"
+              <SpeechButton
+                isSpeaking={isSpeaking}
                 onClick={handleToggleSpeech}
-                aria-label={isSpeaking ? copy.stopAudioLabel : copy.listenResultLabel}
-                className={`inline-flex min-h-[38px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-bold transition shadow-sm cursor-pointer ${
-                  isSpeaking
-                    ? 'bg-white text-emerald-800 ring-2 ring-white/60'
-                    : 'bg-white/20 text-white hover:bg-white/30 backdrop-blur-sm'
-                }`}
-                title={isSpeaking ? copy.stopAudioLabel : copy.listenResultLabel}
-              >
-                {isSpeaking ? (
-                  <>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor">
-                      <rect x="6" y="6" width="12" height="12" rx="2" />
-                    </svg>
-                    <span>{copy.stopAudioLabel}</span>
-                  </>
-                ) : (
-                  <>
-                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
-                      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
-                      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
-                    </svg>
-                    <span>{copy.listenResultLabel}</span>
-                  </>
-                )}
-              </button>
+                activeClassName="bg-white text-emerald-800 ring-2 ring-white/60"
+                listenLabel={copy.listenResultLabel}
+                stopLabel={copy.stopAudioLabel}
+              />
               <div className="hidden rounded-xl border border-white/20 bg-white/10 px-3 py-1.5 text-right sm:block">
                 <div className="text-xs font-bold uppercase tracking-wider text-white/90">
                   {language === 'ne' ? 'जाँच समय' : 'Verified At'}
@@ -517,23 +504,35 @@ export default function LicenseResult({
                 label={copy.licenseHolderLabel}
                 value={result.holder_name}
                 fullWidth
+                delayMs={45}
                 action={
                   <button
                     type="button"
                     onClick={handleCopyDetails}
-                    className="inline-flex items-center gap-1 text-xs font-bold text-[var(--nepal-blue)] transition hover:underline cursor-pointer"
+                    className={`inline-flex items-center gap-1 text-xs font-bold transition cursor-pointer ${
+                      copied ? 'text-[var(--success)] scale-105' : 'text-[var(--nepal-blue)] hover:underline'
+                    }`}
                   >
-                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                      <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
-                      <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                    </svg>
+                    {copied ? (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.8" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="20 6 9 17 4 12" />
+                      </svg>
+                    ) : (
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                        <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
+                        <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
+                      </svg>
+                    )}
                     {copied ? (language === 'ne' ? 'प्रतिलिपि गरियो' : 'Copied!') : copy.copyDetailsLabel}
                   </button>
                 }
               />
-              <Field label={copy.licenseNumberLabel} value={result.license_number} mono />
+              <Field label={copy.licenseNumberLabel} value={result.license_number} mono delayMs={90} />
 
-              <div className="rounded-xl border border-[var(--success-border)] bg-[var(--success-bg)] p-3.5 sm:p-4">
+              <div
+                className="animate-rise-in rounded-xl border border-[var(--success-border)] bg-[var(--success-bg)] p-3.5 sm:p-4"
+                style={{ animationDelay: '135ms' }}
+              >
                 <div className="mb-1.5 text-xs font-bold uppercase tracking-wider text-[var(--success)]">
                   {copy.statusLabel}
                 </div>
@@ -546,7 +545,10 @@ export default function LicenseResult({
               </div>
 
               {/* Issuing Office with full details */}
-              <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-3.5 sm:col-span-2 sm:p-4">
+              <div
+                className="animate-rise-in rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)] p-3.5 sm:col-span-2 sm:p-4"
+                style={{ animationDelay: '180ms' }}
+              >
                 <div className="mb-1 text-xs font-bold uppercase tracking-wider text-[var(--text-muted)]">
                   {copy.issuingOfficeLabel}
                 </div>

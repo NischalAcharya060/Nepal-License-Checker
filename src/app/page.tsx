@@ -541,6 +541,35 @@ export default function Home() {
             />
           </div>
 
+          {/* Smart-Card Shimmer Skeleton during lookup */}
+          {searchState === 'loading' && (
+            <div
+              className="mx-auto mt-5 w-full max-w-3xl lg:max-w-4xl animate-slide-up print:hidden"
+              role="status"
+              aria-live="polite"
+              aria-label={language === 'ne' ? 'खोजिँदैछ...' : 'Checking DOTM index...'}
+            >
+              <div className="public-paper-card skeleton-shimmer overflow-hidden rounded-2xl">
+                <div className="flex items-center justify-between gap-3 bg-[var(--nepal-blue)]/10 px-4 py-4 sm:px-6 border-b border-[var(--border-default)]">
+                  <div className="flex items-center gap-3">
+                    <div className="h-11 w-11 rounded-full bg-[var(--nepal-blue)]/20 animate-pulse" />
+                    <div className="space-y-2">
+                      <div className="h-3.5 w-32 rounded-md bg-[var(--border-default)]/70" />
+                      <div className="h-4 w-52 rounded-md bg-[var(--border-default)]/55" />
+                    </div>
+                  </div>
+                  <div className="hidden sm:block h-8 w-24 rounded-full bg-[var(--border-default)]/60" />
+                </div>
+                <div className="grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 sm:p-6">
+                  <div className="h-[74px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/80 sm:col-span-2" />
+                  <div className="h-[74px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/80" />
+                  <div className="h-[74px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/80" />
+                  <div className="h-[78px] rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/80 sm:col-span-2" />
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Result Card */}
           {(searchState === 'found' || searchState === 'not_found' || searchState === 'error') && (
             <div className="mx-auto w-full max-w-3xl lg:max-w-4xl mt-5 animate-slide-up print:m-0 print:p-0">

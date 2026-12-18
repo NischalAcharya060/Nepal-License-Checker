@@ -1,6 +1,7 @@
 'use client'
 
 import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react'
+import { useInViewOnce } from '@/hooks/useInViewOnce'
 import type { Language } from '@/lib/i18n'
 import type { PublicTestimonialItem } from '@/lib/testimonials'
 
@@ -67,6 +68,7 @@ export default function TestimonialSection({
     const [totalApproved, setTotalApproved] = useState<number>(0)
     const [loading, setLoading] = useState(true)
     const sectionRef = useRef<HTMLElement | null>(null)
+    const { ref: revealRef, inView } = useInViewOnce<HTMLDivElement>()
     const hasLoadedOnceRef = useRef(false)
 
     // Responsive visible items per view: mobile = 1, tablet = 2, desktop = 3
@@ -299,6 +301,7 @@ export default function TestimonialSection({
             className="my-10 sm:my-14 scroll-mt-20 print:hidden"
         >
             {/* Section Header */}
+            <div ref={revealRef} className={inView ? 'reveal-visible' : 'reveal-hidden'}>
             <div className="flex flex-col md:flex-row md:items-end md:justify-between gap-4 border-b border-[var(--border-default)]/70 pb-5">
                 <div>
                     <div className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold text-amber-600 dark:text-amber-400 mb-2">
@@ -586,6 +589,7 @@ export default function TestimonialSection({
                         </div>
                     </div>
                 )}
+            </div>
             </div>
         </section>
     )

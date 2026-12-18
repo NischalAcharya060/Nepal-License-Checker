@@ -142,7 +142,7 @@ export function NepalFullMapWithLabels({
           <g
             key={prov.key}
             onClick={() => onSelectProvince(prov.key)}
-            className="cursor-pointer group"
+            className="cursor-pointer group focus:outline-none"
             role="button"
             tabIndex={0}
             aria-label={isNe ? `${prov.labelNe} (P${prov.id})` : `${prov.labelEn} (P${prov.id})`}
@@ -160,7 +160,13 @@ export function NepalFullMapWithLabels({
               stroke="var(--surface-primary)"
               strokeWidth={isSelected ? 3.5 : 2.2}
               strokeLinejoin="round"
-              className="transition-all duration-200 group-hover:opacity-100"
+              style={{
+                transformBox: 'fill-box',
+                transformOrigin: 'center',
+                transform: isSelected ? 'scale(1.015)' : 'scale(1)',
+                transition: 'fill-opacity 240ms ease, stroke-width 240ms ease, transform 240ms cubic-bezier(0.16, 1, 0.3, 1)',
+              }}
+              className="group-hover:[fill-opacity:1]"
             />
           </g>
         )
@@ -186,6 +192,7 @@ export function NepalFullMapWithLabels({
               fill="#ffffff"
               stroke={prov.accent}
               strokeWidth={2.2}
+              className="transition-all duration-200"
             />
             <rect
               x={prov.cx - pillWidth / 2}
@@ -196,6 +203,7 @@ export function NepalFullMapWithLabels({
               fill={isSelected ? '#0f172a' : 'rgba(15, 23, 42, 0.78)'}
               stroke={isSelected ? '#ffffff' : 'rgba(255, 255, 255, 0.35)'}
               strokeWidth={isSelected ? 1.5 : 0.9}
+              className="transition-all duration-200"
             />
             <text
               x={prov.cx}

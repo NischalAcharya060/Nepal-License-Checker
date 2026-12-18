@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useInViewOnce } from '@/hooks/useInViewOnce'
 import type { Language } from '@/lib/i18n'
 
 const INITIAL_FAQ_COUNT = 10
@@ -12,6 +13,12 @@ interface FaqSectionProps {
 
 export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps) {
   const [showAll, setShowAll] = useState(false)
+  const [openMap, setOpenMap] = useState<Record<number, boolean>>({})
+  const { ref: sectionRef, inView } = useInViewOnce<HTMLElement>()
+
+  const toggleItem = (idx: number) => {
+    setOpenMap((prev) => ({ ...prev, [idx]: !prev[idx] }))
+  }
 
   const faqs =
     language === 'ne'
@@ -178,8 +185,9 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
 
   return (
     <section
+      ref={sectionRef}
       id="faq"
-      className="public-paper-card mt-8 overflow-hidden rounded-2xl"
+      className={`public-paper-card mt-8 overflow-hidden rounded-2xl ${inView ? 'reveal-visible' : 'reveal-hidden'}`}
       aria-labelledby="faq-heading"
     >
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/55 px-5 py-4 sm:px-6">
@@ -216,27 +224,66 @@ export default function FaqSection({ language, lastUpdatedAt }: FaqSectionProps)
 
       <div className="p-4 sm:p-6 lg:p-8">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-3.5 sm:gap-4 items-start">
-          {visibleFaqs.map((f, idx) => (
-            <details
-              key={idx}
-              className="group public-paper-card public-paper-card-hover rounded-xl p-4 sm:p-5 hover-lift"
-            >
-              <summary className="flex cursor-pointer list-none items-start justify-between gap-3 text-sm font-bold text-[var(--text-primary)]">
-                <span className="min-w-0 flex-1">{f.q}</span>
-                <span
-                  className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)] transition group-open:rotate-180 group-open:border-[var(--nepal-blue)] group-open:bg-[var(--nepal-blue)] group-open:text-white"
-                  aria-hidden
+          {visibleFaqs.map((f, idx) => {
+            const isOpen = !!openMap[idx]
+            const isOrphanLast =
+              visibleFaqs.length % 2 === 1 && idx === visibleFaqs.length - 1
+            const isNewlyRevealed = showAll && idx >= INITIAL_FAQ_COUNT
+            const answerId = `faq-answer-${idx}`
+
+            return (
+              <div
+                key={idx}
+                className={`public-paper-card public-paper-card-hover rounded-xl p-4 sm:p-5 hover-lift transition-colors duration-200 ${
+                  isOpen ? 'border-[var(--nepal-blue)]/45' : ''
+                } ${isOrphanLast ? 'lg:col-span-2' : ''} ${
+                  isNewlyRevealed
+                    ? 'animate-rise-in'
+                    : inView
+                      ? 'reveal-visible'
+                      : 'reveal-hidden'
+                }`}
+                style={
+                  isNewlyRevealed
+                    ? { animationDelay: `${(idx - INITIAL_FAQ_COUNT) * 35}ms` }
+                    : { transitionDelay: inView ? `${Math.min(idx, 9) * 35}ms` : '0ms' }
+                }
+              >
+                <button
+                  type="button"
+                  onClick={() => toggleItem(idx)}
+                  aria-expanded={isOpen}
+                  aria-controls={answerId}
+                  className="flex w-full cursor-pointer items-start justify-between gap-3 text-left text-sm font-bold text-[var(--text-primary)] focus-visible:outline-none"
                 >
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                    <polyline points="6 9 12 15 18 9" />
-                  </svg>
-                </span>
-              </summary>
-              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)] pt-2 border-t border-[var(--border-default)]/40">
-                {f.a}
-              </p>
-            </details>
-          ))}
+                  <span className="min-w-0 flex-1">{f.q}</span>
+                  <span
+                    className={`mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                      isOpen
+                        ? 'rotate-180 border-[var(--nepal-blue)] bg-[var(--nepal-blue)] text-white'
+                        : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'
+                    }`}
+                    aria-hidden="true"
+                  >
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <polyline points="6 9 12 15 18 9" />
+                    </svg>
+                  </span>
+                </button>
+                <div
+                  id={answerId}
+                  className="accordion-content"
+                  data-open={isOpen ? 'true' : 'false'}
+                >
+                  <div className="accordion-content-inner">
+                    <p className="mt-3 text-xs sm:text-sm leading-relaxed text-[var(--text-secondary)] pt-2 border-t border-[var(--border-default)]/40">
+                      {f.a}
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )
+          })}
         </div>
 
         {hasMore && (

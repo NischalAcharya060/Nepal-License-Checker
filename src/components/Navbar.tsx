@@ -5,7 +5,6 @@ import Image from 'next/image'
 import Link from 'next/link'
 import LanguageToggle from '@/components/LanguageToggle'
 import ThemeToggle from '@/components/ThemeToggle'
-import { useTheme } from '@/lib/theme'
 import InstallAppButton from '@/components/InstallAppButton'
 import { SdkCodeIcon } from '@/components/SdkLogos'
 import type { Language } from '@/lib/i18n'
@@ -59,9 +58,18 @@ export default function Navbar({
   onOpenNpm,
   onOpenSponsor,
 }: NavbarProps) {
-  const { theme } = useTheme()
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
+  const [isScrolled, setIsScrolled] = useState(false)
   const [currentUser, setCurrentUser] = useState<{ email: string } | null>(null)
+
+  useEffect(() => {
+    const onScroll = () => {
+      setIsScrolled(window.scrollY > 16)
+    }
+    onScroll()
+    window.addEventListener('scroll', onScroll, { passive: true })
+    return () => window.removeEventListener('scroll', onScroll)
+  }, [])
 
   useEffect(() => {
     // Only call /api/user/auth/me when the client hint cookie indicates an active session (`nlc_user_logged_in=1`).
@@ -134,17 +142,25 @@ export default function Navbar({
   }
 
   const pillBaseClass =
-    'hidden h-8 items-center gap-1.5 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] transition active:scale-95 whitespace-nowrap shadow-2xs'
+    'hidden h-8 items-center gap-1 rounded-full border border-[var(--border-default)] bg-[var(--surface-primary)] px-2 2xl:px-2.5 text-[11px] font-semibold text-[var(--text-secondary)] transition active:scale-95 whitespace-nowrap shadow-2xs'
 
   return (
-    <nav className="public-acrylic-bar sticky top-0 z-40 shadow-2xs print:hidden">
-      <div className="mx-auto flex w-full max-w-7xl lg:max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 py-2 sm:px-6 lg:px-8 sm:py-2.5">
+    <nav
+      className={`public-acrylic-bar sticky top-0 z-40 transition-shadow duration-300 print:hidden ${
+        isScrolled ? 'shadow-md' : 'shadow-2xs'
+      }`}
+    >
+      <div
+        className={`mx-auto flex w-full max-w-7xl lg:max-w-[1440px] items-center justify-between gap-2 sm:gap-3 px-3 sm:px-6 lg:px-8 transition-[padding] duration-300 ${
+          isScrolled ? 'py-1.5 sm:py-2' : 'py-2 sm:py-2.5'
+        }`}
+      >
         {/* Logo & Portal Branding */}
         <Link
           href="/"
           prefetch={false}
           onClick={handleBrandClick}
-          className="flex items-center gap-2 sm:gap-3 shrink min-w-0 cursor-pointer group"
+          className="flex items-center gap-2 sm:gap-2.5 shrink-0 cursor-pointer group"
           title={language === 'ne' ? 'पृष्ठ पुनः ताजा गर्नुहोस्' : 'Refresh page'}
         >
           <Image
@@ -266,7 +282,7 @@ export default function Navbar({
             <button
               type="button"
               onClick={onOpenSponsor}
-              className="inline-flex h-8 w-8 min-[380px]:w-auto items-center justify-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-0 min-[380px]:px-2.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 transition hover:bg-rose-500/20 active:scale-95 cursor-pointer group shadow-2xs shrink-0 whitespace-nowrap"
+              className="inline-flex h-8 w-8 min-[420px]:w-auto items-center justify-center gap-1.5 rounded-full border border-rose-500/30 bg-rose-500/10 px-0 min-[420px]:px-2.5 text-[11px] font-bold text-rose-600 dark:text-rose-400 transition hover:bg-rose-500/20 active:scale-95 cursor-pointer group shadow-2xs shrink-0 whitespace-nowrap"
               title={
                 language === 'ne'
                   ? 'परियोजनालाई .com डोमेन र होस्टिङका लागि सहयोग गर्नुहोस्'
@@ -281,7 +297,7 @@ export default function Navbar({
               <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" className="text-rose-500 transition-transform group-hover:scale-115 shrink-0" aria-hidden="true">
                 <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
               </svg>
-              <span className="hidden min-[380px]:inline">
+              <span className="hidden min-[420px]:inline">
                 {language === 'ne' ? 'सहयोग' : 'Sponsor'}
               </span>
             </button>
@@ -396,45 +412,20 @@ export default function Navbar({
 
       {/* Collapsible Mobile & Tablet Menu Drawer (<xl) */}
       {isMobileMenuOpen && (
-        <div className="public-acrylic-modal border-x-0 border-b-0 border-t border-[var(--border-default)] px-3.5 py-3 xl:hidden animate-in fade-in slide-in-from-top-2 duration-200 max-h-[calc(100vh-60px)] overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+        <div className="public-acrylic-modal border-x-0 border-b-0 border-t border-[var(--border-default)] px-3.5 py-3 xl:hidden animate-fade-in max-h-[calc(100vh-60px)] overflow-y-auto overscroll-contain pb-[max(1.5rem,env(safe-area-inset-bottom))]">
           <div className="flex flex-col gap-2">
-            {/* Quick Settings & Mode Switcher in Mobile Drawer */}
-            <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 p-2">
-              {/* Theme Toggle in Drawer */}
-              <div className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-2">
-                <div className="flex flex-col min-w-0">
-                  <span className="text-[11px] font-bold text-[var(--text-primary)] truncate">
-                    {theme === 'dark' ? (language === 'ne' ? 'डार्क मोड' : 'Dark Mode') : (language === 'ne' ? 'लाइट मोड' : 'Light Mode')}
-                  </span>
-                  <span className="text-[9px] text-[var(--text-muted)]">
-                    {language === 'ne' ? 'बदल्नुहोस्' : 'Tap to switch'}
-                  </span>
-                </div>
-                <ThemeToggle
-                  size="sm"
-                  labels={{ light: lightLabel, dark: darkLabel }}
-                />
-              </div>
-
-              {/* Language Toggle in Drawer */}
-              <div className="flex items-center">
-                <LanguageToggle
-                  value={language}
-                  onChange={setLanguage}
-                  size="drawer"
-                />
-              </div>
-            </div>
-
             {/* Install App */}
-            <InstallAppButton language={language} variant="tile" />
+            <div className="animate-drawer-item" style={{ animationDelay: '0ms' }}>
+              <InstallAppButton language={language} variant="tile" />
+            </div>
 
             {/* Citizen Account Link (Mobile) */}
             <Link
               href={currentUser ? '/dashboard' : '/login'}
               prefetch={false}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center justify-between rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue)]/5 px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 active:scale-[0.99]"
+              style={{ animationDelay: '25ms' }}
+              className="animate-drawer-item flex items-center justify-between rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue)]/5 px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 active:scale-[0.99]"
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--nepal-blue)] text-white font-bold text-xs">
@@ -470,7 +461,8 @@ export default function Navbar({
               href="/apply"
               prefetch={false}
               onClick={() => setIsMobileMenuOpen(false)}
-              className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-indigo-500 hover:bg-indigo-500/10 active:scale-[0.99]"
+              style={{ animationDelay: '50ms' }}
+              className="animate-drawer-item flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-indigo-500 hover:bg-indigo-500/10 active:scale-[0.99]"
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-500/10 text-indigo-600 dark:text-indigo-400">
@@ -502,7 +494,8 @@ export default function Navbar({
                 onOpenOffices()
                 setIsMobileMenuOpen(false)
               }}
-              className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-[0.99]"
+              style={{ animationDelay: '75ms' }}
+              className="animate-drawer-item flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-[0.99]"
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)]">
@@ -533,7 +526,8 @@ export default function Navbar({
                 onOpenSms()
                 setIsMobileMenuOpen(false)
               }}
-              className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-emerald-500 hover:bg-emerald-500/10 active:scale-[0.99]"
+              style={{ animationDelay: '100ms' }}
+              className="animate-drawer-item flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-emerald-500 hover:bg-emerald-500/10 active:scale-[0.99]"
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
@@ -563,7 +557,8 @@ export default function Navbar({
                 onOpenSample()
                 setIsMobileMenuOpen(false)
               }}
-              className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-[0.99]"
+              style={{ animationDelay: '125ms' }}
+              className="animate-drawer-item flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] active:scale-[0.99]"
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
@@ -594,7 +589,8 @@ export default function Navbar({
                   onOpenFeedback()
                   setIsMobileMenuOpen(false)
                 }}
-                className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-sky-500 hover:bg-sky-500/10 active:scale-[0.99]"
+                style={{ animationDelay: '150ms' }}
+                className="animate-drawer-item flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-sky-500 hover:bg-sky-500/10 active:scale-[0.99]"
               >
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
@@ -625,7 +621,8 @@ export default function Navbar({
                 const el = document.getElementById('testimonials')
                 if (el) el.scrollIntoView({ behavior: 'smooth' })
               }}
-              className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-amber-500 hover:bg-amber-500/10 active:scale-[0.99] cursor-pointer"
+              style={{ animationDelay: '175ms' }}
+              className="animate-drawer-item flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-amber-500 hover:bg-amber-500/10 active:scale-[0.99] cursor-pointer"
             >
               <div className="flex items-center gap-2.5">
                 <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-500/10 text-amber-500">
@@ -655,7 +652,8 @@ export default function Navbar({
                   onOpenNpm()
                   setIsMobileMenuOpen(false)
                 }}
-                className="flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 active:scale-[0.99]"
+                style={{ animationDelay: '200ms' }}
+                className="animate-drawer-item flex items-center justify-between rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 py-2.5 text-left transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)]/10 active:scale-[0.99]"
               >
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-blue-500/10 text-[var(--nepal-blue)]" aria-hidden="true">
@@ -684,7 +682,8 @@ export default function Navbar({
                   onOpenSponsor()
                   setIsMobileMenuOpen(false)
                 }}
-                className="flex items-center justify-between rounded-xl border border-rose-500/30 bg-rose-500/5 px-3.5 py-2.5 text-left transition hover:border-rose-500 hover:bg-rose-500/10 active:scale-[0.99]"
+                style={{ animationDelay: '225ms' }}
+                className="animate-drawer-item flex items-center justify-between rounded-xl border border-rose-500/30 bg-rose-500/5 px-3.5 py-2.5 text-left transition hover:border-rose-500 hover:bg-rose-500/10 active:scale-[0.99]"
               >
                 <div className="flex items-center gap-2.5">
                   <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-rose-500/15 text-rose-500">
@@ -709,8 +708,11 @@ export default function Navbar({
               </button>
             )}
 
-                        {/* Font Size Accessibility Controls (Mobile) */}
-            <div className="flex flex-col gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-3">
+            {/* Font Size Accessibility Controls (Mobile) */}
+            <div
+              style={{ animationDelay: '250ms' }}
+              className="animate-drawer-item flex flex-col gap-1.5 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-3"
+            >
               <div className="flex items-center justify-between text-xs font-bold text-[var(--text-primary)]">
                 <span className="flex items-center gap-1.5">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="text-[var(--nepal-blue)]">

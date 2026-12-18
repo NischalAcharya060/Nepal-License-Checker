@@ -2,6 +2,7 @@
 
 import Image from 'next/image'
 import Link from 'next/link'
+import { useInViewOnce } from '@/hooks/useInViewOnce'
 import type { Language } from '@/lib/i18n'
 
 interface HowToSectionProps {
@@ -10,6 +11,7 @@ interface HowToSectionProps {
 }
 
 export default function HowToSection({ language, lastUpdatedAt }: HowToSectionProps) {
+  const { ref: sectionRef, inView } = useInViewOnce<HTMLElement>()
   const steps =
     language === 'ne'
       ? [
@@ -69,8 +71,9 @@ export default function HowToSection({ language, lastUpdatedAt }: HowToSectionPr
 
   return (
     <section
+      ref={sectionRef}
       id="how-to-check"
-      className="public-paper-card mt-8 overflow-hidden rounded-2xl"
+      className={`public-paper-card mt-8 overflow-hidden rounded-2xl ${inView ? 'reveal-visible' : 'reveal-hidden'}`}
       aria-labelledby="how-to-heading"
     >
       <div className="border-b border-[var(--border-default)] bg-[var(--bg-secondary)]/55 px-5 py-5 sm:px-8">
@@ -178,7 +181,10 @@ export default function HowToSection({ language, lastUpdatedAt }: HowToSectionPr
               {steps.map((s, idx) => (
                 <li
                   key={idx}
-                  className="group public-paper-card public-paper-card-hover flex gap-3.5 rounded-xl p-4 sm:p-4.5 hover-lift"
+                  className={`group public-paper-card public-paper-card-hover flex gap-3.5 rounded-xl p-4 sm:p-4.5 hover-lift ${
+                    inView ? 'reveal-visible' : 'reveal-hidden'
+                  }`}
+                  style={{ transitionDelay: inView ? `${idx * 65}ms` : '0ms' }}
                 >
                   <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[var(--nepal-blue)] font-mono tabular-nums text-xs font-black text-white shadow-xs transition-transform duration-200 group-hover:scale-110">
                     {idx + 1}

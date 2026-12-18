@@ -698,7 +698,11 @@ if ($result['status'] === 'success' && $result['isReady']) {
                       <button
                         type="button"
                         onClick={copyNpm}
-                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-1 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] hover:border-[var(--nepal-blue)] transition active:scale-95 cursor-pointer shadow-2xs shrink-0"
+                        className={`inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all duration-200 active:scale-95 cursor-pointer shadow-2xs shrink-0 ${
+                          copiedNpm
+                            ? 'scale-105 border-[var(--success)]/50 bg-[var(--success)]/10 text-[var(--success)]'
+                            : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] hover:border-[var(--nepal-blue)]'
+                        }`}
                         title="Copy npm install command"
                       >
                         {copiedNpm ? (
@@ -1877,9 +1881,9 @@ if ($result['status'] === 'success' && $result['isReady']) {
                       key={tab}
                       type="button"
                       onClick={() => setCodeTab(tab)}
-                      className={`px-2 py-1 rounded-md text-[10.5px] font-bold transition cursor-pointer ${
+                      className={`px-2 py-1 rounded-md text-[10.5px] font-bold transition-all duration-200 cursor-pointer ${
                         codeTab === tab
-                          ? 'bg-[var(--surface-primary)] text-[var(--nepal-blue)] shadow-xs'
+                          ? 'bg-[var(--surface-primary)] text-[var(--nepal-blue)] shadow-xs scale-[1.02]'
                           : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                       }`}
                     >
@@ -1927,7 +1931,7 @@ if ($result['status'] === 'success' && $result['isReady']) {
                   </button>
                 </div>
 
-                <pre className="max-h-[420px] overflow-x-auto overflow-y-auto p-3 sm:p-4 font-mono text-[11.5px] leading-relaxed text-[var(--text-primary)]">
+                <pre key={codeTab} className="animate-fade-in max-h-[420px] overflow-x-auto overflow-y-auto p-3 sm:p-4 font-mono text-[11.5px] leading-relaxed text-[var(--text-primary)]">
                   <code>{getCodeSnippet()}</code>
                 </pre>
               </div>

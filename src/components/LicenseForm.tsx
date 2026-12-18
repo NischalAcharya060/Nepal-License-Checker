@@ -98,6 +98,7 @@ export default function LicenseForm({
   })
   const [error, setError] = useState('')
   const [focused, setFocused] = useState(false)
+  const [isShaking, setIsShaking] = useState(false)
   const [isScanModalOpen, setIsScanModalOpen] = useState(false)
   const [searchSource, setSearchSource] = useState<'manual' | 'scanner'>('manual')
   const [loadingMsgIdx, setLoadingMsgIdx] = useState(0)
@@ -211,15 +212,33 @@ export default function LicenseForm({
     onSubmit(num, 'manual')
   }
 
+  const triggerShake = useCallback(() => {
+    setIsShaking(false)
+    window.requestAnimationFrame(() => setIsShaking(true))
+  }, [])
+
+  useEffect(() => {
+    if (!isShaking) return
+    const timer = window.setTimeout(() => setIsShaking(false), 450)
+    return () => window.clearTimeout(timer)
+  }, [isShaking])
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
-    if (loading || isLockedOut) return
+    if (loading || isLockedOut) {
+      if (isLockedOut) triggerShake()
+      return
+    }
     if (!licenseNumber) {
       setError(copy.errors.required)
+      triggerShake()
+      inputRef.current?.focus()
       return
     }
     if (!validateLicenseNumber(licenseNumber)) {
       setError(copy.errors.invalidFull)
+      triggerShake()
+      inputRef.current?.focus()
       return
     }
     setError('')
@@ -362,6 +381,7 @@ export default function LicenseForm({
     <div>
       <div
         className="public-paper-card animate-rise-in relative overflow-hidden rounded-2xl p-5 sm:p-7"
+        style={{ animationDelay: '0.28s' }}
       >
         <div className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-[var(--nepal-blue)]" />
         <form onSubmit={handleSubmit} className="space-y-3.5">
@@ -376,7 +396,7 @@ export default function LicenseForm({
             </span>
           </div>
 
-          <div className="flex flex-col gap-2.5 sm:flex-row sm:items-stretch">
+          <div className={`flex flex-col gap-2.5 sm:flex-row sm:items-stretch ${isShaking ? 'animate-shake' : ''}`}>
             <div className="relative flex-1 group">
               <div
                 className={`pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 transition-colors duration-200 ${
@@ -420,7 +440,7 @@ export default function LicenseForm({
                   type="button"
                   disabled={isLockedOut}
                   onClick={handlePasteFromClipboard}
-                  className="public-acrylic-pill absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
+                  className="public-acrylic-pill animate-fade-in absolute right-2 top-1/2 -translate-y-1/2 inline-flex min-h-[38px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-bold text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] active:scale-95 disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
                   aria-label={language === 'ne' ? 'क्लिपबोर्डबाट पेस्ट गर्नुहोस्' : 'Paste license number from clipboard'}
                   title={language === 'ne' ? 'क्लिपबोर्डबाट पेस्ट गर्नुहोस्' : 'Paste from clipboard'}
                 >
@@ -441,7 +461,7 @@ export default function LicenseForm({
                     onReset()
                     inputRef.current?.focus()
                   }}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl p-2 text-[var(--text-muted)] transition hover:bg-[var(--bg-secondary)] hover:text-[var(--text-secondary)] cursor-pointer"
+                  className="animate-fade-in absolute right-2 top-1/2 -translate-y-1/2 flex min-h-[38px] min-w-[38px] items-center justify-center rounded-xl p-2 text-[var(--text-muted)] transition hover:bg-[var(--bg-secondary)] hover:text-[var(--text-secondary)] active:scale-90 cursor-pointer"
                   aria-label={copy.clearLabel}
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -483,7 +503,9 @@ export default function LicenseForm({
               <button
                 type="submit"
                 disabled={loading || isLockedOut || !!error || !licenseNumber}
-                className="inline-flex h-12 flex-1 sm:flex-initial sm:min-w-[155px] items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-6 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--nepal-blue-dark)] hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-slate-700/80 dark:disabled:text-slate-300 disabled:shadow-none sm:h-[54px] cursor-pointer"
+                className={`inline-flex h-12 flex-1 sm:flex-initial sm:min-w-[155px] items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-6 text-sm font-bold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--nepal-blue-dark)] hover:shadow-md active:translate-y-0 disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-600 dark:disabled:bg-slate-700/80 dark:disabled:text-slate-300 disabled:shadow-none sm:h-[54px] cursor-pointer ${
+                  isValid && !loading && !isLockedOut ? 'ring-2 ring-[var(--nepal-blue)]/25' : ''
+                }`}
               >
                 {isLockedOut ? (
                   <span className="flex items-center gap-1.5 font-mono text-white/95">
@@ -513,21 +535,33 @@ export default function LicenseForm({
 
           {/* Input Progress indicator with ARIA semantics */}
           {licenseNumber && !loading && (
-            <div
-              className="mt-2 h-1.5 overflow-hidden rounded-full bg-[var(--nepal-blue-soft)]"
-              role="progressbar"
-              aria-valuenow={licenseNumber.replace(/-/g, '').length}
-              aria-valuemin={0}
-              aria-valuemax={12}
-              aria-label="License number completion progress"
-            >
+            <div className="mt-2 flex items-center gap-2">
               <div
-                className="h-full rounded-full transition-all duration-300"
-                style={{
-                  width: `${progress}%`,
-                  background: isValid ? 'var(--success)' : error ? 'var(--error)' : 'var(--nepal-blue)',
-                }}
-              />
+                className="h-1.5 flex-1 overflow-hidden rounded-full bg-[var(--nepal-blue-soft)]"
+                role="progressbar"
+                aria-valuenow={licenseNumber.replace(/-/g, '').length}
+                aria-valuemin={0}
+                aria-valuemax={12}
+                aria-label="License number completion progress"
+              >
+                <div
+                  className="h-full rounded-full transition-all duration-300"
+                  style={{
+                    width: `${progress}%`,
+                    background: isValid ? 'var(--success)' : error ? 'var(--error)' : 'var(--nepal-blue)',
+                  }}
+                />
+              </div>
+              {isValid && (
+                <span
+                  className="animate-rise-in inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-[var(--success)] text-white"
+                  aria-hidden="true"
+                >
+                  <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round">
+                    <polyline points="20 6 9 17 4 12" />
+                  </svg>
+                </span>
+              )}
             </div>
           )}
 

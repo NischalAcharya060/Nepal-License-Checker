@@ -50,7 +50,7 @@ export default function DeveloperShowcaseChart() {
       </div>
 
       {activeTab === 'throughput' ? (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div key="throughput" className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
           {/* Visual SVG Comparison Bars */}
           <div className="space-y-5 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 p-5">
             {/* Developer Tier Bar */}
@@ -63,7 +63,7 @@ export default function DeveloperShowcaseChart() {
                 <span className="font-mono font-bold text-[var(--text-primary)]">60 req/min (100%)</span>
               </div>
               <div className="h-4 w-full rounded-full bg-[var(--border-default)]/40 overflow-hidden p-0.5">
-                <div className="h-full w-full rounded-full bg-gradient-to-r from-[var(--nepal-blue)] to-blue-400" />
+                <div className="h-full w-full rounded-full bg-gradient-to-r from-[var(--nepal-blue)] to-blue-400 animate-chart-bar" />
               </div>
               <span className="text-[10.5px] text-[var(--text-muted)] block">
                 Continuous sliding window • 0s penalty lockout
@@ -80,7 +80,10 @@ export default function DeveloperShowcaseChart() {
                 <span className="font-mono font-bold text-[var(--danger)]">15 req/min (25%)</span>
               </div>
               <div className="h-4 w-full rounded-full bg-[var(--border-default)]/40 overflow-hidden p-0.5">
-                <div className="h-full w-1/4 rounded-full bg-[var(--danger)]/70" />
+                <div
+                  className="h-full w-1/4 rounded-full bg-[var(--danger)]/70 animate-chart-bar"
+                  style={{ animationDelay: '90ms' }}
+                />
               </div>
               <span className="text-[10.5px] text-[var(--danger)]/80 block">
                 5-minute IP lockout on exceeding 15 calls
@@ -89,7 +92,7 @@ export default function DeveloperShowcaseChart() {
           </div>
 
           {/* Key Advantages Summary */}
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 animate-fade-in">
             <h3 className="text-sm font-bold text-[var(--text-primary)]">Why upgrade to Developer Tier?</h3>
             <div className="space-y-2.5 text-xs">
               <div className="flex items-start gap-2.5">
@@ -126,7 +129,7 @@ export default function DeveloperShowcaseChart() {
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
+        <div key="latency" className="grid grid-cols-1 md:grid-cols-2 gap-6 items-center">
           {/* Latency Comparison */}
           <div className="space-y-4 rounded-2xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 p-5">
             <div className="space-y-2">
@@ -135,7 +138,7 @@ export default function DeveloperShowcaseChart() {
                 <span className="font-mono font-bold text-[var(--success)]">~38ms</span>
               </div>
               <div className="h-3 w-full rounded-full bg-[var(--border-default)]/40 overflow-hidden">
-                <div className="h-full w-[15%] rounded-full bg-[var(--success)]" />
+                <div className="h-full w-[15%] rounded-full bg-[var(--success)] animate-chart-bar" />
               </div>
             </div>
 
@@ -145,7 +148,10 @@ export default function DeveloperShowcaseChart() {
                 <span className="font-mono font-bold text-amber-500">~2,400ms (High variance)</span>
               </div>
               <div className="h-3 w-full rounded-full bg-[var(--border-default)]/40 overflow-hidden">
-                <div className="h-full w-[85%] rounded-full bg-amber-500/80" />
+                <div
+                  className="h-full w-[85%] rounded-full bg-amber-500/80 animate-chart-bar"
+                  style={{ animationDelay: '90ms' }}
+                />
               </div>
             </div>
 
@@ -154,7 +160,7 @@ export default function DeveloperShowcaseChart() {
             </p>
           </div>
 
-          <div className="space-y-3.5">
+          <div className="space-y-3.5 animate-fade-in">
             <h3 className="text-sm font-bold text-[var(--text-primary)]">Production-Grade Infrastructure</h3>
             <div className="space-y-2.5 text-xs">
               <div className="flex items-start gap-2.5">

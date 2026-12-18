@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useInViewOnce } from '@/hooks/useInViewOnce'
 import type { Language } from '@/lib/i18n'
 
 interface EducationalSectionProps {
@@ -28,6 +29,7 @@ export default function EducationalSection({
   onOpenSample,
   onOpenNpm,
 }: EducationalSectionProps) {
+  const { ref: sectionRef, inView } = useInViewOnce<HTMLElement>()
   const infoTiles = [
     {
       key: 'format',
@@ -100,8 +102,8 @@ export default function EducationalSection({
   ]
 
   return (
-    <section className="mt-7 animate-fade-in print:hidden" aria-label="Helpful info">
-      <div className="mb-3 flex items-center justify-between">
+    <section ref={sectionRef} className="mt-7 print:hidden" aria-label="Helpful info">
+      <div className={`mb-3 flex items-center justify-between ${inView ? 'reveal-visible' : 'reveal-hidden'}`}>
         <h2 className="text-sm font-bold uppercase tracking-[0.08em] text-[var(--text-secondary)]">
           {language === 'ne' ? 'उपयोगी जानकारी तथा सेवाहरू' : 'Helpful Information & Services'}
         </h2>
@@ -110,12 +112,14 @@ export default function EducationalSection({
         {infoTiles.map((tile, i) => (
           <div
             key={tile.key}
-            className={`group public-paper-card public-paper-card-hover hover-lift animate-rise-in rounded-2xl p-5 ${
+            className={`group public-paper-card public-paper-card-hover hover-lift rounded-2xl p-5 ${
+              inView ? 'reveal-visible' : 'reveal-hidden'
+            } ${
               tile.highlight
                 ? 'border-[var(--nepal-blue)]/40 bg-[var(--nepal-blue-soft)]/35'
                 : ''
             }`}
-            style={{ animationDelay: `${i * 0.06}s` }}
+            style={{ transitionDelay: inView ? `${i * 60}ms` : '0ms' }}
           >
             <div className={`mb-3 flex h-9 w-9 items-center justify-center rounded-xl border transition-transform duration-200 group-hover:scale-110 shadow-2xs ${tile.iconClass}`}>
               {tile.icon}
@@ -178,7 +182,10 @@ export default function EducationalSection({
       </div>
 
       {/* Regional Offices & Provinces Coverage Strip - High SEO & User Value */}
-      <div className="public-paper-card mt-4 rounded-2xl p-4 sm:p-5">
+      <div
+        className={`public-paper-card mt-4 rounded-2xl p-4 sm:p-5 ${inView ? 'reveal-visible' : 'reveal-hidden'}`}
+        style={{ transitionDelay: inView ? '240ms' : '0ms' }}
+      >
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)]">

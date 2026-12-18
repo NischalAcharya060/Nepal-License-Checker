@@ -2,9 +2,8 @@
 
 import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
-import Image from 'next/image'
-import LanguageToggle from '@/components/LanguageToggle'
-import ThemeToggle from '@/components/ThemeToggle'
+import SubpageNavbar from '@/components/SubpageNavbar'
+import { useInViewOnce } from '@/hooks/useInViewOnce'
 import { applyLanguageToDom, useLanguage } from '@/lib/language'
 import { VEHICLE_CATEGORIES } from '@/lib/categories'
 import { getAllTransportOffices } from '@/lib/offices'
@@ -126,6 +125,9 @@ export default function ApplyOnlineClient() {
   const [selectedMapProvince, setSelectedMapProvince] = useState<NepalProvinceKey>('bagmati')
   const [ageFilter, setAgeFilter] = useState<'all' | 16 | 18 | 21>('all')
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
+  const { ref: eligibilityRef, inView: eligibilityInView } = useInViewOnce<HTMLElement>()
+  const { ref: docsRef, inView: docsInView } = useInViewOnce<HTMLElement>()
+  const { ref: faqRef, inView: faqInView } = useInViewOnce<HTMLElement>()
 
   const activeMapPortal = useMemo(
     () => PROVINCE_PORTALS.find((p) => p.key === selectedMapProvince) ?? PROVINCE_PORTALS[2],
@@ -327,65 +329,17 @@ export default function ApplyOnlineClient() {
   return (
     <div className="min-h-screen flex flex-col">
       {/* Top Sticky Bar */}
-      <nav className="public-acrylic-bar sticky top-0 z-40 shadow-2xs print:hidden">
-        <div className="mx-auto flex w-full max-w-7xl lg:max-w-[1440px] items-center justify-between gap-3 px-3 py-2 sm:px-6 lg:px-8 sm:py-2.5">
-          <div className="flex items-center gap-2.5 min-w-0">
-            <Link
-              href="/"
-              prefetch={false}
-              className="flex items-center gap-2 sm:gap-2.5 group min-w-0"
-            >
-              <Image
-                src="/License-Checker-Nepal-logo.webp"
-                alt="Nepal License Checker Logo"
-                width={40}
-                height={40}
-                className="h-8 w-8 sm:h-9 sm:w-9 rounded-xl object-contain shadow-xs transition-transform group-hover:scale-105 shrink-0"
-                priority
-              />
-              <span className="text-xs sm:text-sm font-extrabold tracking-tight text-[var(--text-primary)] truncate">
-                {isNe ? 'नेपाल लाइसेन्स जाँच' : 'Nepal License Checker'}
-              </span>
-            </Link>
-            <span className="hidden sm:inline text-[var(--border-default)]">/</span>
-            <span className="hidden sm:inline-flex items-center rounded-full border border-[var(--nepal-blue)]/25 bg-[var(--nepal-blue-soft)] px-2.5 py-0.5 text-[11px] font-bold text-[var(--nepal-blue)]">
-              {isNe ? 'अनलाइन आवेदन (eDLVRS)' : 'Apply Online (eDLVRS)'}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2 shrink-0">
-            <Link
-              href="/"
-              prefetch={false}
-              className="hidden h-8 items-center gap-1.5 rounded-full border border-[var(--nepal-blue)] bg-[var(--nepal-blue)] px-3 text-[11px] font-bold text-white shadow-xs transition hover:bg-[var(--nepal-blue-mid)] active:scale-95 sm:inline-flex whitespace-nowrap"
-            >
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <line x1="21" y1="21" x2="16.65" y2="16.65" />
-              </svg>
-              <span>{isNe ? 'प्रिन्ट जाँच गर्नुहोस्' : 'Check Print Status'}</span>
-            </Link>
-
-            <LanguageToggle
-              value={language}
-              onChange={setLanguage}
-              size="sm"
-            />
-
-            <div className="inline-flex items-center justify-center shrink-0">
-              <ThemeToggle
-                size="sm"
-                labels={{ light: 'Light', dark: 'Dark' }}
-              />
-            </div>
-          </div>
-        </div>
-      </nav>
+      <SubpageNavbar
+        language={language}
+        setLanguage={setLanguage}
+        breadcrumbEn="Apply Online (eDLVRS)"
+        breadcrumbNe="अनलाइन आवेदन (eDLVRS)"
+      />
 
       {/* Main Content */}
       <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-8 sm:px-6 lg:px-8 space-y-8">
         {/* Hero */}
-        <section className="public-paper-card overflow-hidden rounded-3xl p-6 sm:p-8 lg:p-10">
+        <section className="public-paper-card animate-rise-in overflow-hidden rounded-3xl p-6 sm:p-8 lg:p-10">
           <div className="flex flex-wrap items-center gap-2 mb-4">
             <span className="inline-flex items-center rounded-full border border-emerald-500/30 bg-emerald-500/12 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
               <span>{isNe ? 'आधिकारिक eDLVRS पोर्टल निर्देशिका' : 'Official eDLVRS Portal Directory'}</span>
@@ -450,7 +404,7 @@ export default function ApplyOnlineClient() {
         </section>
 
         {/* #apply-now: Official 7 Provincial eDLVRS Portals */}
-        <section id="apply-now" className="scroll-mt-20 space-y-4">
+        <section id="apply-now" className="scroll-mt-20 space-y-4 animate-rise-in" style={{ animationDelay: '70ms' }}>
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--nepal-blue)]">
@@ -520,7 +474,7 @@ export default function ApplyOnlineClient() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
-            {PROVINCE_PORTALS.map((portal) => {
+            {PROVINCE_PORTALS.map((portal, idx) => {
               const isHighlighted = matchedOfficeProvince?.provinceEn === portal.matchProvinceEn
               return (
                 <a
@@ -528,7 +482,8 @@ export default function ApplyOnlineClient() {
                   href={portal.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className={`public-paper-card group flex flex-col justify-between rounded-2xl p-4 transition hover:-translate-y-0.5 hover:border-[var(--nepal-blue)]/50 ${
+                  style={{ animationDelay: `${Math.min(idx, 7) * 40}ms` }}
+                  className={`public-paper-card public-paper-card-hover hover-lift animate-rise-in group flex flex-col justify-between rounded-2xl p-4 ${
                     isHighlighted
                       ? 'ring-2 ring-emerald-500 border-emerald-500 bg-emerald-500/5'
                       : ''
@@ -667,7 +622,10 @@ export default function ApplyOnlineClient() {
             </div>
 
             {/* Selected Province Detail Bar */}
-            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4">
+            <div
+              key={activeMapPortal.key}
+              className="animate-fade-in flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4"
+            >
               <div className="flex items-start gap-3 min-w-0">
                 <span
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl font-mono text-xs font-extrabold text-white shadow-2xs"
@@ -790,7 +748,13 @@ export default function ApplyOnlineClient() {
         </section>
 
         {/* #eligibility: Interactive Category Eligibility & All 22 Vehicle Icons */}
-        <section id="eligibility" className="scroll-mt-20 public-paper-card rounded-3xl p-5 sm:p-7 space-y-5">
+        <section
+          ref={eligibilityRef}
+          id="eligibility"
+          className={`scroll-mt-20 public-paper-card rounded-3xl p-5 sm:p-7 space-y-5 ${
+            eligibilityInView ? 'reveal-visible' : 'reveal-hidden'
+          }`}
+        >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
             <div>
               <span className="text-[11px] font-bold uppercase tracking-wider text-[var(--nepal-blue)]">
@@ -819,9 +783,9 @@ export default function ApplyOnlineClient() {
                     key={String(btn.val)}
                     type="button"
                     onClick={() => setAgeFilter(btn.val)}
-                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition cursor-pointer ${
+                    className={`rounded-full px-3.5 py-1.5 text-xs font-bold border transition-all duration-200 active:scale-95 cursor-pointer ${
                       active
-                        ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue)] text-white shadow-2xs'
+                        ? 'border-[var(--nepal-blue)] bg-[var(--nepal-blue)] text-white shadow-sm scale-[1.03]'
                         : 'border-[var(--border-default)] bg-[var(--surface-primary)] text-[var(--text-secondary)] hover:border-[var(--nepal-blue)]/50'
                     }`}
                   >
@@ -833,7 +797,7 @@ export default function ApplyOnlineClient() {
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-2.5 sm:gap-3">
-            {filteredCategories.map((cat) => {
+            {filteredCategories.map((cat, idx) => {
               const ageBadgeClass =
                 cat.minAge <= 16
                   ? 'border-emerald-500/30 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300'
@@ -843,8 +807,9 @@ export default function ApplyOnlineClient() {
 
               return (
                 <div
-                  key={cat.code}
-                  className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-3 hover:border-[var(--nepal-blue)]/40 transition flex flex-col justify-between"
+                  key={`${ageFilter}-${cat.code}`}
+                  style={{ animationDelay: `${Math.min(idx, 11) * 22}ms` }}
+                  className="animate-rise-in rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-3 hover:border-[var(--nepal-blue)]/40 hover:-translate-y-0.5 hover:shadow-sm transition-all duration-200 flex flex-col justify-between"
                 >
                   <div className="flex items-center gap-2.5 mb-2">
                     <span className="flex h-7 min-w-7 px-1 shrink-0 items-center justify-center rounded-lg bg-[var(--nepal-blue)] text-white font-mono font-extrabold text-xs">
@@ -885,7 +850,12 @@ export default function ApplyOnlineClient() {
         </section>
 
         {/* Documents & Step-by-Step Guide */}
-        <section className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <section
+          ref={docsRef}
+          className={`grid grid-cols-1 lg:grid-cols-2 gap-5 ${
+            docsInView ? 'reveal-visible' : 'reveal-hidden'
+          }`}
+        >
           {/* Documents You'll Need */}
           <div className="public-paper-card rounded-2xl p-5 sm:p-6 space-y-3.5">
             <h2 className="text-base sm:text-lg font-extrabold text-[var(--text-primary)]">
@@ -934,7 +904,12 @@ export default function ApplyOnlineClient() {
         </section>
 
         {/* FAQ Accordion */}
-        <section className="public-paper-card rounded-2xl p-5 sm:p-7 space-y-3">
+        <section
+          ref={faqRef}
+          className={`public-paper-card rounded-2xl p-5 sm:p-7 space-y-3 ${
+            faqInView ? 'reveal-visible' : 'reveal-hidden'
+          }`}
+        >
           <h2 className="text-lg sm:text-xl font-black text-[var(--text-primary)]">
             {isNe ? 'प्रायः सोधिने प्रश्नहरू (eDLVRS आवेदन)' : 'Frequently Asked Questions (eDLVRS Application)'}
           </h2>
@@ -944,7 +919,9 @@ export default function ApplyOnlineClient() {
               return (
                 <div
                   key={item.q}
-                  className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] overflow-hidden"
+                  className={`rounded-xl border bg-[var(--surface-primary)] overflow-hidden transition-colors duration-200 ${
+                    isOpen ? 'border-[var(--nepal-blue)]/45' : 'border-[var(--border-default)]'
+                  }`}
                 >
                   <button
                     type="button"
@@ -953,15 +930,26 @@ export default function ApplyOnlineClient() {
                     className="flex w-full items-center justify-between gap-3 px-4 py-3 text-left text-xs sm:text-sm font-bold text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/50 transition cursor-pointer"
                   >
                     <span>{item.q}</span>
-                    <span className="font-mono text-base text-[var(--nepal-blue)] shrink-0">
-                      {isOpen ? '−' : '+'}
+                    <span
+                      className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full border transition-all duration-300 ${
+                        isOpen
+                          ? 'rotate-180 border-[var(--nepal-blue)] bg-[var(--nepal-blue)] text-white'
+                          : 'border-[var(--border-default)] bg-[var(--bg-secondary)] text-[var(--text-secondary)]'
+                      }`}
+                      aria-hidden="true"
+                    >
+                      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                        <polyline points="6 9 12 15 18 9" />
+                      </svg>
                     </span>
                   </button>
-                  {isOpen && (
-                    <div className="border-t border-[var(--border-default)]/70 px-4 py-3 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
-                      {item.a}
+                  <div className="accordion-content" data-open={isOpen ? 'true' : 'false'}>
+                    <div className="accordion-content-inner">
+                      <div className="border-t border-[var(--border-default)]/70 px-4 py-3 text-xs sm:text-sm text-[var(--text-secondary)] leading-relaxed">
+                        {item.a}
+                      </div>
                     </div>
-                  )}
+                  </div>
                 </div>
               )
             })}
