@@ -220,7 +220,9 @@ export default function FeedbackDetailModal({
         if (!feedback?.license_number || dbCheckLoading) return
         setDbCheckLoading(true)
         try {
-            const res = await fetch(`/api/license?number=${encodeURIComponent(feedback.license_number)}`)
+            const res = await fetch(`/api/admin/license?number=${encodeURIComponent(feedback.license_number)}`, {
+                cache: 'no-store',
+            })
             const data = await res.json()
             if (res.ok && data.status === 'success' && data.data) {
                 setDbCheckResult({
@@ -232,7 +234,7 @@ export default function FeedbackDetailModal({
                 setDbCheckResult({
                     searched: true,
                     found: false,
-                    error: data.error || 'License not found in printed gazette index',
+                    error: data.error || data.message || 'License not found in printed records',
                 })
             }
         } catch {
@@ -252,8 +254,19 @@ export default function FeedbackDetailModal({
             setReplyText(tpl)
             setSelectedStatus('resolved')
         } else if (dbCheckResult?.searched && !dbCheckResult.found) {
-            const tpl = `Namaste ${feedback?.name || 'Citizen'}. We checked the latest DOTM printed list for license ${feedback?.license_number}. Your card is not yet in the printed gazette and remains in the printing backlog. We will notify you once your batch is published.`
-            setReplyText(tpl)
+            const name = feedback?.name?.trim()
+            const greetingEn = name ? `Namaste ${name}!` : 'Namaste!'
+            const greetingNe = name ? `नमस्ते ${name}!` : 'नमस्ते!'
+            const licenseNo = feedback?.license_number?.trim() || 'provided'
+            const textEn = `${greetingEn} We checked your driving license number (${licenseNo}) in our system, and it is not found in the printed list yet.\n\nThis usually means your smart card has not been printed yet and may still be in the printing queue at DoTM. Please check again on our portal later, and make sure the license number you entered is correct.\n\nPlease note that this is only a license status-checking platform, not the official government portal. For more details, you can visit or contact your respective Transport Management Office.`
+            const textNe = `${greetingNe} हामीले तपाईंको सवारी चालक अनुमतिपत्र नम्बर (${licenseNo}) हाम्रो प्रणालीमा जाँच गर्यौँ, तर यो हाल छापिएको सूचीमा भेटिएन।\n\nयसको अर्थ तपाईंको स्मार्ट कार्ड अझै छापिएको छैन र यातायात व्यवस्था विभाग (DoTM) मा छपाइको प्रतीक्षामा हुन सक्छ। कृपया पछि हाम्रो पोर्टलमा पुनः जाँच गर्नुहोला र तपाईंले हाल्नुभएको लाइसेन्स नम्बर सही छ भनी सुनिश्चित गर्नुहोला।\n\nकृपया ध्यान दिनुहोस्, यो केवल लाइसेन्सको अवस्था जाँच गर्ने प्लेटफर्म मात्र हो, सरकारी आधिकारिक पोर्टल होइन। थप जानकारीका लागि तपाईं आफ्नो सम्बन्धित यातायात व्यवस्था कार्यालयमा सम्पर्क गर्न वा सिधै कार्यालयमा गई बुझ्न सक्नुहुन्छ।`
+            const formattedText =
+                templateLang === 'en'
+                    ? textEn
+                    : templateLang === 'ne'
+                    ? textNe
+                    : `${textEn}\n\n${textNe}`
+            setReplyText(formattedText)
             setSelectedStatus('in_progress')
         }
     }
@@ -775,7 +788,7 @@ export default function FeedbackDetailModal({
                                                 <div className="flex items-start justify-between gap-1.5">
                                                     <div>
                                                         <div className="font-bold flex items-center gap-1 text-[11px]">
-                                                            <span>{dbCheckResult.found ? '✅ RECORD PRINTED' : '⚠️ NOT IN PRINT GAZETTE'}</span>
+                                                            <span>{dbCheckResult.found ? '✅ RECORD PRINTED' : '⚠️ NOT IN PRINTED LIST'}</span>
                                                         </div>
                                                         {dbCheckResult.found && dbCheckResult.data ? (
                                                             <div className="text-[10.5px] mt-1 space-y-0.5 leading-snug font-sans">
@@ -785,7 +798,7 @@ export default function FeedbackDetailModal({
                                                             </div>
                                                         ) : (
                                                             <p className="text-[10.5px] mt-0.5 leading-snug">
-                                                                {dbCheckResult.error || 'License not indexed in DOTM print records.'}
+                                                                {dbCheckResult.error || 'License not found in printed records.'}
                                                             </p>
                                                         )}
                                                     </div>
