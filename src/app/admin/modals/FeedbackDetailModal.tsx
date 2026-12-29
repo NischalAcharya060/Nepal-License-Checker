@@ -156,6 +156,18 @@ export default function FeedbackDetailModal({
     const [localRevealPrivacy, setLocalRevealPrivacy] = useState(false)
     const [templateLang, setTemplateLang] = useState<'both' | 'en' | 'ne'>('both')
 
+    // AI Reply Generator state
+    const [isGeneratingAi, setIsGeneratingAi] = useState(false)
+    const [aiError, setAiError] = useState<string | null>(null)
+    const [aiMeta, setAiMeta] = useState<{
+        modelUsed?: string
+        suggestedStatus?: FeedbackStatus
+        summary?: string
+    } | null>(null)
+    const [aiHint, setAiHint] = useState('')
+    const [showAiHint, setShowAiHint] = useState(false)
+    const [previousReplyBeforeAi, setPreviousReplyBeforeAi] = useState<string | null>(null)
+
     // Live DOTM Database Verification Bridge
     const [dbCheckLoading, setDbCheckLoading] = useState(false)
     const [dbCheckResult, setDbCheckResult] = useState<{
@@ -183,6 +195,12 @@ export default function FeedbackDetailModal({
         setPreviousQueries([])
         setShowPreviousQueries(true)
         setIsFetchingPrevious(Boolean(feedback.email || feedback.license_number))
+        setIsGeneratingAi(false)
+        setAiError(null)
+        setAiMeta(null)
+        setAiHint('')
+        setShowAiHint(false)
+        setPreviousReplyBeforeAi(null)
     }
 
     // Handle Escape key to close modal
@@ -492,6 +510,62 @@ export default function FeedbackDetailModal({
         } finally {
             setIsSaving(false)
         }
+    }
+
+    const handleGenerateAiReply = async () => {
+        if (!feedback || isGeneratingAi || isSaving) return
+        setIsGeneratingAi(true)
+        setAiError(null)
+
+        try {
+            const res = await fetch('/api/admin/feedback/ai-reply', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    id: feedback.id,
+                    language: templateLang,
+                    hint: aiHint.trim() || undefined,
+                    dbCheckResult: dbCheckResult?.searched
+                        ? {
+                              found: dbCheckResult.found,
+                              holderName: dbCheckResult.data?.holder_name || null,
+                              office: dbCheckResult.data?.office || null,
+                              category: dbCheckResult.data?.category || null,
+                              licenseNumber: dbCheckResult.data?.license_number || null,
+                              error: dbCheckResult.error || null,
+                          }
+                        : undefined,
+                }),
+            })
+
+            const data = await res.json().catch(() => null)
+            if (!res.ok || data?.status !== 'success' || !data?.data?.reply) {
+                setAiError(data?.error || 'Could not generate an AI reply. Please try again.')
+                return
+            }
+
+            const generatedReply = String(data.data.reply)
+            if (replyText.trim() && replyText !== generatedReply) {
+                setPreviousReplyBeforeAi(replyText)
+            }
+            setReplyText(generatedReply)
+            setAiMeta({
+                modelUsed: data.data.modelUsed,
+                suggestedStatus: data.data.suggestedStatus,
+                summary: data.data.summary,
+            })
+        } catch {
+            setAiError('Network error while contacting AI reply service. Please try again.')
+        } finally {
+            setIsGeneratingAi(false)
+        }
+    }
+
+    const handleUndoAiReply = () => {
+        if (previousReplyBeforeAi === null) return
+        setReplyText(previousReplyBeforeAi)
+        setPreviousReplyBeforeAi(null)
+        setAiMeta(null)
     }
 
     const handleSave = async () => {
@@ -1264,31 +1338,190 @@ export default function FeedbackDetailModal({
 
                             {/* Card: Admin Resolution Notes Composer */}
                             <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-4 shadow-xs">
-                                <div className="flex items-center justify-between mb-2">
+                                <div className="flex items-center justify-between gap-2 flex-wrap mb-2.5">
                                     <label htmlFor="adminReply" className="text-[11px] font-bold uppercase tracking-wider text-[var(--text-muted)] flex items-center gap-1.5">
-                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
                                             <path d="M12 20h9" />
                                             <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
                                         </svg>
                                         <span>Official Resolution Note</span>
                                     </label>
-                                    <span className="text-[10px] font-mono text-[var(--text-muted)]">
-                                        {replyText.length} / 2000
-                                    </span>
+
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowAiHint((prev) => !prev)}
+                                            disabled={isGeneratingAi || isSaving}
+                                            className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[10.5px] font-semibold transition-colors duration-200 cursor-pointer disabled:opacity-50 ${
+                                                showAiHint || aiHint.trim()
+                                                    ? 'border-[var(--nepal-blue)]/40 bg-[var(--nepal-blue)]/10 text-[var(--nepal-blue)]'
+                                                    : 'border-[var(--border-default)] bg-[var(--bg-secondary)]/50 text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                            }`}
+                                            title="Add optional instruction for the AI draft"
+                                        >
+                                            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                <line x1="4" y1="21" x2="4" y2="14" />
+                                                <line x1="4" y1="10" x2="4" y2="3" />
+                                                <line x1="12" y1="21" x2="12" y2="12" />
+                                                <line x1="12" y1="8" x2="12" y2="3" />
+                                                <line x1="20" y1="21" x2="20" y2="16" />
+                                                <line x1="20" y1="12" x2="20" y2="3" />
+                                                <line x1="1" y1="14" x2="7" y2="14" />
+                                                <line x1="9" y1="8" x2="15" y2="8" />
+                                                <line x1="17" y1="16" x2="23" y2="16" />
+                                            </svg>
+                                            <span>AI Prompt</span>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={handleGenerateAiReply}
+                                            disabled={isGeneratingAi || isSaving}
+                                            aria-busy={isGeneratingAi}
+                                            className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--nepal-blue)]/35 bg-[var(--nepal-blue)]/10 px-2.5 py-1 text-[11px] font-bold text-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)] hover:text-white transition-colors duration-200 active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed cursor-pointer shadow-2xs"
+                                            title={`Draft reply with AI using ${templateLang === 'en' ? 'English' : templateLang === 'ne' ? 'Nepali' : 'English + Nepali'} language${dbCheckResult?.searched ? ' and DB lookup result' : ''}`}
+                                        >
+                                            {isGeneratingAi ? (
+                                                <>
+                                                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-current border-t-transparent" />
+                                                    <span>Generating...</span>
+                                                </>
+                                            ) : (
+                                                <>
+                                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                                                        <path d="M12 3l1.9 5.8a2 2 0 0 0 1.3 1.3L21 12l-5.8 1.9a2 2 0 0 0-1.3 1.3L12 21l-1.9-5.8a2 2 0 0 0-1.3-1.3L3 12l5.8-1.9a2 2 0 0 0 1.3-1.3L12 3z" />
+                                                    </svg>
+                                                    <span>{aiMeta ? 'Regenerate AI Reply' : 'Generate AI Reply'}</span>
+                                                    <span className="text-[9.5px] font-mono opacity-80">
+                                                        {templateLang === 'en' ? 'EN' : templateLang === 'ne' ? 'NE' : 'EN+NE'}
+                                                    </span>
+                                                </>
+                                            )}
+                                        </button>
+
+                                        <span className="text-[10px] font-mono tabular-nums text-[var(--text-muted)]">
+                                            {replyText.length} / 2000
+                                        </span>
+                                    </div>
                                 </div>
+
+                                {showAiHint && (
+                                    <div className="mb-2.5 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/40 p-2">
+                                        <input
+                                            type="text"
+                                            value={aiHint}
+                                            onChange={(e) => setAiHint(e.target.value)}
+                                            onKeyDown={(e) => {
+                                                if (e.key === 'Enter') {
+                                                    e.preventDefault()
+                                                    handleGenerateAiReply()
+                                                }
+                                            }}
+                                            maxLength={300}
+                                            disabled={isGeneratingAi || isSaving}
+                                            placeholder="Optional guidance for AI (e.g. ask for trial date, keep it short)..."
+                                            className="flex-1 rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-1.5 text-[11.5px] text-[var(--text-primary)] focus:border-[var(--nepal-blue)] focus:outline-none focus:ring-2 focus:ring-[var(--nepal-blue)]/20"
+                                        />
+                                        <div
+                                            className="inline-flex shrink-0 rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] p-0.5 text-[10px] font-bold"
+                                            role="group"
+                                            aria-label="AI reply language"
+                                        >
+                                            {([
+                                                { id: 'both', label: 'EN+NE' },
+                                                { id: 'en', label: 'EN' },
+                                                { id: 'ne', label: 'नेपाली' },
+                                            ] as const).map((opt) => (
+                                                <button
+                                                    key={opt.id}
+                                                    type="button"
+                                                    onClick={() => setTemplateLang(opt.id)}
+                                                    className={`rounded-md px-2 py-1 transition-colors duration-200 cursor-pointer ${
+                                                        templateLang === opt.id
+                                                            ? 'bg-[var(--nepal-blue)] text-white'
+                                                            : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
+                                                    }`}
+                                                >
+                                                    {opt.label}
+                                                </button>
+                                            ))}
+                                        </div>
+                                    </div>
+                                )}
 
                                 <textarea
                                     id="adminReply"
-                                    rows={5}
+                                    rows={6}
                                     value={replyText}
                                     onChange={(e) => setReplyText(e.target.value)}
                                     maxLength={2000}
-                                    placeholder="Type official reply or resolution for the citizen. This note appears on their tracking page and is emailed directly to them..."
-                                    className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/30 p-3.5 text-xs text-[var(--text-primary)] transition focus:border-[var(--nepal-blue)] focus:bg-[var(--surface-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--nepal-blue)]/20 resize-none leading-relaxed"
+                                    placeholder="Type official reply or click Generate AI Reply to insert an editable draft. This note appears on the citizen's tracking page and is emailed directly to them..."
+                                    className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/30 p-3.5 text-xs text-[var(--text-primary)] transition focus:border-[var(--nepal-blue)] focus:bg-[var(--surface-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--nepal-blue)]/20 resize-y min-h-[132px] leading-relaxed"
                                 />
 
+                                {aiError && (
+                                    <div
+                                        className="mt-2 flex items-center justify-between gap-2 rounded-xl border border-red-500/30 bg-red-500/10 px-3 py-2 text-[11px] font-medium text-red-700 dark:text-red-300"
+                                        role="alert"
+                                    >
+                                        <span>{aiError}</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setAiError(null)}
+                                            className="shrink-0 text-[10px] font-bold opacity-75 hover:opacity-100 cursor-pointer"
+                                            aria-label="Dismiss AI error"
+                                        >
+                                            Dismiss
+                                        </button>
+                                    </div>
+                                )}
+
+                                {aiMeta && (
+                                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 px-3 py-1.5 text-[10.5px] text-[var(--text-secondary)]">
+                                        <div className="flex flex-wrap items-center gap-2 min-w-0">
+                                            <span className="font-semibold text-[var(--text-primary)]">
+                                                AI draft ready — review and edit before sending
+                                            </span>
+                                            {aiMeta.modelUsed && (
+                                                <span className="font-mono text-[10px] text-[var(--text-muted)]">
+                                                    {aiMeta.modelUsed}
+                                                </span>
+                                            )}
+                                        </div>
+
+                                        <div className="flex items-center gap-2 shrink-0">
+                                            {aiMeta.suggestedStatus && aiMeta.suggestedStatus !== selectedStatus && (
+                                                <button
+                                                    type="button"
+                                                    onClick={() => setSelectedStatus(aiMeta.suggestedStatus!)}
+                                                    className="rounded-md border border-[var(--nepal-blue)]/30 bg-[var(--nepal-blue)]/10 px-2 py-0.5 text-[10px] font-bold text-[var(--nepal-blue)] hover:bg-[var(--nepal-blue)] hover:text-white transition-colors duration-200 cursor-pointer"
+                                                    title="Apply AI suggested status"
+                                                >
+                                                    Set status:{' '}
+                                                    {aiMeta.suggestedStatus === 'in_progress'
+                                                        ? 'In Progress'
+                                                        : aiMeta.suggestedStatus === 'resolved'
+                                                        ? 'Resolved'
+                                                        : 'Pending'}
+                                                </button>
+                                            )}
+
+                                            {previousReplyBeforeAi !== null && (
+                                                <button
+                                                    type="button"
+                                                    onClick={handleUndoAiReply}
+                                                    className="text-[10.5px] font-semibold text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:underline cursor-pointer"
+                                                    title="Restore your previous text before AI generation"
+                                                >
+                                                    Undo
+                                                </button>
+                                            )}
+                                        </div>
+                                    </div>
+                                )}
+
                                 <p className="mt-1.5 text-[10.5px] text-[var(--text-muted)]">
-                                    ℹ️ Displays publicly to the submitter on the status tracking portal under reference #{feedback.id}.
+                                    Displays publicly to the submitter on the status tracking portal under reference #{feedback.id}.
                                 </p>
                             </div>
 
@@ -1403,7 +1636,7 @@ export default function FeedbackDetailModal({
                         <button
                             type="button"
                             onClick={handleSave}
-                            disabled={isSaving}
+                            disabled={isSaving || isGeneratingAi}
                             className="min-h-[42px] inline-flex items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-5 py-2 text-xs font-bold text-white shadow-md hover:bg-[var(--nepal-blue-dark)] transition active:scale-95 disabled:opacity-50 cursor-pointer"
                         >
                             {isSaving ? (
