@@ -96,6 +96,30 @@ export interface SubscribePushResult {
   error?: string
 }
 
+const PUSH_SYNC_CACHE_KEY = 'nlc_push_sync_v1'
+const PUSH_SYNC_TTL_MS = 24 * 60 * 60 * 1000 // Re-sync at most once per 24h per endpoint+license
+
+function markPushSynced(endpoint: string, licenseNumber?: string | null) {
+  try {
+    const signature = `${endpoint}|${licenseNumber || ''}`
+    localStorage.setItem(PUSH_SYNC_CACHE_KEY, JSON.stringify({ sig: signature, ts: Date.now() }))
+  } catch {
+    // localStorage may be blocked in strict private modes
+  }
+}
+
+function isPushRecentlySynced(endpoint: string, licenseNumber?: string | null): boolean {
+  try {
+    const raw = localStorage.getItem(PUSH_SYNC_CACHE_KEY)
+    if (!raw) return false
+    const parsed = JSON.parse(raw)
+    const signature = `${endpoint}|${licenseNumber || ''}`
+    return parsed?.sig === signature && typeof parsed?.ts === 'number' && Date.now() - parsed.ts < PUSH_SYNC_TTL_MS
+  } catch {
+    return false
+  }
+}
+
 export async function subscribeUserToPush(options?: {
   licenseNumber?: string | null
   sendWelcome?: boolean
@@ -189,12 +213,7 @@ export async function subscribeUserToPush(options?: {
       }
     }
 
-    try {
-      const syncKey = `nlc_push_sync:${subscription.endpoint}:${options?.licenseNumber || ''}`
-      sessionStorage.setItem(syncKey, '1')
-    } catch {
-      // sessionStorage may be blocked in strict private modes
-    }
+    markPushSynced(subscription.endpoint, options?.licenseNumber)
 
     return {
       success: true,
@@ -249,19 +268,14 @@ export async function syncPushSubscription(
             sendWelcome: false,
           }),
         })
+        if (res.ok) {
+          markPushSynced(fresh.endpoint, licenseNumber)
+        }
         return { active: res.ok, recreated: true }
       }
     }
 
-    const syncKey = `nlc_push_sync:${existing.endpoint}:${licenseNumber || ''}`
-    let alreadySynced = false
-    try {
-      alreadySynced = sessionStorage.getItem(syncKey) === '1'
-    } catch {
-      alreadySynced = false
-    }
-
-    if (!alreadySynced) {
+    if (!isPushRecentlySynced(existing.endpoint, licenseNumber)) {
       const res = await fetch('/api/push/subscribe', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -273,11 +287,7 @@ export async function syncPushSubscription(
       }).catch(() => null)
 
       if (res && res.ok) {
-        try {
-          sessionStorage.setItem(syncKey, '1')
-        } catch {
-          // ignore
-        }
+        markPushSynced(existing.endpoint, licenseNumber)
       }
     }
 

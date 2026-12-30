@@ -299,6 +299,14 @@ export default function UpdatesPage() {
       const payload = await res.json()
       if (payload?.data) {
         setMeta(payload.data)
+        try {
+          window.localStorage.setItem(
+            'nlc_meta_cache_v1',
+            JSON.stringify({ ts: Date.now(), data: payload.data })
+          )
+        } catch {
+          // Ignore quota errors
+        }
       }
       return true
     } catch (err) {
@@ -314,6 +322,27 @@ export default function UpdatesPage() {
 
   useEffect(() => {
     let isMounted = true
+    try {
+      const raw = window.localStorage.getItem('nlc_meta_cache_v1')
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed?.ts && Date.now() - parsed.ts < 5 * 60 * 1000 && parsed?.data) {
+          const cachedData = parsed.data
+          Promise.resolve().then(() => {
+            if (isMounted) {
+              setMeta(cachedData)
+              setIsLoading(false)
+            }
+          })
+          return () => {
+            isMounted = false
+          }
+        }
+      }
+    } catch {
+      // Ignore storage errors
+    }
+
     fetch('/api/meta')
       .then((res) => {
         if (!res.ok) throw new Error(`HTTP ${res.status}`)
@@ -322,6 +351,14 @@ export default function UpdatesPage() {
       .then((payload) => {
         if (isMounted && payload?.data) {
           setMeta(payload.data)
+          try {
+            window.localStorage.setItem(
+              'nlc_meta_cache_v1',
+              JSON.stringify({ ts: Date.now(), data: payload.data })
+            )
+          } catch {
+            // Ignore quota errors
+          }
         }
       })
       .catch((err) => {
@@ -749,6 +786,7 @@ export default function UpdatesPage() {
             <div className="flex flex-wrap items-center gap-2.5 shrink-0">
               <Link
                 href="/"
+                prefetch={false}
                 className="inline-flex items-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-dark)] active:scale-95"
               >
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -1771,6 +1809,7 @@ export default function UpdatesPage() {
           <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/"
+              prefetch={false}
               className="inline-flex items-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-5 py-2.5 text-xs sm:text-sm font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-dark)] active:scale-95"
             >
               <span>{language === 'ne' ? 'लाइसेन्स स्थिति खोजी गर्नुहोस्' : 'Search License Print Status'}</span>
@@ -1778,6 +1817,7 @@ export default function UpdatesPage() {
             </Link>
             <Link
               href="/feedback"
+              prefetch={false}
               className="inline-flex items-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-2.5 text-xs sm:text-sm font-semibold text-[var(--text-secondary)] transition hover:border-[var(--nepal-blue)] hover:text-[var(--nepal-blue)]"
             >
               <span>{language === 'ne' ? 'सहायता तथा प्रतिक्रिया' : 'Feedback & Support'}</span>

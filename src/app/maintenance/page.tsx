@@ -124,6 +124,7 @@ export default function MaintenancePage() {
 
           <Link
             href="/maintenance/login"
+            prefetch={false}
             className="inline-flex items-center gap-1 font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] hover:underline"
           >
             <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2">

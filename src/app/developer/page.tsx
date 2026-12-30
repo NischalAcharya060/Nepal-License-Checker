@@ -567,6 +567,7 @@ if ($result['status'] === 'success' && $result['isReady']) {
             <div className="flex items-center gap-3">
               <Link
                 href="/"
+                prefetch={false}
                 className="inline-flex min-h-[44px] items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition group"
               >
                 <span className="transition-transform group-hover:-translate-x-0.5">←</span>
@@ -588,6 +589,7 @@ if ($result['status'] === 'success' && $result['isReady']) {
               </span>
               <Link
                 href="/developer/docs"
+                prefetch={false}
                 className="inline-flex min-h-[44px] items-center gap-1 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] hover:border-[var(--nepal-blue)] transition shadow-2xs"
               >
                 <span>SDK Docs</span>
@@ -682,6 +684,7 @@ if ($result['status'] === 'success' && $result['isReady']) {
 
                     <Link
                       href="/developer/login"
+                      prefetch={false}
                       className="inline-flex min-h-[44px] items-center gap-1.5 rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-4 py-3.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition shadow-xs"
                     >
                       <span>Direct Login Portal</span>
@@ -904,10 +907,10 @@ if ($result['status'] === 'success' && $result['isReady']) {
             </div>
 
             <div className="flex items-center gap-4">
-              <Link href="/developer/docs" className="text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-semibold">
+              <Link href="/developer/docs" prefetch={false} className="text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-semibold">
                 SDK Docs
               </Link>
-              <Link href="/" className="text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-semibold">
+              <Link href="/" prefetch={false} className="text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-semibold">
                 Public Search
               </Link>
             </div>
@@ -1019,6 +1022,7 @@ if ($result['status'] === 'success' && $result['isReady']) {
             {/* SDK Docs Link */}
             <Link
               href="/developer/docs"
+              prefetch={false}
               className="rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-1.5 text-[11px] font-bold text-[var(--text-primary)] hover:text-[var(--nepal-blue)] hover:border-[var(--nepal-blue)] transition shadow-2xs shrink-0 flex items-center gap-1.5"
             >
               <span>Docs</span>
@@ -2279,10 +2283,10 @@ if ($result['status'] === 'success' && $result['isReady']) {
               </div>
 
               <div className="flex items-center gap-4">
-                <Link href="/developer/docs" className="text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-semibold">
+                <Link href="/developer/docs" prefetch={false} className="text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-semibold">
                   SDK Docs
                 </Link>
-                <Link href="/" className="text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-semibold">
+                <Link href="/" prefetch={false} className="text-[var(--text-secondary)] hover:text-[var(--nepal-blue)] transition font-semibold">
                   Public Search
                 </Link>
               </div>

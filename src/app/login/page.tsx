@@ -374,6 +374,7 @@ export default function LoginPage() {
                 <div className="flex items-center justify-between px-1">
                     <Link
                         href="/"
+                        prefetch={false}
                         className="inline-flex min-h-[40px] items-center gap-1.5 text-xs font-semibold text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition"
                     >
                         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -590,6 +591,7 @@ export default function LoginPage() {
                                             <div className="mt-2 pt-2 border-t border-rose-500/20 flex items-center gap-2">
                                                 <Link
                                                     href="/feedback"
+                                                    prefetch={false}
                                                     className="inline-flex items-center gap-1 rounded-lg bg-rose-600 px-2.5 py-1 text-[11px] font-bold text-white shadow-xs hover:bg-rose-700 transition"
                                                 >
                                                     <span>{isNe ? 'सम्पर्क सहयोग (Contact Support)' : 'Contact Support'}</span>

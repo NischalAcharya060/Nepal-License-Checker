@@ -237,6 +237,7 @@ function UnsubscribeContent() {
               <div className="pt-2">
                 <Link
                   href="/"
+                  prefetch={false}
                   className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-5 py-3 text-sm font-bold text-white shadow-sm transition hover:bg-[var(--nepal-blue-mid)]"
                 >
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -334,6 +335,7 @@ function UnsubscribeContent() {
               <div className="text-center pt-2">
                 <Link
                   href="/"
+                  prefetch={false}
                   className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--nepal-blue)] hover:underline"
                 >
                   ← {copy.backHomeButton}
@@ -439,6 +441,7 @@ function UnsubscribeContent() {
               <div className="text-center pt-2">
                 <Link
                   href="/"
+                  prefetch={false}
                   className="text-xs font-semibold text-[var(--text-muted)] hover:text-[var(--nepal-blue)] hover:underline"
                 >
                   ← {copy.backHomeButton}

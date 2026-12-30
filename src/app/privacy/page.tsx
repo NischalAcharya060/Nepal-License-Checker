@@ -151,7 +151,7 @@ export default function PrivacyPage() {
             <ul className="list-disc pl-5 space-y-1.5">
               <li>
                 You can cancel license email alerts anytime via the{' '}
-                <Link href="/unsubscribe" className="text-[var(--nepal-blue)] underline font-semibold">
+                <Link href="/unsubscribe" prefetch={false} className="text-[var(--nepal-blue)] underline font-semibold">
                   Unsubscribe page
                 </Link>{' '}
                 or the 1-click link inside any alert email.
@@ -161,7 +161,7 @@ export default function PrivacyPage() {
               </li>
               <li>
                 To request deletion of your citizen account, saved licenses, or support records, submit a request via the{' '}
-                <Link href="/feedback" className="text-[var(--nepal-blue)] underline font-semibold">
+                <Link href="/feedback" prefetch={false} className="text-[var(--nepal-blue)] underline font-semibold">
                   Feedback &amp; Support page
                 </Link>
                 .
@@ -179,11 +179,11 @@ export default function PrivacyPage() {
           <section className="space-y-2 border-t border-[var(--border-default)] pt-4 text-xs text-[var(--text-muted)]">
             <p>
               Read our{' '}
-              <Link href="/terms" className="text-[var(--nepal-blue)] underline font-semibold">
+              <Link href="/terms" prefetch={false} className="text-[var(--nepal-blue)] underline font-semibold">
                 Terms of Use &amp; Civic Disclaimer
               </Link>{' '}
               or contact the maintainer via{' '}
-              <Link href="/feedback" className="text-[var(--nepal-blue)] underline font-semibold">
+              <Link href="/feedback" prefetch={false} className="text-[var(--nepal-blue)] underline font-semibold">
                 /feedback
               </Link>
               .

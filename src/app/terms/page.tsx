@@ -58,7 +58,7 @@ export default function TermsPage() {
             <p>
               Automated scraping, abuse of search/OCR endpoints, or attempts to bypass rate limits are prohibited.
               Programmatic access is available via registered API keys in the{' '}
-              <Link href="/developer" className="text-[var(--nepal-blue)] underline font-semibold">
+              <Link href="/developer" prefetch={false} className="text-[var(--nepal-blue)] underline font-semibold">
                 Developer Portal
               </Link>
               .
@@ -85,7 +85,7 @@ export default function TermsPage() {
           <section className="space-y-2 border-t border-[var(--border-default)] pt-4 text-xs text-[var(--text-muted)]">
             <p>
               See also our{' '}
-              <Link href="/privacy" className="text-[var(--nepal-blue)] underline font-semibold">
+              <Link href="/privacy" prefetch={false} className="text-[var(--nepal-blue)] underline font-semibold">
                 Privacy Policy
               </Link>
               .

@@ -334,6 +334,7 @@ function FeedbackContent() {
                   </button>
                   <Link
                     href="/"
+                    prefetch={false}
                     className="rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-5 py-2.5 text-xs font-semibold text-[var(--text-muted)] transition hover:text-[var(--text-primary)]"
                   >
                     Back to License Search
@@ -735,6 +736,7 @@ function FeedbackContent() {
         <div className="mt-8 text-center">
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-[var(--text-muted)] transition hover:text-[var(--nepal-blue)]"
           >
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">

@@ -45,7 +45,7 @@ export async function GET() {
             },
             {
                 headers: {
-                    'Cache-Control': 'public, max-age=300, s-maxage=900, stale-while-revalidate=1800',
+                    'Cache-Control': 'public, max-age=600, s-maxage=1800, stale-while-revalidate=3600',
                 },
             }
         )

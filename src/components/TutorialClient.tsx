@@ -101,6 +101,7 @@ export default function TutorialClient({ steps }: TutorialClientProps) {
         >
           <Link
             href="/"
+            prefetch={false}
             className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-[var(--nepal-blue)] px-5 py-3 text-sm font-bold text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 hover:bg-[var(--nepal-blue-mid)] hover:shadow-lg active:translate-y-0"
           >
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -111,6 +112,7 @@ export default function TutorialClient({ steps }: TutorialClientProps) {
           </Link>
           <Link
             href="/#how-to-check"
+            prefetch={false}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-5 py-3 text-sm font-semibold text-[var(--text-primary)] transition hover:border-[var(--nepal-blue)] hover:bg-[var(--nepal-blue-soft)] hover:text-[var(--nepal-blue)] active:scale-95"
           >
             {isNe ? 'लिखित चरणहरू पढ्नुहोस्' : 'Read the Written Steps'}

@@ -155,22 +155,43 @@ export default function Home() {
           typeof navigator !== 'undefined' &&
           (navigator.webdriver || /bot|crawl|spider|slurp|headless/i.test(navigator.userAgent))
 
+        const META_CACHE_KEY = 'nlc_meta_cache_v1'
+        const META_CACHE_TTL_MS = 5 * 60 * 1000 // Reuse cached /api/meta for 5 min to cut CDN requests
+
         let metaUrl = '/api/meta'
         let metaInit: RequestInit | undefined
+        let bypassMetaCache = false
         try {
           const updatedAtRaw = window.localStorage.getItem('nlc_meta_updated_at')
           const updatedAt = updatedAtRaw ? Number(updatedAtRaw) : 0
-          if (updatedAt && Date.now() - updatedAt < 5 * 60 * 1000) {
+          if (updatedAt && Date.now() - updatedAt < META_CACHE_TTL_MS) {
             metaUrl = `/api/meta?_t=${updatedAt}`
             metaInit = { cache: 'no-store' }
+            bypassMetaCache = true
           }
         } catch {
           // Ignore storage errors
         }
 
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let cachedMetaPayload: any = null
+        if (!bypassMetaCache) {
+          try {
+            const raw = window.localStorage.getItem(META_CACHE_KEY)
+            if (raw) {
+              const parsed = JSON.parse(raw)
+              if (parsed?.ts && Date.now() - parsed.ts < META_CACHE_TTL_MS && parsed?.data) {
+                cachedMetaPayload = { data: parsed.data }
+              }
+            }
+          } catch {
+            // Ignore storage errors
+          }
+        }
+
         // `/api/meta` already returns `totalViews`, so only call `POST /api/views` once per 12h per human browser.
         const [metaRes, viewRes] = await Promise.all([
-          fetch(metaUrl, metaInit).catch(() => null),
+          cachedMetaPayload ? Promise.resolve(null) : fetch(metaUrl, metaInit).catch(() => null),
           !hasCounted && !isLikelyBot && !isPrerender
             ? fetch('/api/views', { method: 'POST', cache: 'no-store' }).catch(() => null)
             : Promise.resolve(null),
@@ -178,8 +199,22 @@ export default function Home() {
 
         if (cancelled) return
 
-        if (metaRes && metaRes.ok) {
-          const metaPayload = await metaRes.json()
+        const metaPayload =
+          cachedMetaPayload ||
+          (metaRes && metaRes.ok ? await metaRes.json().catch(() => null) : null)
+
+        if (metaPayload && !cachedMetaPayload && metaPayload?.data) {
+          try {
+            window.localStorage.setItem(
+              META_CACHE_KEY,
+              JSON.stringify({ ts: Date.now(), data: metaPayload.data })
+            )
+          } catch {
+            // Ignore quota errors
+          }
+        }
+
+        if (metaPayload) {
           if (!cancelled && metaPayload?.data) {
             if (metaPayload.data.systemMode?.mode === 'maintenance' && !hasMaintBypass) {
               window.location.replace('/maintenance')
