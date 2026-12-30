@@ -176,6 +176,9 @@ export interface PushSubscriptionLog {
     created_at: number
     updated_at: number
     last_notified_at: number | null
+    last_status_code?: number | null
+    last_error?: string | null
+    expired_at?: number | null
 }
 
 export interface PushStatsData {

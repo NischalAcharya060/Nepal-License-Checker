@@ -11,6 +11,39 @@ export function urlBase64ToUint8Array(base64String: string): Uint8Array {
   return outputArray
 }
 
+function uint8ArraysEqual(a: Uint8Array, b: Uint8Array): boolean {
+  if (a.length !== b.length) return false
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i]) return false
+  }
+  return true
+}
+
+function subscriptionKeyMatches(sub: PushSubscription, expectedKeyBytes: Uint8Array): boolean {
+  try {
+    const rawKey = sub.options?.applicationServerKey
+    if (!rawKey) return false
+    return uint8ArraysEqual(new Uint8Array(rawKey), expectedKeyBytes)
+  } catch {
+    return false
+  }
+}
+
+async function fetchVapidPublicKey(): Promise<string | null> {
+  const envKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
+  if (envKey) return envKey
+  try {
+    const res = await fetch('/api/push/key', { cache: 'no-store' })
+    if (res.ok) {
+      const data = await res.json()
+      return data?.publicKey || null
+    }
+  } catch {
+    // Ignore transient network error
+  }
+  return null
+}
+
 export function isPushSupported(): boolean {
   if (typeof window === 'undefined') return false
   return (
@@ -54,10 +87,19 @@ export async function getCurrentPushSubscription(): Promise<PushSubscription | n
   }
 }
 
+export interface SubscribePushResult {
+  success: boolean
+  subscription?: PushSubscription
+  welcomeSent?: boolean
+  expired?: boolean
+  statusCode?: number | null
+  error?: string
+}
+
 export async function subscribeUserToPush(options?: {
   licenseNumber?: string | null
   sendWelcome?: boolean
-}): Promise<{ success: boolean; subscription?: PushSubscription; error?: string }> {
+}): Promise<SubscribePushResult> {
   if (!isPushSupported()) {
     return {
       success: false,
@@ -86,15 +128,7 @@ export async function subscribeUserToPush(options?: {
     }
 
     // Retrieve VAPID public key
-    let publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY
-    if (!publicKey) {
-      const res = await fetch('/api/push/key')
-      if (res.ok) {
-        const data = await res.json()
-        publicKey = data.publicKey
-      }
-    }
-
+    const publicKey = await fetchVapidPublicKey()
     if (!publicKey) {
       return {
         success: false,
@@ -102,12 +136,21 @@ export async function subscribeUserToPush(options?: {
       }
     }
 
-    // Check existing or subscribe
+    const expectedKeyBytes = urlBase64ToUint8Array(publicKey)
+
+    // Check existing subscription; recreate cleanly if its VAPID key does not match
     let subscription = await reg.pushManager.getSubscription()
+    let previousEndpoint: string | null = null
+    if (subscription && !subscriptionKeyMatches(subscription, expectedKeyBytes)) {
+      previousEndpoint = subscription.endpoint
+      await subscription.unsubscribe().catch(() => undefined)
+      subscription = null
+    }
+
     if (!subscription) {
       subscription = await reg.pushManager.subscribe({
         userVisibleOnly: true,
-        applicationServerKey: urlBase64ToUint8Array(publicKey) as unknown as BufferSource,
+        applicationServerKey: expectedKeyBytes as unknown as BufferSource,
       })
     }
 
@@ -118,24 +161,130 @@ export async function subscribeUserToPush(options?: {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         subscription: subJson,
+        previousEndpoint,
         licenseNumber: options?.licenseNumber || null,
         sendWelcome: options?.sendWelcome ?? true,
       }),
     })
 
+    const apiData = await apiRes.json().catch(() => null)
     if (!apiRes.ok) {
-      const errData = await apiRes.json().catch(() => null)
       return {
         success: false,
-        error: errData?.error || 'Failed to save push subscription on server.',
+        error: apiData?.error || 'Failed to save push subscription on server.',
       }
     }
 
-    return { success: true, subscription }
+    // If the welcome verification immediately returned 404/410, drop the dead local token
+    if (apiData?.expired) {
+      await subscription.unsubscribe().catch(() => undefined)
+      return {
+        success: false,
+        expired: true,
+        welcomeSent: false,
+        statusCode: apiData?.statusCode ?? null,
+        error:
+          apiData?.welcomeError ||
+          'This browser could not keep a push subscription active.',
+      }
+    }
+
+    try {
+      const syncKey = `nlc_push_sync:${subscription.endpoint}:${options?.licenseNumber || ''}`
+      sessionStorage.setItem(syncKey, '1')
+    } catch {
+      // sessionStorage may be blocked in strict private modes
+    }
+
+    return {
+      success: true,
+      subscription,
+      welcomeSent: apiData?.welcomeSent,
+      expired: false,
+      statusCode: apiData?.statusCode ?? null,
+    }
   } catch (err: unknown) {
     const error = err as Error
     console.error('subscribeUserToPush error:', error)
     return { success: false, error: error.message || 'Unknown push subscription error' }
+  }
+}
+
+/**
+ * Validate an existing local subscription on revisit (checks VAPID key match and
+ * silently re-syncs licenseNumber / active status with the backend once per session).
+ */
+export async function syncPushSubscription(
+  licenseNumber?: string | null
+): Promise<{ active: boolean; recreated?: boolean }> {
+  if (!isPushSupported()) return { active: false }
+  if (typeof Notification !== 'undefined' && Notification.permission !== 'granted') {
+    return { active: false }
+  }
+
+  try {
+    const reg = await getOrRegisterServiceWorker()
+    if (!reg) return { active: false }
+
+    const existing = await reg.pushManager.getSubscription()
+    if (!existing) return { active: false }
+
+    const publicKey = await fetchVapidPublicKey()
+    if (publicKey) {
+      const expectedKeyBytes = urlBase64ToUint8Array(publicKey)
+      if (!subscriptionKeyMatches(existing, expectedKeyBytes)) {
+        const previousEndpoint = existing.endpoint
+        await existing.unsubscribe().catch(() => undefined)
+        const fresh = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: expectedKeyBytes as unknown as BufferSource,
+        })
+        const res = await fetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subscription: fresh.toJSON(),
+            previousEndpoint,
+            licenseNumber: licenseNumber || null,
+            sendWelcome: false,
+          }),
+        })
+        return { active: res.ok, recreated: true }
+      }
+    }
+
+    const syncKey = `nlc_push_sync:${existing.endpoint}:${licenseNumber || ''}`
+    let alreadySynced = false
+    try {
+      alreadySynced = sessionStorage.getItem(syncKey) === '1'
+    } catch {
+      alreadySynced = false
+    }
+
+    if (!alreadySynced) {
+      const res = await fetch('/api/push/subscribe', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          subscription: existing.toJSON(),
+          licenseNumber: licenseNumber || null,
+          sendWelcome: false,
+        }),
+      }).catch(() => null)
+
+      if (res && res.ok) {
+        try {
+          sessionStorage.setItem(syncKey, '1')
+        } catch {
+          // ignore
+        }
+      }
+    }
+
+    return { active: true }
+  } catch (err) {
+    console.warn('syncPushSubscription error:', err)
+    return { active: false }
   }
 }
 

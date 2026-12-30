@@ -35,11 +35,14 @@ function ensureVapidInitialized() {
     return false;
 }
 
+let pushSchemaEnsured = false;
+
 /**
  * Ensure push_subscriptions table and indexes exist in Turso SQLite
  */
 async function ensurePushTable(db) {
     if (!db) throw new Error('Database client is required');
+    if (pushSchemaEnsured) return;
 
     await db.execute(`
         CREATE TABLE IF NOT EXISTS push_subscriptions (
@@ -52,19 +55,46 @@ async function ensurePushTable(db) {
             status           TEXT NOT NULL DEFAULT 'active',
             created_at       INTEGER NOT NULL,
             updated_at       INTEGER NOT NULL,
-            last_notified_at INTEGER
+            last_notified_at INTEGER,
+            last_status_code INTEGER,
+            last_error       TEXT,
+            expired_at       INTEGER
         )
     `);
+
+    // Idempotent schema upgrade for existing databases missing diagnostic columns
+    try {
+        const info = await db.execute(`PRAGMA table_info(push_subscriptions)`);
+        const existingCols = new Set((info.rows || []).map((r) => String(r.name)));
+        const additions = [
+            { name: 'last_status_code', type: 'INTEGER' },
+            { name: 'last_error', type: 'TEXT' },
+            { name: 'expired_at', type: 'INTEGER' },
+        ];
+        for (const col of additions) {
+            if (!existingCols.has(col.name)) {
+                await db.execute(`ALTER TABLE push_subscriptions ADD COLUMN ${col.name} ${col.type}`);
+            }
+        }
+    } catch (migErr) {
+        console.warn('Could not verify/migrate push_subscriptions columns:', migErr.message || migErr);
+    }
 
     await db.execute(`CREATE INDEX IF NOT EXISTS idx_push_endpoint ON push_subscriptions(endpoint)`);
     await db.execute(`CREATE INDEX IF NOT EXISTS idx_push_lic_status ON push_subscriptions(license_number, status)`);
     await db.execute(`CREATE INDEX IF NOT EXISTS idx_push_status ON push_subscriptions(status)`);
+
+    pushSchemaEnsured = true;
+}
+
+function sleep(ms) {
+    return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 /**
  * Save or update a Web Push subscription
  */
-async function savePushSubscription(db, { endpoint, p256dh, auth, licenseNumber = null, userAgent = '' }) {
+async function savePushSubscription(db, { endpoint, p256dh, auth, licenseNumber = null, userAgent = '', previousEndpoint = null }) {
     await ensurePushTable(db);
 
     if (!endpoint || typeof endpoint !== 'string') {
@@ -84,6 +114,35 @@ async function savePushSubscription(db, { endpoint, p256dh, auth, licenseNumber 
 
     const now = Date.now();
 
+    // If the browser rotated its endpoint (pushsubscriptionchange), carry over the license and retire the old row
+    if (previousEndpoint && typeof previousEndpoint === 'string' && previousEndpoint !== endpoint) {
+        try {
+            const oldRowRes = await db.execute({
+                sql: `SELECT id, license_number FROM push_subscriptions WHERE endpoint = ? LIMIT 1`,
+                args: [previousEndpoint],
+            });
+            if (oldRowRes.rows && oldRowRes.rows.length > 0) {
+                const oldRow = oldRowRes.rows[0];
+                if (!cleanLicense && oldRow.license_number) {
+                    cleanLicense = String(oldRow.license_number);
+                }
+                await db.execute({
+                    sql: `
+                        UPDATE push_subscriptions
+                        SET status = 'expired',
+                            last_error = 'Replaced by rotated subscription endpoint',
+                            expired_at = ?,
+                            updated_at = ?
+                        WHERE id = ?
+                    `,
+                    args: [now, now, String(oldRow.id)],
+                });
+            }
+        } catch (rotErr) {
+            console.warn('Failed to retire previous push endpoint during rotation:', rotErr.message || rotErr);
+        }
+    }
+
     // Check if subscription endpoint already exists
     const existing = await db.execute({
         sql: `SELECT id, license_number, status FROM push_subscriptions WHERE endpoint = ? LIMIT 1`,
@@ -102,6 +161,9 @@ async function savePushSubscription(db, { endpoint, p256dh, auth, licenseNumber 
                     license_number = COALESCE(?, license_number),
                     user_agent = COALESCE(?, user_agent),
                     status = 'active',
+                    last_status_code = NULL,
+                    last_error = NULL,
+                    expired_at = NULL,
                     updated_at = ?
                 WHERE id = ?
             `,
@@ -157,9 +219,10 @@ async function unsubscribePushSubscription(db, { endpoint, licenseNumber = null 
 }
 
 /**
- * Dispatch a single Web Push notification
+ * Dispatch a single Web Push notification with diagnostics & single retry on transient 404
  */
-async function dispatchPushNotification(db, { endpoint, p256dh, auth }, payload) {
+async function dispatchPushNotification(db, { endpoint, p256dh, auth }, payload, options = {}) {
+    const { isWelcome = false, retryOn404 = true, retryDelayMs = 1500, initialDelayMs = 0 } = options;
     ensureVapidInitialized();
 
     const pushSubscription = {
@@ -169,33 +232,97 @@ async function dispatchPushNotification(db, { endpoint, p256dh, auth }, payload)
 
     const stringPayload = typeof payload === 'string' ? payload : JSON.stringify(payload);
 
+    if (initialDelayMs > 0) {
+        await sleep(initialDelayMs);
+    }
+
     try {
-        await webpush.sendNotification(pushSubscription, stringPayload, {
+        const sendResult = await webpush.sendNotification(pushSubscription, stringPayload, {
             TTL: 86400, // 24 hours
             urgency: 'high',
         });
-        return { success: true };
+        const statusCode = Number(sendResult?.statusCode || 201);
+        if (db) {
+            try {
+                await db.execute({
+                    sql: `
+                        UPDATE push_subscriptions
+                        SET status = 'active',
+                            last_status_code = ?,
+                            last_error = NULL,
+                            expired_at = NULL
+                        WHERE endpoint = ?
+                    `,
+                    args: [statusCode, endpoint],
+                });
+            } catch (dbErr) {
+                console.warn('Failed to clear push error diagnostics:', dbErr.message || dbErr);
+            }
+        }
+        return { success: true, statusCode };
     } catch (error) {
-        const statusCode = error.statusCode;
+        const statusCode = Number(error?.statusCode || 0) || null;
+        const rawBody = typeof error?.body === 'string' ? error.body.trim() : '';
+        const errMsg = (rawBody || error?.message || 'Push delivery failed').slice(0, 300);
 
-        // 404 Not Found or 410 Gone means the subscription has expired or was revoked by the user
+        // Retry once after a short delay on 404 (often FCM propagation lag for brand-new tokens)
+        if (statusCode === 404 && retryOn404) {
+            console.log(`Push returned 404, retrying in ${retryDelayMs}ms: ${endpoint.slice(0, 45)}...`);
+            await sleep(retryDelayMs);
+            return dispatchPushNotification(db, { endpoint, p256dh, auth }, payload, {
+                isWelcome,
+                retryOn404: false,
+                retryDelayMs: 0,
+                initialDelayMs: 0,
+            });
+        }
+
+        const now = Date.now();
+
+        // 404 Not Found (after retry) or 410 Gone means the subscription has expired or was revoked
         if (statusCode === 404 || statusCode === 410) {
-            console.log(`Push subscription expired (${statusCode}): ${endpoint.slice(0, 45)}...`);
+            const contextLabel = isWelcome ? 'welcome check' : 'dispatch';
+            console.log(`Push subscription expired (${statusCode}, ${contextLabel}): ${endpoint.slice(0, 45)}...`);
             if (db) {
                 try {
                     await db.execute({
-                        sql: `UPDATE push_subscriptions SET status = 'expired', updated_at = ? WHERE endpoint = ?`,
-                        args: [Date.now(), endpoint],
+                        sql: `
+                            UPDATE push_subscriptions
+                            SET status = 'expired',
+                                last_status_code = ?,
+                                last_error = ?,
+                                expired_at = ?,
+                                updated_at = ?
+                            WHERE endpoint = ?
+                        `,
+                        args: [statusCode, `[${contextLabel}] ${errMsg}`, now, now, endpoint],
                     });
                 } catch (dbErr) {
                     console.error('Failed to mark subscription as expired:', dbErr);
                 }
             }
-            return { success: false, expired: true, error: error.message };
+            return { success: false, expired: true, statusCode, error: errMsg };
         }
 
-        console.error('Failed to deliver push notification:', error.message || error);
-        return { success: false, expired: false, error: error.message };
+        // Non-expiry failure (e.g., 403, 429, 5xx, network): keep active and store diagnostic info
+        console.error(`Failed to deliver push notification (HTTP ${statusCode || 'n/a'}):`, errMsg);
+        if (db) {
+            try {
+                await db.execute({
+                    sql: `
+                        UPDATE push_subscriptions
+                        SET last_status_code = ?,
+                            last_error = ?,
+                            updated_at = ?
+                        WHERE endpoint = ?
+                    `,
+                    args: [statusCode, errMsg, now, endpoint],
+                });
+            } catch (dbErr) {
+                console.warn('Failed to store push failure diagnostics:', dbErr.message || dbErr);
+            }
+        }
+        return { success: false, expired: false, statusCode, error: errMsg };
     }
 }
 
@@ -285,9 +412,9 @@ async function processPendingPushNotifications(db) {
 }
 
 /**
- * Send a test notification to a specific client
+ * Send a test or welcome notification to a specific client
  */
-async function sendTestPush(db, { endpoint, p256dh, auth }) {
+async function sendTestPush(db, { endpoint, p256dh, auth, isWelcome = false }) {
     const payload = {
         title: '🔔 Nepal License Checker',
         body: 'तपाईंको डिभाइसमा वेब पुश नोटिफिकेसन सफलतापूर्वक सक्रिय भयो! Push notifications are working perfectly on this device.',
@@ -296,11 +423,16 @@ async function sendTestPush(db, { endpoint, p256dh, auth }) {
         tag: 'test-push',
         data: {
             url: '/',
-            type: 'test',
+            type: isWelcome ? 'welcome' : 'test',
         },
     };
 
-    return dispatchPushNotification(db, { endpoint, p256dh, auth }, payload);
+    return dispatchPushNotification(db, { endpoint, p256dh, auth }, payload, {
+        isWelcome,
+        retryOn404: true,
+        retryDelayMs: isWelcome ? 1500 : 1200,
+        initialDelayMs: isWelcome ? 800 : 0,
+    });
 }
 
 /**
@@ -358,7 +490,8 @@ async function getPushLogs(db, { page = 1, limit = 10, search = '', status = 'al
     const offset = Math.max(0, (page - 1) * limit);
     const dataRes = await db.execute({
         sql: `
-            SELECT id, endpoint, p256dh, auth, license_number, user_agent, status, created_at, updated_at, last_notified_at
+            SELECT id, endpoint, p256dh, auth, license_number, user_agent, status,
+                   created_at, updated_at, last_notified_at, last_status_code, last_error, expired_at
             FROM push_subscriptions
             ${whereSql}
             ORDER BY created_at DESC

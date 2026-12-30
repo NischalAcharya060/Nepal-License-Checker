@@ -9,7 +9,7 @@
  *  - never cached     : non-GET requests, cross-origin requests, video/audio
  */
 
-const VERSION = 'v14'
+const VERSION = 'v15'
 const IS_LOCALHOST =
   self.location.hostname === 'localhost' || self.location.hostname === '127.0.0.1'
 const PRECACHE = `nlc-precache-${VERSION}`
@@ -349,6 +349,70 @@ self.addEventListener('push', (event) => {
   }
 
   event.waitUntil(self.registration.showNotification(payload.title, notificationOptions))
+})
+
+function urlBase64ToUint8ArraySw(base64String) {
+  const padding = '='.repeat((4 - (base64String.length % 4)) % 4)
+  const base64 = (base64String + padding).replace(/-/g, '+').replace(/_/g, '/')
+  const rawData = self.atob(base64)
+  const outputArray = new Uint8Array(rawData.length)
+  for (let i = 0; i < rawData.length; ++i) {
+    outputArray[i] = rawData.charCodeAt(i)
+  }
+  return outputArray
+}
+
+// Re-subscribe and update the backend automatically when a browser rotates push tokens
+self.addEventListener('pushsubscriptionchange', (event) => {
+  event.waitUntil(
+    (async () => {
+      try {
+        const previousEndpoint =
+          event.oldSubscription && event.oldSubscription.endpoint
+            ? event.oldSubscription.endpoint
+            : null
+
+        let newSub = event.newSubscription || null
+        if (!newSub) {
+          let applicationServerKey =
+            event.oldSubscription &&
+            event.oldSubscription.options &&
+            event.oldSubscription.options.applicationServerKey
+              ? event.oldSubscription.options.applicationServerKey
+              : null
+
+          if (!applicationServerKey) {
+            const keyRes = await fetch('/api/push/key', { cache: 'no-store' })
+            if (keyRes.ok) {
+              const keyJson = await keyRes.json()
+              if (keyJson && keyJson.publicKey) {
+                applicationServerKey = urlBase64ToUint8ArraySw(keyJson.publicKey)
+              }
+            }
+          }
+
+          if (!applicationServerKey) return
+
+          newSub = await self.registration.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey,
+          })
+        }
+
+        await fetch('/api/push/subscribe', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            subscription: newSub.toJSON(),
+            previousEndpoint,
+            sendWelcome: false,
+          }),
+        })
+      } catch (err) {
+        console.warn('pushsubscriptionchange recovery failed:', err)
+      }
+    })()
+  )
 })
 
 self.addEventListener('notificationclick', (event) => {

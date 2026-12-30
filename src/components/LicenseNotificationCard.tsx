@@ -11,9 +11,11 @@ import {
   isPushSupported,
   subscribeUserToPush,
   unsubscribeUserFromPush,
-  getCurrentPushSubscription,
+  syncPushSubscription,
   sendTestPushToSelf,
 } from '@/lib/pushClient'
+import { usePwa } from './PwaProvider'
+import { InstallHelpModal } from './InstallAppButton'
 
 interface LicenseNotificationCardProps {
   licenseNumber: string
@@ -47,6 +49,11 @@ export default function LicenseNotificationCard({
   const [cancelReason, setCancelReason] = useState('')
   const [selectedCancelPresetId, setSelectedCancelPresetId] = useState<string | null>(null)
 
+  // PWA install state for Web Push reliability tip
+  const { canInstall, isInstalled, install } = usePwa()
+  const [isInstallHelpOpen, setIsInstallHelpOpen] = useState(false)
+  const pwaCopy = translations[language || 'en'].pwa
+
   // Web Push notification states
   const pushSupported = useSyncExternalStore(
     () => () => {},
@@ -56,31 +63,70 @@ export default function LicenseNotificationCard({
   const [isPushSubscribed, setIsPushSubscribed] = useState(false)
   const [isPushLoading, setIsPushLoading] = useState(false)
   const [isTestingPush, setIsTestingPush] = useState(false)
+  const [pushWarning, setPushWarning] = useState<{ type: 'expired' | 'failed'; message: string } | null>(null)
 
   useEffect(() => {
     if (!pushSupported) return
     let active = true
-    getCurrentPushSubscription().then((sub) => {
+    syncPushSubscription(licenseNumber).then((res) => {
       if (active) {
-        setIsPushSubscribed(!!sub)
+        setIsPushSubscribed(res.active)
       }
     })
     return () => {
       active = false
     }
-  }, [pushSupported])
+  }, [pushSupported, licenseNumber])
+
+  const handleInstallForPush = () => {
+    if (canInstall) {
+      void install()
+      return
+    }
+    setIsInstallHelpOpen(true)
+  }
 
   const handleSubscribePush = async () => {
     setIsPushLoading(true)
+    setPushWarning(null)
     try {
       const res = await subscribeUserToPush({ licenseNumber, sendWelcome: true })
+      if (res.expired) {
+        setIsPushSubscribed(false)
+        const msg =
+          language === 'ne'
+            ? 'यो ब्राउजरमा पुश टोकन तुरुन्त म्याद सकियो (सामान्यतया Incognito वा इन-एप ब्राउजरमा हुन्छ)। कृपया माथि इमेल राख्नुहोस् वा पहिले एप इन्स्टल गरेर पुनः प्रयास गर्नुहोस्।'
+            : 'This browser could not keep a push token active (common in incognito or in-app browsers). Please add your email above, or install the app first and try again.'
+        setPushWarning({ type: 'expired', message: msg })
+        toast.error(
+          language === 'ne'
+            ? 'पुश सूचना सक्रिय हुन सकेन — कृपया इमेल राख्नुहोस्।'
+            : 'Push could not stay active — please use email alert as backup.'
+        )
+        return
+      }
+
       if (res.success) {
         setIsPushSubscribed(true)
-        toast.success(
-          language === 'ne'
-            ? 'यो डिभाइसमा वेब नोटिफिकेसन सक्रिय भयो! लाइसेन्स छापिएपछि तपाईंलाई अलर्ट आउनेछ।'
-            : 'Web push notifications enabled! You will be alerted on this device once your license is printed.'
-        )
+        if (res.welcomeSent === false) {
+          const msg =
+            language === 'ne'
+              ? 'पुश सूचना सेभ भयो, तर परीक्षण सन्देश अहिले डेलिभरी भएन। सुरक्षित रहन माथि इमेल पनि राख्नुहोस्।'
+              : 'Push saved, though the test alert could not be delivered right now. Add your email above as a reliable backup.'
+          setPushWarning({ type: 'failed', message: msg })
+          toast(
+            language === 'ne'
+              ? 'पुश सेभ भयो, इमेल पनि राख्नु सुरक्षित हुन्छ।'
+              : 'Push saved — email is recommended as backup.',
+            { icon: 'ℹ️' }
+          )
+        } else {
+          toast.success(
+            language === 'ne'
+              ? 'यो डिभाइसमा वेब नोटिफिकेसन सक्रिय भयो! लाइसेन्स छापिएपछि तपाईंलाई अलर्ट आउनेछ।'
+              : 'Web push notifications enabled! You will be alerted on this device once your license is printed.'
+          )
+        }
       } else {
         toast.error(
           res.error ||
@@ -395,151 +441,8 @@ export default function LicenseNotificationCard({
         </div>
       )}
 
-      {/* Web Push Notification Section (Instant alerts directly to this device) */}
-      {pushSupported && (
-        <div className="mt-3.5 rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--surface-primary)] p-3.5 sm:p-4 shadow-xs">
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-start gap-2.5">
-              <div
-                className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${
-                  isPushSubscribed
-                    ? 'bg-[var(--success)] text-white shadow-xs'
-                    : 'bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)]'
-                }`}
-              >
-                <svg
-                  width="16"
-                  height="16"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                >
-                  <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                  <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                </svg>
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-1.5">
-                  <h4 className="text-xs font-bold text-[var(--text-primary)] sm:text-sm">
-                    {language === 'ne'
-                      ? 'यो डिभाइसमा तुरुन्त सूचना (Web Push)'
-                      : 'Instant Device Push Notification'}
-                  </h4>
-                  {isPushSubscribed && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[10px] font-bold text-[var(--success)]">
-                      <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)] animate-pulse" />
-                      {language === 'ne' ? 'सक्रिय' : 'Active'}
-                    </span>
-                  )}
-                </div>
-                <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)] sm:text-xs">
-                  {isPushSubscribed
-                    ? language === 'ne'
-                      ? 'तपाईंको डिभाइसमा पुश नोटिफिकेसन सक्रिय छ। लाइसेन्स छापिएपछि सिधै स्क्रिनमा अलर्ट आउनेछ।'
-                      : 'Push notifications are active. You will get a notification on this device once printed.'
-                    : language === 'ne'
-                    ? 'इमेल नराखी सिधै आफ्नो फोन वा ल्यापटपमा नोटिफिकेसन पाउनुहोस्।'
-                    : 'Get alerted on this phone or browser the moment your card is printed — no email needed.'}
-                </p>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
-              {isPushSubscribed ? (
-                <>
-                  <button
-                    type="button"
-                    onClick={handleTestPush}
-                    disabled={isTestingPush}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--bg-secondary)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:bg-[var(--surface-primary)] hover:text-[var(--text-primary)] disabled:opacity-50"
-                  >
-                    {isTestingPush ? (
-                      <span>{language === 'ne' ? 'पठाउँदै...' : 'Sending...'}</span>
-                    ) : (
-                      <>
-                        <svg
-                          width="12"
-                          height="12"
-                          viewBox="0 0 24 24"
-                          fill="none"
-                          stroke="currentColor"
-                          strokeWidth="2.5"
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        >
-                          <path d="m22 2-7 20-4-9-9-4Z" />
-                          <path d="M22 2 11 13" />
-                        </svg>
-                        <span>{language === 'ne' ? 'परीक्षण पठाउनुहोस्' : 'Test Alert'}</span>
-                      </>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleUnsubscribePush}
-                    disabled={isPushLoading}
-                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-muted)] transition hover:text-[var(--error)]"
-                  >
-                    <span>{language === 'ne' ? 'बन्द गर्नुहोस्' : 'Disable'}</span>
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleSubscribePush}
-                  disabled={isPushLoading}
-                  className="inline-flex min-h-[38px] items-center justify-center gap-1.5 rounded-xl bg-[var(--nepal-blue)] px-3.5 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--nepal-blue)]/90 active:scale-95 disabled:opacity-60"
-                >
-                  {isPushLoading ? (
-                    <>
-                      <svg className="h-3.5 w-3.5 animate-spin text-white" viewBox="0 0 24 24" fill="none">
-                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
-                      </svg>
-                      <span>{language === 'ne' ? 'सक्रिय गर्दै...' : 'Enabling...'}</span>
-                    </>
-                  ) : (
-                    <>
-                      <svg
-                        width="14"
-                        height="14"
-                        viewBox="0 0 24 24"
-                        fill="none"
-                        stroke="currentColor"
-                        strokeWidth="2.5"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      >
-                        <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
-                        <path d="M13.73 21a2 2 0 0 1-3.46 0" />
-                      </svg>
-                      <span>{language === 'ne' ? 'पुश सूचना अन गर्नुहोस्' : 'Enable Device Push'}</span>
-                    </>
-                  )}
-                </button>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Divider between Web Push and Email */}
-      {pushSupported && !isSubscribed && !isConfirming && (
-        <div className="relative my-3.5 flex items-center justify-center">
-          <div className="absolute inset-0 flex items-center">
-            <div className="w-full border-t border-[var(--border-default)]" />
-          </div>
-          <div className="relative bg-[var(--surface-primary)] px-2.5 text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
-            {language === 'ne' ? 'अथवा इमेल मार्फत' : 'Or via Email'}
-          </div>
-        </div>
-      )}
-
-      {/* Main interactive state: Subscribed vs Double-Check Confirmation vs Initial Form vs Cancelled */}
-      <div className={pushSupported && !isSubscribed && !isConfirming ? 'mt-1' : 'mt-4'}>
+      {/* Main interactive state (Email PRIMARY & recommended): Subscribed vs Double-Check Confirmation vs Initial Form vs Cancelled */}
+      <div className="mt-4">
         {isSubscribed ? (
           <div className="rounded-xl border border-[var(--success-border)] bg-[var(--success-bg)] p-3.5 sm:p-4 animate-in fade-in duration-200">
             <div className="flex items-start gap-2.5">
@@ -797,8 +700,11 @@ export default function LicenseNotificationCard({
           <form onSubmit={handleInitiateSubscription} className="space-y-3.5">
             {/* Email Field */}
             <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center justify-between">
+              <label className="text-xs font-semibold text-[var(--text-primary)] flex items-center justify-between gap-2">
                 <span>{language === 'ne' ? 'इमेल ठेगाना' : 'Email Address'} <span className="text-[var(--error)]">*</span></span>
+                <span className="rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--success)]">
+                  {language === 'ne' ? 'सिफारिस गरिएको' : 'Recommended'}
+                </span>
               </label>
               <div className="relative">
                 <div className="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3.5 text-[var(--text-muted)]">
@@ -878,6 +784,225 @@ export default function LicenseNotificationCard({
           </form>
         )}
       </div>
+
+      {/* Optional Bonus: Web Push Notification Section (below primary Email alert) */}
+      {pushSupported && (
+        <>
+          <div className="relative my-4 flex items-center justify-center">
+            <div className="absolute inset-0 flex items-center">
+              <div className="w-full border-t border-[var(--border-default)]" />
+            </div>
+            <div className="relative bg-[var(--surface-primary)] px-2.5 text-[10px] font-semibold text-[var(--text-muted)]">
+              {language === 'ne' ? 'अतिरिक्त ऐच्छिक सूचना' : 'Optional bonus alert'}
+            </div>
+          </div>
+
+          <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/50 p-3.5 sm:p-4">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-2.5">
+                <div
+                  className={`mt-0.5 flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-lg ${
+                    isPushSubscribed
+                      ? 'bg-[var(--success)] text-white shadow-xs'
+                      : 'bg-[var(--nepal-blue-soft)] text-[var(--nepal-blue)]'
+                  }`}
+                >
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                    <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                  </svg>
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <h4 className="text-xs font-bold text-[var(--text-primary)] sm:text-sm">
+                      {language === 'ne'
+                        ? 'डिभाइस पुश सूचना (Web Push)'
+                        : 'Instant Device Push (Optional)'}
+                    </h4>
+                    {isPushSubscribed && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[var(--success-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--success)]">
+                        <span className="h-1.5 w-1.5 rounded-full bg-[var(--success)]" />
+                        {language === 'ne' ? 'सक्रिय' : 'Active'}
+                      </span>
+                    )}
+                  </div>
+                  <p className="mt-0.5 text-[11px] leading-relaxed text-[var(--text-secondary)] sm:text-xs">
+                    {isPushSubscribed
+                      ? language === 'ne'
+                        ? 'तपाईंको डिभाइसमा पुश सूचना सक्रिय छ। इमेललाई मुख्य ब्याकअपका रूपमा पनि राख्नुहोस्।'
+                        : 'Push notifications are active on this device. Keep email enabled above as your reliable backup.'
+                      : language === 'ne'
+                      ? 'बोनस अलर्टको रूपमा फोन वा ब्राउजरमा तुरुन्त सूचना पाउनुहोस्। ब्राउजर डेटा सफा गर्दा पुश बन्द हुन सक्छ, त्यसैले इमेल सुरक्षित विकल्प हो।'
+                      : 'Get an extra instant alert on this device when printed. Browser resets can expire push tokens, so email above remains the most reliable backup.'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                {isPushSubscribed ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={handleTestPush}
+                      disabled={isTestingPush}
+                      className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--text-secondary)] transition hover:text-[var(--text-primary)] disabled:opacity-50 cursor-pointer"
+                    >
+                      {isTestingPush ? (
+                        <span>{language === 'ne' ? 'पठाउँदै...' : 'Sending...'}</span>
+                      ) : (
+                        <>
+                          <svg
+                            width="12"
+                            height="12"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                          >
+                            <path d="m22 2-7 20-4-9-9-4Z" />
+                            <path d="M22 2 11 13" />
+                          </svg>
+                          <span>{language === 'ne' ? 'परीक्षण पठाउनुहोस्' : 'Test Alert'}</span>
+                        </>
+                      )}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleUnsubscribePush}
+                      disabled={isPushLoading}
+                      className="inline-flex items-center gap-1 text-[11px] font-semibold text-[var(--text-muted)] transition hover:text-[var(--error)] cursor-pointer"
+                    >
+                      <span>{language === 'ne' ? 'बन्द गर्नुहोस्' : 'Disable'}</span>
+                    </button>
+                  </>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={handleSubscribePush}
+                    disabled={isPushLoading}
+                    className="inline-flex min-h-[36px] items-center justify-center gap-1.5 rounded-xl border border-[var(--nepal-blue)]/30 bg-[var(--surface-primary)] px-3.5 py-1.5 text-xs font-semibold text-[var(--nepal-blue)] transition hover:bg-[var(--nepal-blue)] hover:text-white active:scale-95 disabled:opacity-60 cursor-pointer"
+                  >
+                    {isPushLoading ? (
+                      <>
+                        <svg className="h-3.5 w-3.5 animate-spin" viewBox="0 0 24 24" fill="none">
+                          <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                          <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z" />
+                        </svg>
+                        <span>{language === 'ne' ? 'जाँच गर्दै...' : 'Enabling...'}</span>
+                      </>
+                    ) : (
+                      <>
+                        <svg
+                          width="14"
+                          height="14"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
+                          <path d="M13.73 21a2 2 0 0 1-3.46 0" />
+                        </svg>
+                        <span>{language === 'ne' ? 'पुश सूचना अन गर्नुहोस्' : 'Enable Device Push'}</span>
+                      </>
+                    )}
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Inline status warning when welcome verification failed or expired */}
+            {pushWarning && (
+              <div
+                role="alert"
+                className="mt-3 flex items-start gap-2 rounded-lg border border-amber-500/35 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-800 dark:text-amber-200"
+              >
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className="mt-0.5 flex-shrink-0"
+                >
+                  <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
+                  <line x1="12" y1="9" x2="12" y2="13" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <span>{pushWarning.message}</span>
+              </div>
+            )}
+
+            {/* Install App tip for more reliable Web Push */}
+            {!isInstalled && (
+              <div className="mt-3 flex flex-col gap-2 rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 py-2 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex items-start gap-2 text-[11px] leading-relaxed text-[var(--text-secondary)]">
+                  <svg
+                    width="14"
+                    height="14"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    className="mt-0.5 flex-shrink-0 text-[var(--nepal-blue)]"
+                  >
+                    <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                    <line x1="12" y1="18" x2="12.01" y2="18" />
+                  </svg>
+                  <span>
+                    {language === 'ne'
+                      ? 'सुझाव: Web Push भरपर्दो रूपमा काम गर्न पहिले एप इन्स्टल गर्नुहोस् र त्यसपछि मात्र पुश सूचना अन गर्नुहोस्।'
+                      : 'Tip: For the most reliable Web Push alerts, install the app on your device first, then enable Web Push inside the app.'}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleInstallForPush}
+                  className="inline-flex shrink-0 items-center justify-center gap-1.5 self-start rounded-lg bg-[var(--nepal-blue-soft)] px-2.5 py-1.5 text-[11px] font-semibold text-[var(--nepal-blue)] transition hover:bg-[var(--nepal-blue)] hover:text-white sm:self-center cursor-pointer"
+                >
+                  <svg
+                    width="12"
+                    height="12"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M12 3v12" />
+                    <path d="m7 12 5 5 5-5" />
+                    <path d="M5 21h14" />
+                  </svg>
+                  <span>{language === 'ne' ? 'एप इन्स्टल गर्नुहोस्' : 'Install App'}</span>
+                </button>
+              </div>
+            )}
+          </div>
+        </>
+      )}
+
+      {isInstallHelpOpen && (
+        <InstallHelpModal copy={pwaCopy} onClose={() => setIsInstallHelpOpen(false)} />
+      )}
     </div>
   )
 }

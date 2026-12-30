@@ -16,6 +16,7 @@ export interface SavePushSubscriptionParams {
   auth: string
   licenseNumber?: string | null
   userAgent?: string
+  previousEndpoint?: string | null
 }
 
 export interface PushSubscriptionResult {
@@ -66,7 +67,8 @@ export async function sendTestPush(params: {
   endpoint: string
   p256dh: string
   auth: string
-}): Promise<{ success: boolean; expired?: boolean; error?: string }> {
+  isWelcome?: boolean
+}): Promise<{ success: boolean; expired?: boolean; statusCode?: number | null; error?: string }> {
   const db = getTurso()
   return pushService.sendTestPush(db, params)
 }
@@ -87,6 +89,9 @@ export interface PushSubscriptionItem {
   created_at: number
   updated_at: number
   last_notified_at: number | null
+  last_status_code: number | null
+  last_error: string | null
+  expired_at: number | null
 }
 
 export interface PushLogsResult {

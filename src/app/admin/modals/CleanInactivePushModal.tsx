@@ -313,9 +313,22 @@ export default function CleanInactivePushModal({
                                     <div className="mt-1 text-[11px] text-[var(--text-muted)] truncate max-w-md sm:max-w-xl font-mono">
                                         Endpoint: {item.endpoint}
                                     </div>
-                                    <div className="mt-0.5 text-[10px] text-[var(--text-muted)]">
-                                        Subscribed: {formatNepalDateTime(item.created_at)}
+                                    <div className="mt-0.5 flex flex-wrap items-center gap-2 text-[10px] text-[var(--text-muted)]">
+                                        <span>Subscribed: {formatNepalDateTime(item.created_at)}</span>
+                                        {item.expired_at && (
+                                            <span>Expired: {formatNepalDateTime(item.expired_at)}</span>
+                                        )}
+                                        {item.last_status_code && (
+                                            <span className="rounded bg-rose-500/10 px-1 py-0.5 font-mono text-[9.5px] font-semibold text-rose-500">
+                                                HTTP {item.last_status_code}
+                                            </span>
+                                        )}
                                     </div>
+                                    {item.last_error && (
+                                        <div className="mt-0.5 text-[10px] text-rose-500/90 truncate max-w-md sm:max-w-xl" title={item.last_error}>
+                                            Reason: {item.last_error}
+                                        </div>
+                                    )}
                                 </div>
 
                                 <button

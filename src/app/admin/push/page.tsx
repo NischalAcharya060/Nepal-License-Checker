@@ -1283,26 +1283,56 @@ export default function AdminPush(props: any) {
                                                 )}
                                             </td>
 
-                                            {/* Status Badge */}
+                                            {/* Status Badge + Expiry / Error Diagnostics */}
                                             <td className="py-3 px-3">
-                                                <span
-                                                    className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
-                                                        row.status === 'active'
-                                                            ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                                                            : row.status === 'expired'
-                                                            ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
-                                                            : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
-                                                    }`}
-                                                >
+                                                <div className="flex flex-col items-start gap-1">
                                                     <span
-                                                        className={`h-1.5 w-1.5 rounded-full ${
+                                                        className={`inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 text-[10px] font-bold ${
                                                             row.status === 'active'
-                                                                ? 'bg-emerald-500 animate-pulse'
-                                                                : 'bg-current'
+                                                                ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
+                                                                : row.status === 'expired'
+                                                                ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                                                                : 'bg-amber-500/10 text-amber-600 dark:text-amber-400'
                                                         }`}
-                                                    />
-                                                    {row.status}
-                                                </span>
+                                                    >
+                                                        <span
+                                                            className={`h-1.5 w-1.5 rounded-full ${
+                                                                row.status === 'active'
+                                                                    ? 'bg-emerald-500 animate-pulse'
+                                                                    : 'bg-current'
+                                                            }`}
+                                                        />
+                                                        {row.status}
+                                                    </span>
+                                                    {(row.last_status_code && row.last_status_code >= 400) || row.last_error || row.expired_at ? (
+                                                        <div
+                                                            className="max-w-[200px] text-[10px] leading-tight text-[var(--text-muted)]"
+                                                            title={[
+                                                                row.last_status_code ? `HTTP ${row.last_status_code}` : null,
+                                                                row.last_error || null,
+                                                                row.expired_at ? `Expired: ${formatNepalDateTime(row.expired_at, 'en')}` : null,
+                                                            ]
+                                                                .filter(Boolean)
+                                                                .join(' · ')}
+                                                        >
+                                                            <div className="flex flex-wrap items-center gap-1">
+                                                                {row.last_status_code && row.last_status_code >= 400 && (
+                                                                    <span className="rounded bg-rose-500/10 px-1 py-0.5 font-mono text-[9.5px] font-semibold text-rose-600 dark:text-rose-400">
+                                                                        HTTP {row.last_status_code}
+                                                                    </span>
+                                                                )}
+                                                                {row.expired_at && (
+                                                                    <span>{formatTimeAgo(row.expired_at)}</span>
+                                                                )}
+                                                            </div>
+                                                            {row.last_error && (
+                                                                <p className="mt-0.5 truncate text-[9.5px] text-[var(--text-muted)]">
+                                                                    {row.last_error}
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                    ) : null}
+                                                </div>
                                             </td>
 
                                             {/* Subscribed Date */}

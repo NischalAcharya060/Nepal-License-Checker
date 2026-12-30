@@ -34,7 +34,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const { subscription, licenseNumber, sendWelcome = false } = body
+    const { subscription, licenseNumber, sendWelcome = false, previousEndpoint = null } = body
 
     if (!subscription || !subscription.endpoint || !subscription.keys) {
       return NextResponse.json(
@@ -46,6 +46,10 @@ export async function POST(request: NextRequest) {
     const endpoint = String(subscription.endpoint).trim()
     const p256dh = String(subscription.keys.p256dh || '').trim()
     const auth = String(subscription.keys.auth || '').trim()
+    const cleanPrevEndpoint =
+      typeof previousEndpoint === 'string' && previousEndpoint.trim()
+        ? previousEndpoint.trim()
+        : null
 
     if (!endpoint || !p256dh || !auth) {
       return NextResponse.json(
@@ -71,19 +75,42 @@ export async function POST(request: NextRequest) {
       auth,
       licenseNumber: cleanLicense,
       userAgent,
+      previousEndpoint: cleanPrevEndpoint,
     })
 
-    // Optionally dispatch an immediate welcome/test notification
+    // Await the welcome/verification push (includes grace delay + single retry on 404)
+    // so serverless runtimes don't drop it and the UI receives the real delivery status.
+    let welcomeSent = false
+    let expired = false
+    let statusCode: number | null = null
+    let welcomeError: string | undefined
+
     if (sendWelcome) {
-      sendTestPush({ endpoint, p256dh, auth }).catch((err) => {
-        console.error('Welcome push notification failed:', err)
-      })
+      try {
+        const welcomeRes = await sendTestPush({ endpoint, p256dh, auth, isWelcome: true })
+        welcomeSent = Boolean(welcomeRes.success)
+        expired = Boolean(welcomeRes.expired)
+        statusCode = welcomeRes.statusCode ?? null
+        if (!welcomeRes.success && welcomeRes.error) {
+          welcomeError = welcomeRes.error
+        }
+      } catch (err: unknown) {
+        const e = err as Error
+        welcomeError = e?.message || 'Welcome push notification failed'
+        console.error('Welcome push notification failed:', e)
+      }
     }
 
     return NextResponse.json({
       status: 'success',
-      message: 'Push notification subscription saved successfully',
+      message: expired
+        ? 'Push endpoint expired immediately and could not be verified.'
+        : 'Push notification subscription saved successfully',
       data: result,
+      welcomeSent: sendWelcome ? welcomeSent : undefined,
+      expired,
+      statusCode,
+      welcomeError,
     })
   } catch (error: unknown) {
     console.error('API Error in /api/push/subscribe:', error)

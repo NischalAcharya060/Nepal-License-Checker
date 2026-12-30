@@ -284,7 +284,7 @@ export async function GET(request: NextRequest) {
                     args: [...args],
                 }),
                 db.execute({
-                    sql: `SELECT id, license_number, user_agent, status, created_at, last_notified_at
+                    sql: `SELECT id, license_number, user_agent, status, created_at, last_notified_at, last_status_code, last_error, expired_at
                           FROM push_subscriptions ${whereSql}
                           ORDER BY created_at DESC
                           LIMIT ?`,
@@ -300,6 +300,9 @@ export async function GET(request: NextRequest) {
                 status: String(r.status || 'active'),
                 user_agent: r.user_agent ? String(r.user_agent) : null,
                 last_notified_at: r.last_notified_at ? Number(r.last_notified_at) : null,
+                last_status_code: r.last_status_code != null ? Number(r.last_status_code) : null,
+                last_error: r.last_error ? String(r.last_error) : null,
+                expired_at: r.expired_at ? Number(r.expired_at) : null,
             }))
 
             return NextResponse.json({
