@@ -2,7 +2,13 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { getCurrentUser } from '@/lib/userAuth'
 import { getTurso } from '@/lib/turso'
-import { ensureFeedbackTable, createFeedback, FEEDBACK_CATEGORIES, type FeedbackItem } from '@/lib/feedback'
+import {
+    ensureFeedbackTable,
+    createFeedback,
+    getFeedbackRepliesByIds,
+    FEEDBACK_CATEGORIES,
+    type FeedbackItem,
+} from '@/lib/feedback'
 import { sendFeedbackConfirmationEmail } from '@/lib/email'
 import { extractGeo } from '@/lib/geo'
 
@@ -27,19 +33,33 @@ export async function GET(request: NextRequest) {
             args: [user.email],
         })
 
-        const tickets: FeedbackItem[] = res.rows.map((row) => ({
-            id: String(row.id),
-            name: String(row.name),
-            email: String(row.email),
-            license_number: (row.license_number as string) || null,
-            category: String(row.category),
-            subject: String(row.subject),
-            message: String(row.message),
-            status: (row.status as FeedbackItem['status']) || 'new',
-            admin_notes: (row.admin_notes as string) || null,
-            created_at: Number(row.created_at),
-            updated_at: Number(row.updated_at),
-        }))
+        const repliesMap =
+            res.rows.length > 0
+                ? await getFeedbackRepliesByIds(res.rows.map((r) => String(r.id))).catch(() => new Map())
+                : new Map()
+
+        const tickets: FeedbackItem[] = res.rows.map((row) => {
+            const id = String(row.id)
+            const itemReplies = repliesMap.get(id) || []
+            const lastReply = itemReplies.length > 0 ? itemReplies[itemReplies.length - 1] : null
+            return {
+                id,
+                name: String(row.name),
+                email: String(row.email),
+                license_number: (row.license_number as string) || null,
+                category: String(row.category),
+                subject: String(row.subject),
+                message: String(row.message),
+                status: (row.status as FeedbackItem['status']) || 'new',
+                admin_notes: (row.admin_notes as string) || null,
+                created_at: Number(row.created_at),
+                updated_at: Number(row.updated_at),
+                replies: itemReplies,
+                reply_count: itemReplies.length,
+                last_reply_sender: lastReply?.sender ?? null,
+                last_reply_at: lastReply?.created_at ?? null,
+            }
+        })
 
         return NextResponse.json({ tickets })
     } catch (err: unknown) {

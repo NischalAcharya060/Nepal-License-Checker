@@ -4,6 +4,7 @@ import axios from 'axios'
 import { getSiteUrl } from './siteUrl'
 import { formatNepalDateTime } from './cronHelper'
 import { logSentEmail } from './emailLogs'
+import { createFeedbackReplyToken } from './feedback'
 
 export interface SendMailOptions {
     to: string
@@ -11,6 +12,30 @@ export interface SendMailOptions {
     html: string
     text: string
     from?: string
+    replyTo?: string
+}
+
+function escapeHtml(value: string): string {
+    return value
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;')
+}
+
+function extractEmailAddress(fromAddress: string): string {
+    const match = fromAddress.match(/<([^>]+)>/)
+    return (match ? match[1] : fromAddress).trim()
+}
+
+export function getSupportReplyEmail(): string {
+    const configured = process.env.ADMIN_NOTIFY_EMAIL || process.env.SUPPORT_REPLY_EMAIL
+    if (configured && configured.includes('@')) {
+        return extractEmailAddress(configured)
+    }
+    const fromEmail = extractEmailAddress(getSanitizedFromAddress())
+    return fromEmail.includes('@') ? fromEmail : 'nepallicensechecker@gmail.com'
 }
 
 export interface MailDeliveryResult {
@@ -38,18 +63,21 @@ function getSanitizedFromAddress(): string {
  * Universal email sender: checks Resend API, Gmail SMTP, custom SMTP, or simulation mode.
  */
 export async function sendEmail(options: SendMailOptions): Promise<MailDeliveryResult> {
-    const { to, subject, html, text, from } = options
+    const { to, subject, html, text, from, replyTo } = options
     const fromAddress = from || getSanitizedFromAddress()
 
     // 1. Resend API (HTTP REST)
     if (process.env.RESEND_API_KEY) {
         try {
-            const payload = {
+            const payload: Record<string, unknown> = {
                 from: fromAddress.includes('<') ? fromAddress : `Nepal License Checker <${fromAddress}>`,
                 to: [to],
                 subject,
                 html,
                 text,
+            }
+            if (replyTo) {
+                payload.reply_to = replyTo
             }
 
             const res = await axios.post('https://api.resend.com/emails', payload, {
@@ -111,6 +139,7 @@ export async function sendEmail(options: SendMailOptions): Promise<MailDeliveryR
                 subject,
                 html,
                 text,
+                ...(replyTo ? { replyTo } : {}),
             })
 
             return {
@@ -159,8 +188,20 @@ export async function sendFeedbackStatusEmail(params: {
     updatedAt?: number
 }): Promise<MailDeliveryResult> {
     const siteUrl = getSiteUrl()
+    const isInProgress = params.status === 'in_progress'
+    const replyToken = isInProgress ? createFeedbackReplyToken(params.ticketId, params.to) : ''
     const trackingUrl = `${siteUrl}/feedback?email=${encodeURIComponent(params.to)}&id=${encodeURIComponent(params.ticketId)}`
+    const replyUrl = `${trackingUrl}&reply=1${replyToken ? `&token=${encodeURIComponent(replyToken)}` : ''}#reply-${encodeURIComponent(params.ticketId)}`
+    const supportEmail = getSupportReplyEmail()
+    const mailtoReplyUrl = `mailto:${supportEmail}?subject=${encodeURIComponent(`Re: [${params.ticketId}] ${params.subject || 'Support'}`)}`
     const formattedDate = formatNepalDateTime(params.updatedAt || Date.now(), 'en', true)
+    const safeName = escapeHtml(params.name || 'User')
+    const safeSubject = escapeHtml(params.subject || 'Support')
+    const safeAdminNotes = params.adminNotes ? escapeHtml(params.adminNotes) : ''
+    const safeLicense = params.licenseNumber ? escapeHtml(params.licenseNumber) : ''
+    const truncatedUserMessage =
+        params.userMessage.length > 250 ? `${params.userMessage.slice(0, 250)}...` : params.userMessage
+    const safeUserMessage = escapeHtml(truncatedUserMessage)
 
     const statusBadge =
         params.status === 'resolved'
@@ -239,14 +280,18 @@ export async function sendFeedbackStatusEmail(params: {
 
       <!-- Greeting -->
       <p style="margin: 0 0 16px 0; font-size: 14px; line-height: 1.6; color: #1e293b;">
-        Namaste <strong>${params.name || 'User'}</strong>,
+        Namaste <strong>${safeName}</strong>,
       </p>
       <p style="margin: 0 0 20px 0; font-size: 14px; line-height: 1.6; color: #334155;">
-        Our team has reviewed your inquiry submitted on the Nepal Driving License Checker portal. Below is the official response regarding your reported issue.
+        ${
+            isInProgress
+                ? 'Our team has reviewed your inquiry and needs your follow-up or is actively investigating. Below is the latest message from our support team.'
+                : 'Our team has reviewed your inquiry submitted on the Nepal Driving License Checker portal. Below is the official response regarding your reported issue.'
+        }
       </p>
 
       ${
-          params.adminNotes
+          safeAdminNotes
               ? `<!-- Admin Reply Highlight Box -->
       <div style="background-color: #f8fafc; border: 1px solid #cbd5e1; border-left: 5px solid #003893; border-radius: 10px; padding: 18px 20px; margin-bottom: 24px;">
         <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px;">
@@ -258,7 +303,7 @@ export async function sendFeedbackStatusEmail(params: {
           </span>
         </div>
         <div style="font-size: 14px; color: #0f172a; line-height: 1.7; white-space: pre-wrap; word-break: break-word;">
-${params.adminNotes}
+${safeAdminNotes}
         </div>
       </div>`
               : ''
@@ -272,7 +317,7 @@ ${params.adminNotes}
               Reference ID :
             </td>
             <td style="padding: 12px 16px; font-size: 12px; font-weight: 700; font-family: monospace; color: #003893; border-bottom: 1px solid #e2e8f0;">
-              ${params.ticketId}
+              ${escapeHtml(params.ticketId)}
             </td>
           </tr>
           <tr>
@@ -280,17 +325,17 @@ ${params.adminNotes}
               Inquiry Subject :
             </td>
             <td style="padding: 12px 16px; font-size: 13px; font-weight: 700; color: #0f172a; border-bottom: 1px solid #f1f5f9;">
-              ${params.subject}
+              ${safeSubject}
             </td>
           </tr>
           ${
-              params.licenseNumber
+              safeLicense
                   ? `<tr>
             <td style="padding: 12px 16px; font-size: 12px; font-weight: 700; color: #475569; border-bottom: 1px solid #f1f5f9;">
               License Number :
             </td>
             <td style="padding: 12px 16px; font-size: 13px; font-weight: 800; font-family: monospace; color: #003893; border-bottom: 1px solid #f1f5f9;">
-              ${params.licenseNumber}
+              ${safeLicense}
             </td>
           </tr>`
                   : ''
@@ -300,26 +345,43 @@ ${params.adminNotes}
               Your Original Message :
             </td>
             <td style="padding: 12px 16px; font-size: 12px; font-style: italic; color: #64748b; line-height: 1.5;">
-              "${params.userMessage.length > 250 ? `${params.userMessage.slice(0, 250)}...` : params.userMessage}"
+              "${safeUserMessage}"
             </td>
           </tr>
         </tbody>
       </table>
 
-      <!-- Track Online Button -->
-      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 24px;">
+      <!-- Action Button -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: ${isInProgress ? '12px' : '24px'};">
         <tr>
           <td align="center">
-            <a href="${trackingUrl}" target="_blank" rel="noopener" class="btn" style="display: inline-block; background: #003893; color: #ffffff !important; text-decoration: none; padding: 14px 34px; border-radius: 12px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 4px 14px rgba(0, 56, 147, 0.3); text-align: center;">
-              Track Inquiry Status Online →
+            <a href="${isInProgress ? replyUrl : trackingUrl}" target="_blank" rel="noopener" class="btn" style="display: inline-block; background: #003893; color: #ffffff !important; text-decoration: none; padding: 14px 34px; border-radius: 12px; font-size: 14px; font-weight: 800; letter-spacing: 0.02em; box-shadow: 0 4px 14px rgba(0, 56, 147, 0.3); text-align: center;">
+              ${isInProgress ? 'Reply to Support Team →' : 'Track Inquiry Status Online →'}
             </a>
           </td>
         </tr>
       </table>
 
+      ${
+          isInProgress
+              ? `<!-- Secondary Email Reply Option -->
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom: 22px;">
+        <tr>
+          <td align="center" style="font-size: 12px; color: #475569; line-height: 1.6;">
+            Or <a href="${mailtoReplyUrl}" style="color: #003893; font-weight: 700; text-decoration: underline;">reply directly via email</a> (${escapeHtml(supportEmail)}) with Ref ID <strong style="font-family: monospace;">${escapeHtml(params.ticketId)}</strong>.
+          </td>
+        </tr>
+      </table>`
+              : ''
+      }
+
       <!-- Helpful Notice -->
       <div style="background-color: #f1f5f9; border-radius: 10px; padding: 12px 16px; font-size: 12px; color: #475569; line-height: 1.6; text-align: center;">
-        💡 <strong>Quick Note:</strong> You can enter your email anytime on our <a href="${siteUrl}/feedback" style="color: #003893; font-weight: 700; text-decoration: underline;">Contact &amp; Support page</a> to view real-time status and replies of all your inquiries.
+        ${
+            isInProgress
+                ? `💡 <strong>Reply Tip:</strong> Click the button above to reply directly inside your ticket thread (recommended) — your message will go straight to our admin team. तपाईं माथिको बटनमा क्लिक गरी सिधै जवाफ पठाउन सक्नुहुन्छ।`
+                : `💡 <strong>Quick Note:</strong> You can enter your email anytime on our <a href="${siteUrl}/feedback" style="color: #003893; font-weight: 700; text-decoration: underline;">Contact &amp; Support page</a> to view real-time status and replies of all your inquiries.`
+        }
       </div>
     </div>
 
@@ -339,13 +401,15 @@ ${params.adminNotes}
     const text = `🇳🇵 Nepal License Checker Support Update\n\n` +
         `Namaste ${params.name || 'User'},\n\n` +
         `Our team has responded to your inquiry:\n` +
+        `Ref ID : ${params.ticketId}\n` +
         `Subject: ${params.subject}\n` +
         `Status : ${statusBadge.title}\n` +
         (params.licenseNumber ? `License: ${params.licenseNumber}\n` : '') +
         `Updated: ${formattedDate} (NPT)\n\n` +
         (params.adminNotes ? `Admin Response:\n${params.adminNotes}\n\n` : '') +
-        `You can track the live status of your message anytime online:\n` +
-        `${trackingUrl}\n\n` +
+        (isInProgress
+            ? `Reply directly to our support team online:\n${replyUrl}\n\nOr reply to this email (${supportEmail}) keeping Ref ID ${params.ticketId} in the subject.\n\n`
+            : `You can track the live status of your message anytime online:\n${trackingUrl}\n\n`) +
         `---\n` +
         `Nepal License Checker Support\n` +
         `${siteUrl}`
@@ -355,6 +419,7 @@ ${params.adminNotes}
         subject: emailSubject,
         html,
         text,
+        replyTo: supportEmail,
     })
 
     // Record email in email_logs table for administrative history
@@ -375,6 +440,97 @@ ${params.adminNotes}
             licenseNumber: params.licenseNumber,
         },
         createdAt: params.updatedAt || Date.now(),
+    })
+
+    return res
+}
+
+/**
+ * Notify the support admin inbox when a user posts a follow-up reply on an in_progress inquiry.
+ */
+export async function sendAdminUserReplyNotificationEmail(params: {
+    ticketId: string
+    subject: string
+    userName: string
+    userEmail: string
+    licenseNumber?: string | null
+    replyMessage: string
+    createdAt?: number
+}): Promise<MailDeliveryResult> {
+    const adminInbox = getSupportReplyEmail()
+    const siteUrl = getSiteUrl()
+    const adminUrl = `${siteUrl}/admin?tab=feedback`
+    const formattedDate = formatNepalDateTime(params.createdAt || Date.now(), 'en', true)
+    const emailSubject = `[User Reply] #${params.ticketId} - ${params.subject || 'Support Inquiry'}`
+    const safeName = escapeHtml(params.userName || 'User')
+    const safeEmail = escapeHtml(params.userEmail)
+    const safeSubject = escapeHtml(params.subject || 'Support Inquiry')
+    const safeReply = escapeHtml(params.replyMessage)
+    const safeLicense = params.licenseNumber ? escapeHtml(params.licenseNumber) : ''
+
+    const html = `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>${escapeHtml(emailSubject)}</title>
+</head>
+<body style="margin: 0; padding: 24px 12px; background-color: #f1f5f9; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #1e293b;">
+  <div style="max-width: 600px; margin: 0 auto; background: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #e2e8f0; box-shadow: 0 10px 25px rgba(0,0,0,0.06);">
+    <div style="background: #eff6ff; border-top: 5px solid #2563eb; border-bottom: 1px solid #dbeafe; padding: 22px 24px;">
+      <div style="font-size: 11px; font-weight: 800; color: #1d4ed8; text-transform: uppercase; letter-spacing: 0.05em;">User Follow-Up Reply</div>
+      <h1 style="margin: 6px 0 0; font-size: 20px; font-weight: 800; color: #0f172a;">#${escapeHtml(params.ticketId)}</h1>
+      <p style="margin: 4px 0 0; font-size: 13px; color: #475569;">${safeSubject}</p>
+    </div>
+    <div style="padding: 22px 24px;">
+      <p style="margin: 0 0 14px; font-size: 13px; color: #334155;">
+        <strong>${safeName}</strong> (<a href="mailto:${safeEmail}" style="color: #003893;">${safeEmail}</a>) replied on <strong>${formattedDate} (NPT)</strong>${safeLicense ? ` · License: <code style="font-family: monospace;">${safeLicense}</code>` : ''}:
+      </p>
+      <div style="background: #f8fafc; border: 1px solid #cbd5e1; border-left: 4px solid #2563eb; border-radius: 10px; padding: 16px; font-size: 14px; line-height: 1.65; color: #0f172a; white-space: pre-wrap; word-break: break-word; margin-bottom: 22px;">
+${safeReply}
+      </div>
+      <div style="text-align: center;">
+        <a href="${adminUrl}" target="_blank" rel="noopener" style="display: inline-block; background: #003893; color: #ffffff !important; text-decoration: none; padding: 12px 26px; border-radius: 10px; font-size: 13px; font-weight: 700;">
+          Open Admin Feedback Panel →
+        </a>
+      </div>
+    </div>
+  </div>
+</body>
+</html>`
+
+    const text = `User Follow-Up Reply on #${params.ticketId}\n` +
+        `Subject: ${params.subject}\n` +
+        `From: ${params.userName} <${params.userEmail}>\n` +
+        (params.licenseNumber ? `License: ${params.licenseNumber}\n` : '') +
+        `Time: ${formattedDate} (NPT)\n\n` +
+        `${params.replyMessage}\n\n` +
+        `View in Admin Panel: ${adminUrl}`
+
+    const res = await sendEmail({
+        to: adminInbox,
+        subject: emailSubject,
+        html,
+        text,
+        replyTo: params.userEmail,
+    })
+
+    await logSentEmail({
+        recipient: adminInbox,
+        recipientName: 'Support Admin',
+        subject: emailSubject,
+        templateType: 'feedback_user_reply',
+        referenceId: params.ticketId,
+        status: res.success ? 'sent' : 'failed',
+        provider: res.provider,
+        messageId: res.messageId || res.id,
+        errorMessage: res.error,
+        snippet: params.replyMessage.slice(0, 150),
+        metadata: {
+            fromEmail: params.userEmail,
+            fromName: params.userName,
+        },
+        createdAt: params.createdAt || Date.now(),
     })
 
     return res

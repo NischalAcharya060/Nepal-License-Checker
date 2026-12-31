@@ -10,8 +10,11 @@ import {
     getFeedbackLogs,
     getFeedbackStats,
     getFeedbackById,
+    getFeedbackReplies,
+    addFeedbackReply,
     updateFeedbackStatus,
     deleteFeedback,
+    deleteFeedbackRepliesByIds,
     ensureFeedbackTable,
     FeedbackStatus,
 } from '@/lib/feedback'
@@ -201,12 +204,37 @@ export async function PATCH(request: NextRequest) {
             )
         }
 
+        const now = Date.now()
+        const cleanAdminNotes = typeof adminNotes === 'string' ? adminNotes.trim() : undefined
+
         const success = await updateFeedbackStatus(id, effectiveStatus, adminNotes)
         if (!success) {
             return NextResponse.json(
                 { status: 'error', error: 'Failed to update feedback record.' },
                 { status: 500 }
             )
+        }
+
+        // Persist admin message into feedback_replies thread if it's new or explicitly emailed
+        if (cleanAdminNotes && cleanAdminNotes.length > 0) {
+            try {
+                const existingReplies = await getFeedbackReplies(id)
+                const lastReply = existingReplies.length > 0 ? existingReplies[existingReplies.length - 1] : null
+                const lastAdminReply = [...existingReplies].reverse().find((r) => r.sender === 'admin')
+                const noteChanged = !lastAdminReply || lastAdminReply.message.trim() !== cleanAdminNotes
+                const answeringUserReply = lastReply?.sender === 'user' && Boolean(sendEmail)
+                const shouldRecordLegacy = existingReplies.length === 0 && Boolean(sendEmail)
+                if (noteChanged || answeringUserReply || shouldRecordLegacy) {
+                    await addFeedbackReply({
+                        feedbackId: id,
+                        sender: 'admin',
+                        message: cleanAdminNotes,
+                        createdAt: now,
+                    })
+                }
+            } catch (err) {
+                console.error('[Admin Feedback] Failed to append admin reply to thread:', err)
+            }
         }
 
         let emailSent = false
@@ -225,7 +253,7 @@ export async function PATCH(request: NextRequest) {
                     userMessage: currentItem.message,
                     status: effectiveStatus,
                     adminNotes: adminNotes !== undefined ? adminNotes : currentItem.admin_notes,
-                    updatedAt: Date.now(),
+                    updatedAt: now,
                 })
                 emailSent = emailResult.success
                 if (!emailResult.success) {
@@ -292,6 +320,7 @@ export async function DELETE(request: NextRequest) {
                 .map((x) => x.trim())
                 .filter(Boolean)
             if (ids.length > 0) {
+                await deleteFeedbackRepliesByIds(ids)
                 const placeholders = ids.map(() => '?').join(', ')
                 await db.execute({
                     sql: `DELETE FROM user_feedbacks WHERE id IN (${placeholders})`,
@@ -308,6 +337,10 @@ export async function DELETE(request: NextRequest) {
             const pwErr = await requireDestructiveAdminPassword(request)
             if (pwErr) return pwErr
             await db.execute({
+                sql: `DELETE FROM feedback_replies WHERE feedback_id IN (SELECT id FROM user_feedbacks WHERE status = ?)`,
+                args: [status],
+            })
+            await db.execute({
                 sql: 'DELETE FROM user_feedbacks WHERE status = ?',
                 args: [status],
             })
@@ -320,6 +353,7 @@ export async function DELETE(request: NextRequest) {
         if (all === 'true') {
             const pwErr = await requireDestructiveAdminPassword(request)
             if (pwErr) return pwErr
+            await db.execute('DELETE FROM feedback_replies')
             await db.execute('DELETE FROM user_feedbacks')
             return NextResponse.json({
                 status: 'success',

@@ -587,11 +587,16 @@ export default function AdminFeedback(props: any) {
                                                         </span>
                                                     )}
 
-                                                    {item.admin_notes && (
+                                                    {item.last_reply_sender === 'user' ? (
+                                                        <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:text-sky-300">
+                                                            <span className="h-1.5 w-1.5 rounded-full bg-sky-500 animate-pulse" />
+                                                            <span>User Replied</span>
+                                                        </span>
+                                                    ) : item.admin_notes ? (
                                                         <span className="inline-flex items-center gap-1 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2 py-0.5 text-[10px] font-bold text-indigo-600 dark:text-indigo-400">
                                                             <span>💬 Replied</span>
                                                         </span>
-                                                    )}
+                                                    ) : null}
 
                                                     {(item.previous_count ?? 0) > 0 && (
                                                         <button
@@ -1005,9 +1010,17 @@ export default function AdminFeedback(props: any) {
                                                         <option value="in_progress" className="bg-[var(--surface-primary)] text-blue-600 font-bold">🔵 In Progress</option>
                                                         <option value="resolved" className="bg-[var(--surface-primary)] text-emerald-600 font-bold">🟢 Resolved</option>
                                                     </select>
-                                                    {item.admin_notes ? (
+                                                    {item.last_reply_sender === 'user' ? (
+                                                        <span
+                                                            className="inline-flex items-center gap-1 rounded-full bg-sky-500/15 border border-sky-500/40 px-2 py-0.2 text-[9.5px] font-bold text-sky-700 dark:text-sky-300"
+                                                            title="User sent a follow-up reply"
+                                                        >
+                                                            <span className="h-1.5 w-1.5 rounded-full bg-sky-500 animate-pulse" />
+                                                            <span>User Replied{item.reply_count && item.reply_count > 1 ? ` (${item.reply_count})` : ''}</span>
+                                                        </span>
+                                                    ) : item.admin_notes ? (
                                                         <span className="inline-flex items-center gap-1 rounded-full bg-blue-500/10 border border-blue-500/20 px-2 py-0.2 text-[9.5px] font-bold text-blue-600 dark:text-blue-400" title="Official admin reply sent">
-                                                            <span>💬 Replied</span>
+                                                            <span>💬 Replied{item.reply_count && item.reply_count > 1 ? ` (${item.reply_count})` : ''}</span>
                                                         </span>
                                                     ) : item.status === 'new' ? (
                                                         <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.2 text-[9.5px] font-semibold text-amber-600 dark:text-amber-400" title="No reply sent yet">

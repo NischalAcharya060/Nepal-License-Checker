@@ -23,6 +23,16 @@ export type FeedbackCategory = string
 
 export type FeedbackStatus = 'new' | 'in_progress' | 'resolved'
 
+export type FeedbackReplySender = 'user' | 'admin'
+
+export interface FeedbackReplyItem {
+    id: string
+    feedback_id: string
+    sender: FeedbackReplySender
+    message: string
+    created_at: number
+}
+
 export interface FeedbackItem {
     id: string
     name: string
@@ -37,6 +47,10 @@ export interface FeedbackItem {
     created_at: number
     updated_at: number
     previous_count?: number
+    replies?: FeedbackReplyItem[]
+    reply_count?: number
+    last_reply_sender?: FeedbackReplySender | null
+    last_reply_at?: number | null
 }
 
 export interface FeedbackStats {
@@ -83,6 +97,15 @@ export async function ensureFeedbackTable(): Promise<void> {
             `CREATE INDEX IF NOT EXISTS idx_user_feedbacks_status ON user_feedbacks(status)`,
             `CREATE INDEX IF NOT EXISTS idx_user_feedbacks_email ON user_feedbacks(email)`,
             `CREATE INDEX IF NOT EXISTS idx_user_feedbacks_category ON user_feedbacks(category)`,
+            `CREATE TABLE IF NOT EXISTS feedback_replies (
+                id TEXT PRIMARY KEY,
+                feedback_id TEXT NOT NULL,
+                sender TEXT NOT NULL CHECK(sender IN ('user', 'admin')),
+                message TEXT NOT NULL,
+                created_at INTEGER NOT NULL,
+                FOREIGN KEY (feedback_id) REFERENCES user_feedbacks(id) ON DELETE CASCADE
+            )`,
+            `CREATE INDEX IF NOT EXISTS idx_feedback_replies_feedback_id ON feedback_replies(feedback_id, created_at ASC)`,
         ],
         'write'
     )
@@ -286,6 +309,41 @@ export async function getFeedbackLogs(params?: {
         } catch {
             // Non-critical enrichment; ignore if query fails
         }
+
+        try {
+            const idPlaceholders = logs.map(() => '?').join(', ')
+            const replyRes = await db.execute({
+                sql: `SELECT feedback_id, sender, created_at
+                      FROM feedback_replies
+                      WHERE feedback_id IN (${idPlaceholders})
+                      ORDER BY created_at ASC`,
+                args: logs.map((l) => l.id),
+            })
+            const summaryMap = new Map<string, { count: number; lastSender: FeedbackReplySender; lastAt: number }>()
+            for (const row of replyRes.rows || []) {
+                const fid = String(row.feedback_id)
+                const sender = String(row.sender) === 'admin' ? 'admin' : 'user'
+                const createdAt = Number(row.created_at) || 0
+                const prev = summaryMap.get(fid)
+                if (!prev) {
+                    summaryMap.set(fid, { count: 1, lastSender: sender, lastAt: createdAt })
+                } else {
+                    prev.count += 1
+                    if (createdAt >= prev.lastAt) {
+                        prev.lastSender = sender
+                        prev.lastAt = createdAt
+                    }
+                }
+            }
+            for (const log of logs) {
+                const summary = summaryMap.get(log.id)
+                log.reply_count = summary?.count ?? 0
+                log.last_reply_sender = summary?.lastSender ?? null
+                log.last_reply_at = summary?.lastAt ?? null
+            }
+        } catch {
+            // Non-critical enrichment; ignore if query fails
+        }
     }
 
     return {
@@ -446,10 +504,139 @@ export async function deleteFeedback(id: string): Promise<boolean> {
     await ensureFeedbackTable()
     const db = getTurso()
 
+    await db.execute({
+        sql: `DELETE FROM feedback_replies WHERE feedback_id = ?`,
+        args: [id],
+    })
+
     const res = await db.execute({
         sql: `DELETE FROM user_feedbacks WHERE id = ?`,
         args: [id],
     })
 
     return res.rowsAffected > 0
+}
+
+function getFeedbackReplySecret(): string {
+    return (
+        process.env.FEEDBACK_REPLY_SECRET ||
+        process.env.CRON_SECRET ||
+        process.env.ADMIN_PASSWORD ||
+        process.env.MAINTENANCE_PASSWORD ||
+        process.env.TURSO_AUTH_TOKEN ||
+        ''
+    )
+}
+
+export function createFeedbackReplyToken(ticketId: string, email: string): string {
+    const secret = getFeedbackReplySecret()
+    if (!secret) return ''
+    const payload = `${ticketId.trim()}:${email.trim().toLowerCase()}`
+    return crypto.createHmac('sha256', secret).update(payload).digest('base64url')
+}
+
+export function verifyFeedbackReplyToken(ticketId: string, email: string, token: string): boolean {
+    const cleanToken = token.trim()
+    if (!cleanToken) return false
+    const expected = createFeedbackReplyToken(ticketId, email)
+    if (!expected) return false
+    const a = Buffer.from(cleanToken)
+    const b = Buffer.from(expected)
+    if (a.length !== b.length) return false
+    return crypto.timingSafeEqual(a, b)
+}
+
+export async function getFeedbackRepliesByIds(
+    feedbackIds: string[]
+): Promise<Map<string, FeedbackReplyItem[]>> {
+    await ensureFeedbackTable()
+    const map = new Map<string, FeedbackReplyItem[]>()
+    const cleanIds = Array.from(new Set(feedbackIds.map((id) => id.trim()).filter(Boolean)))
+    if (cleanIds.length === 0) return map
+
+    const db = getTurso()
+    const placeholders = cleanIds.map(() => '?').join(', ')
+    const res = await db.execute({
+        sql: `SELECT id, feedback_id, sender, message, created_at
+              FROM feedback_replies
+              WHERE feedback_id IN (${placeholders})
+              ORDER BY created_at ASC`,
+        args: cleanIds,
+    })
+
+    for (const row of res.rows || []) {
+        const fid = String(row.feedback_id)
+        const item: FeedbackReplyItem = {
+            id: String(row.id),
+            feedback_id: fid,
+            sender: String(row.sender) === 'admin' ? 'admin' : 'user',
+            message: String(row.message),
+            created_at: Number(row.created_at),
+        }
+        const list = map.get(fid)
+        if (list) list.push(item)
+        else map.set(fid, [item])
+    }
+
+    return map
+}
+
+export async function getFeedbackReplies(feedbackId: string): Promise<FeedbackReplyItem[]> {
+    const cleanId = feedbackId.trim().replace(/^#/, '')
+    if (!cleanId) return []
+    const map = await getFeedbackRepliesByIds([cleanId])
+    return map.get(cleanId) || []
+}
+
+export async function addFeedbackReply(params: {
+    feedbackId: string
+    sender: FeedbackReplySender
+    message: string
+    createdAt?: number
+}): Promise<FeedbackReplyItem> {
+    await ensureFeedbackTable()
+    const db = getTurso()
+
+    const cleanFeedbackId = params.feedbackId.trim().replace(/^#/, '')
+    const cleanMessage = params.message.trim().slice(0, 2000)
+    const id = `fbr_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`
+    const createdAt = params.createdAt ?? Date.now()
+
+    await db.execute({
+        sql: `INSERT INTO feedback_replies (id, feedback_id, sender, message, created_at)
+              VALUES (?, ?, ?, ?, ?)`,
+        args: [id, cleanFeedbackId, params.sender, cleanMessage, createdAt],
+    })
+
+    if (params.sender === 'admin') {
+        await db.execute({
+            sql: `UPDATE user_feedbacks SET admin_notes = ?, updated_at = ? WHERE id = ?`,
+            args: [cleanMessage, createdAt, cleanFeedbackId],
+        })
+    } else {
+        await db.execute({
+            sql: `UPDATE user_feedbacks SET updated_at = ? WHERE id = ?`,
+            args: [createdAt, cleanFeedbackId],
+        })
+    }
+
+    return {
+        id,
+        feedback_id: cleanFeedbackId,
+        sender: params.sender,
+        message: cleanMessage,
+        created_at: createdAt,
+    }
+}
+
+export async function deleteFeedbackRepliesByIds(feedbackIds: string[]): Promise<void> {
+    await ensureFeedbackTable()
+    const cleanIds = Array.from(new Set(feedbackIds.map((id) => id.trim()).filter(Boolean)))
+    if (cleanIds.length === 0) return
+    const db = getTurso()
+    const placeholders = cleanIds.map(() => '?').join(', ')
+    await db.execute({
+        sql: `DELETE FROM feedback_replies WHERE feedback_id IN (${placeholders})`,
+        args: cleanIds,
+    })
 }

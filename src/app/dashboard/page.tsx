@@ -1762,6 +1762,7 @@ export default function UserDashboardPage() {
                 setTicketModalError(null)
                 setTicketModalSuccess(null)
               }}
+              onReplySubmitted={fetchTickets}
               onToast={showToast}
             />
           )}

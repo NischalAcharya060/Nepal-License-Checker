@@ -5,7 +5,7 @@ import { useState, useEffect, Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import Image from 'next/image'
-import { FEEDBACK_CATEGORIES, FeedbackStatus } from '@/lib/feedback'
+import { FEEDBACK_CATEGORIES, FeedbackReplyItem, FeedbackStatus } from '@/lib/feedback'
 import { formatNepalDateTime } from '@/lib/cronHelper'
 
 interface TrackedInquiryItem {
@@ -23,6 +23,10 @@ interface TrackedInquiryItem {
   admin_notes?: string | null
   created_at: number
   updated_at: number
+  replies?: FeedbackReplyItem[]
+  reply_count?: number
+  last_reply_sender?: 'user' | 'admin' | null
+  last_reply_at?: number | null
 }
 
 function formatRelativeTime(timestamp: number): string {
@@ -45,6 +49,8 @@ function FeedbackContent() {
   const urlRef = searchParams.get('ref') || searchParams.get('id') || ''
   const urlTrack = searchParams.get('track') || ''
   const urlTab = searchParams.get('tab')
+  const urlToken = searchParams.get('token') || ''
+  const urlReply = searchParams.get('reply') === '1'
 
   const initialQuery = urlRef || urlEmail || urlTrack || ''
 
@@ -72,6 +78,13 @@ function FeedbackContent() {
   const [statusFilter, setStatusFilter] = useState<'all' | 'new' | 'in_progress' | 'resolved'>('all')
   const [copiedId, setCopiedId] = useState<string | null>(null)
 
+  // Per-ticket follow-up reply state (enabled only when status === 'in_progress')
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})
+  const [replyEmails, setReplyEmails] = useState<Record<string, string>>({})
+  const [sendingReplyId, setSendingReplyId] = useState<string | null>(null)
+  const [replyFeedback, setReplyFeedback] = useState<Record<string, { type: 'success' | 'error'; text: string }>>({})
+  const [verifiedEmailLookup, setVerifiedEmailLookup] = useState<string>(urlEmail.trim().toLowerCase())
+
   const handleFetchStatus = async (searchTerm: string) => {
     const clean = searchTerm.trim().replace(/^#/, '')
     if (!clean) {
@@ -92,6 +105,11 @@ function FeedbackContent() {
       if (res.ok && data.status === 'success') {
         setInquiries(data.items || [])
         setHasSearched(true)
+        if (isEmailSearch) {
+          setVerifiedEmailLookup(clean.toLowerCase())
+        } else if (!urlToken) {
+          setVerifiedEmailLookup('')
+        }
       } else {
         setTrackError(data.error || 'Failed to retrieve inquiry status.')
         setInquiries([])
@@ -104,6 +122,107 @@ function FeedbackContent() {
     }
   }
 
+  const handleSendFollowUpReply = async (item: TrackedInquiryItem) => {
+    const message = (replyDrafts[item.id] || '').trim()
+    if (message.length < 2) {
+      setReplyFeedback((prev) => ({
+        ...prev,
+        [item.id]: { type: 'error', text: 'Please enter a reply message (at least 2 characters).' },
+      }))
+      return
+    }
+
+    const emailProof =
+      verifiedEmailLookup && verifiedEmailLookup === item.email.toLowerCase()
+        ? verifiedEmailLookup
+        : (replyEmails[item.id] || '').trim().toLowerCase()
+    const tokenProof = urlRef.replace(/^#/, '') === item.id ? urlToken : ''
+
+    if (!tokenProof && !emailProof) {
+      setReplyFeedback((prev) => ({
+        ...prev,
+        [item.id]: { type: 'error', text: 'Please confirm your email address used for this inquiry before replying.' },
+      }))
+      return
+    }
+
+    setSendingReplyId(item.id)
+    setReplyFeedback((prev) => {
+      const next = { ...prev }
+      delete next[item.id]
+      return next
+    })
+
+    try {
+      const res = await fetch('/api/feedback/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ticketId: item.id,
+          email: emailProof || undefined,
+          token: tokenProof || undefined,
+          message,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+
+      if (res.ok && data.status === 'success') {
+        const updatedReplies: FeedbackReplyItem[] = Array.isArray(data.replies)
+          ? data.replies
+          : [...(item.replies || []), data.reply].filter(Boolean)
+
+        setInquiries((prev) =>
+          prev.map((inq) =>
+            inq.id === item.id
+              ? {
+                  ...inq,
+                  replies: updatedReplies,
+                  reply_count: updatedReplies.length,
+                  last_reply_sender: 'user',
+                  last_reply_at: data.reply?.created_at || Date.now(),
+                  updated_at: data.reply?.created_at || Date.now(),
+                }
+              : inq
+          )
+        )
+        setReplyDrafts((prev) => ({ ...prev, [item.id]: '' }))
+        setReplyFeedback((prev) => ({
+          ...prev,
+          [item.id]: {
+            type: 'success',
+            text: 'Reply sent to our support team. We will review it and respond shortly.',
+          },
+        }))
+      } else {
+        setReplyFeedback((prev) => ({
+          ...prev,
+          [item.id]: { type: 'error', text: data.error || 'Failed to send reply. Please try again.' },
+        }))
+      }
+    } catch {
+      setReplyFeedback((prev) => ({
+        ...prev,
+        [item.id]: { type: 'error', text: 'Unable to connect to server. Please try again.' },
+      }))
+    } finally {
+      setSendingReplyId(null)
+    }
+  }
+
+  // Auto-focus reply box when coming directly from an in_progress email Reply button
+  useEffect(() => {
+    if (!urlReply || !urlRef || inquiries.length === 0) return
+    const targetId = urlRef.trim().replace(/^#/, '')
+    const timer = setTimeout(() => {
+      const el = document.getElementById(`reply-input-${targetId}`)
+      if (el) {
+        el.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        el.focus()
+      }
+    }, 150)
+    return () => clearTimeout(timer)
+  }, [urlReply, urlRef, inquiries.length])
+
   // Auto-search if query param provided in URL
   useEffect(() => {
     const target = (urlRef || urlEmail || urlTrack).trim().replace(/^#/, '')
@@ -111,7 +230,11 @@ function FeedbackContent() {
     let isSubscribed = true
 
     const isEmailSearch = target.includes('@')
-    const param = isEmailSearch ? `email=${encodeURIComponent(target)}` : `id=${encodeURIComponent(target)}`
+    const param = isEmailSearch
+      ? `email=${encodeURIComponent(target)}`
+      : urlEmail
+      ? `email=${encodeURIComponent(urlEmail)}&id=${encodeURIComponent(target)}`
+      : `id=${encodeURIComponent(target)}`
 
     fetch(`/api/feedback/status?${param}`, { cache: 'no-store' })
       .then((res) => res.json())
@@ -119,6 +242,9 @@ function FeedbackContent() {
         if (isSubscribed && data.status === 'success') {
           setInquiries(data.items || [])
           setHasSearched(true)
+          if (urlEmail) {
+            setVerifiedEmailLookup(urlEmail.trim().toLowerCase())
+          }
         }
       })
       .catch(() => {})
@@ -661,39 +787,207 @@ function FeedbackContent() {
                               <p className="whitespace-pre-wrap">{item.message}</p>
                             </div>
 
-                            {/* Official Admin Response Box */}
-                            <div className="mt-4">
-                              {item.admin_notes?.trim() ? (
-                                <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/5 p-4 text-xs">
-                                  <div className="flex items-center justify-between gap-2 mb-2">
-                                    <div className="flex items-center gap-1.5">
-                                      <span className="text-sm">🛡️</span>
-                                      <span className="font-bold text-emerald-800 dark:text-emerald-300 text-xs sm:text-[13px]">
-                                        Official Response from Support Team
-                                      </span>
+                            {/* Conversation Thread & Official Admin Response */}
+                            {(() => {
+                              const replies = item.replies || []
+                              const hasAdminReplyInThread = replies.some((r) => r.sender === 'admin')
+                              const needsEmailConfirm =
+                                isInProgress &&
+                                !(urlRef.replace(/^#/, '') === item.id && Boolean(urlToken)) &&
+                                !(verifiedEmailLookup && verifiedEmailLookup === item.email.toLowerCase())
+                              const feedbackNotice = replyFeedback[item.id]
+                              const draftValue = replyDrafts[item.id] || ''
+
+                              return (
+                                <div className="mt-4 space-y-3">
+                                  {/* Legacy admin_notes fallback when no admin entry exists in feedback_replies yet */}
+                                  {!hasAdminReplyInThread && item.admin_notes?.trim() && (
+                                    <div
+                                      className={`rounded-xl border p-4 text-xs ${
+                                        isInProgress
+                                          ? 'border-blue-500/30 bg-blue-500/5'
+                                          : 'border-emerald-500/30 bg-emerald-500/5'
+                                      }`}
+                                    >
+                                      <div className="flex items-center justify-between gap-2 mb-2">
+                                        <span
+                                          className={`font-bold text-xs sm:text-[13px] ${
+                                            isInProgress
+                                              ? 'text-blue-800 dark:text-blue-300'
+                                              : 'text-emerald-800 dark:text-emerald-300'
+                                          }`}
+                                        >
+                                          Official Response from Support Team
+                                        </span>
+                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                                          {formatNepalDateTime(item.updated_at, 'en', false)} (NPT)
+                                        </span>
+                                      </div>
+                                      <div className="whitespace-pre-wrap text-[var(--text-primary)] leading-relaxed font-sans text-xs sm:text-[13px] bg-[var(--surface-primary)]/90 p-3 rounded-lg border border-[var(--border-default)]">
+                                        {item.admin_notes}
+                                      </div>
                                     </div>
-                                    <span className="text-[10px] font-mono text-emerald-700 dark:text-emerald-400">
-                                      {formatNepalDateTime(item.updated_at, 'en', false)} (NPT)
-                                    </span>
-                                  </div>
-                                  <div className="whitespace-pre-wrap text-emerald-950 dark:text-emerald-100 leading-relaxed font-sans text-xs sm:text-[13px] bg-[var(--surface-primary)]/80 p-3 rounded-lg border border-emerald-500/20">
-                                    {item.admin_notes}
-                                  </div>
+                                  )}
+
+                                  {/* Chronological thread messages */}
+                                  {replies.length > 0 && (
+                                    <div className="space-y-2.5">
+                                      <div className="text-[10px] font-bold uppercase tracking-wider text-[var(--text-muted)]">
+                                        Conversation ({replies.length})
+                                      </div>
+                                      {replies.map((reply) => {
+                                        const isAdmin = reply.sender === 'admin'
+                                        return (
+                                          <div
+                                            key={reply.id}
+                                            className={`rounded-xl border p-3.5 text-xs ${
+                                              isAdmin
+                                                ? isInProgress
+                                                  ? 'border-blue-500/30 bg-blue-500/5'
+                                                  : 'border-emerald-500/30 bg-emerald-500/5'
+                                                : 'border-[var(--border-default)] bg-[var(--bg-secondary)]/60 sm:ml-6'
+                                            }`}
+                                          >
+                                            <div className="flex items-center justify-between gap-2 mb-1.5">
+                                              <span
+                                                className={`font-bold text-[11px] ${
+                                                  isAdmin
+                                                    ? isInProgress
+                                                      ? 'text-blue-700 dark:text-blue-300'
+                                                      : 'text-emerald-700 dark:text-emerald-300'
+                                                    : 'text-[var(--text-primary)]'
+                                                }`}
+                                              >
+                                                {isAdmin ? 'Support Team' : 'Your Reply'}
+                                              </span>
+                                              <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                                                {formatNepalDateTime(reply.created_at, 'en', false)} (NPT)
+                                              </span>
+                                            </div>
+                                            <div className="whitespace-pre-wrap text-[var(--text-primary)] leading-relaxed font-sans text-xs sm:text-[13px]">
+                                              {reply.message}
+                                            </div>
+                                          </div>
+                                        )
+                                      })}
+                                    </div>
+                                  )}
+
+                                  {/* Awaiting review notice when no replies and no admin_notes */}
+                                  {replies.length === 0 && !item.admin_notes?.trim() && (
+                                    <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5 text-xs flex items-start gap-2.5">
+                                      <div className="h-2 w-2 rounded-full bg-amber-500 shrink-0 mt-1.5" />
+                                      <div>
+                                        <span className="font-bold text-amber-800 dark:text-amber-300 block">
+                                          Awaiting Admin Review
+                                        </span>
+                                        <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed">
+                                          We have received your inquiry. Our support team will review the issue and post an official response here. You will also receive an update in your email.
+                                        </p>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Follow-up Reply Form (ONLY when status === 'in_progress') */}
+                                  {isInProgress && (
+                                    <div
+                                      id={`reply-${item.id}`}
+                                      className="rounded-xl border border-blue-500/30 bg-[var(--bg-secondary)]/40 p-4 space-y-3"
+                                    >
+                                      <div>
+                                        <span className="text-xs font-bold text-[var(--text-primary)] block">
+                                          Reply to Support Team
+                                        </span>
+                                        <span className="text-[11px] text-[var(--text-muted)]">
+                                          Share any extra details requested above. Your reply goes straight to our admin panel.
+                                        </span>
+                                      </div>
+
+                                      {needsEmailConfirm && (
+                                        <div>
+                                          <label
+                                            htmlFor={`reply-email-${item.id}`}
+                                            className="block text-[11px] font-semibold text-[var(--text-secondary)] mb-1"
+                                          >
+                                            Confirm your email address *
+                                          </label>
+                                          <input
+                                            id={`reply-email-${item.id}`}
+                                            type="email"
+                                            value={replyEmails[item.id] || ''}
+                                            onChange={(e) =>
+                                              setReplyEmails((prev) => ({ ...prev, [item.id]: e.target.value }))
+                                            }
+                                            placeholder="Email used when submitting this inquiry"
+                                            className="h-10 w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] px-3 text-xs text-[var(--text-primary)] focus:border-[var(--nepal-blue)] focus:outline-none focus:ring-2 focus:ring-[var(--nepal-blue)]/20"
+                                          />
+                                        </div>
+                                      )}
+
+                                      <textarea
+                                        id={`reply-input-${item.id}`}
+                                        rows={3}
+                                        maxLength={2000}
+                                        value={draftValue}
+                                        onChange={(e) =>
+                                          setReplyDrafts((prev) => ({ ...prev, [item.id]: e.target.value }))
+                                        }
+                                        placeholder="Type your reply here (तपाईंको जवाफ यहाँ लेख्नुहोस्)..."
+                                        className="w-full rounded-xl border border-[var(--border-default)] bg-[var(--surface-primary)] p-3 text-xs sm:text-sm text-[var(--text-primary)] focus:border-[var(--nepal-blue)] focus:outline-none focus:ring-2 focus:ring-[var(--nepal-blue)]/20 resize-y leading-relaxed"
+                                      />
+
+                                      {feedbackNotice && (
+                                        <div
+                                          className={`rounded-lg border px-3 py-2 text-xs ${
+                                            feedbackNotice.type === 'success'
+                                              ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                                              : 'border-[var(--error-border)] bg-[var(--error-bg)] text-[var(--error)]'
+                                          }`}
+                                          role="status"
+                                        >
+                                          {feedbackNotice.text}
+                                        </div>
+                                      )}
+
+                                      <div className="flex items-center justify-between gap-2 flex-wrap">
+                                        <span className="text-[10px] font-mono text-[var(--text-muted)]">
+                                          {draftValue.length} / 2000
+                                        </span>
+                                        <button
+                                          type="button"
+                                          onClick={() => handleSendFollowUpReply(item)}
+                                          disabled={sendingReplyId === item.id || draftValue.trim().length < 2}
+                                          className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[var(--nepal-blue)] px-4 text-xs font-bold text-white shadow-xs transition hover:bg-[var(--nepal-blue-dark)] disabled:opacity-50 cursor-pointer"
+                                        >
+                                          {sendingReplyId === item.id ? (
+                                            <>
+                                              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                              <span>Sending...</span>
+                                            </>
+                                          ) : (
+                                            <span>Send Reply →</span>
+                                          )}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  )}
+
+                                  {/* Closed notice for resolved inquiries */}
+                                  {isResolved && (
+                                    <div className="rounded-xl border border-[var(--border-default)] bg-[var(--bg-secondary)]/40 px-3.5 py-2.5 text-[11px] text-[var(--text-muted)] flex flex-wrap items-center justify-between gap-2">
+                                      <span>This inquiry is resolved and closed to further replies.</span>
+                                      <button
+                                        type="button"
+                                        onClick={() => setActiveTab('submit')}
+                                        className="font-semibold text-[var(--nepal-blue)] hover:underline cursor-pointer"
+                                      >
+                                        Submit a new inquiry
+                                      </button>
+                                    </div>
+                                  )}
                                 </div>
-                              ) : (
-                                <div className="rounded-xl border border-amber-500/20 bg-amber-500/5 p-3.5 text-xs flex items-start gap-2.5">
-                                  <span className="text-base shrink-0 mt-0.5">⏳</span>
-                                  <div>
-                                    <span className="font-bold text-amber-800 dark:text-amber-300 block">
-                                      Awaiting Admin Review
-                                    </span>
-                                    <p className="mt-0.5 text-[11px] text-amber-700 dark:text-amber-400 leading-relaxed">
-                                      We have received your inquiry. Our support team will review the issue and post an official response here. You will also receive an update in your email.
-                                    </p>
-                                  </div>
-                                </div>
-                              )}
-                            </div>
+                              )
+                            })()}
                           </div>
                         )
                       })}

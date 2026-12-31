@@ -10,6 +10,7 @@ interface SupportTabProps {
   loading: boolean
   isNe: boolean
   onOpenNewTicket: () => void
+  onReplySubmitted?: () => void
   onToast: (message: string, type?: 'success' | 'error' | 'info') => void
 }
 
@@ -20,11 +21,48 @@ export default function SupportTab({
   loading,
   isNe,
   onOpenNewTicket,
+  onReplySubmitted,
   onToast,
 }: SupportTabProps) {
   const [filter, setFilter] = useState<TicketFilter>('all')
   const [query, setQuery] = useState('')
   const [expandedId, setExpandedId] = useState<string | null>(null)
+  const [replyDrafts, setReplyDrafts] = useState<Record<string, string>>({})
+  const [sendingReplyId, setSendingReplyId] = useState<string | null>(null)
+
+  const handleSendReply = async (ticket: FeedbackItem) => {
+    const message = (replyDrafts[ticket.id] || '').trim()
+    if (message.length < 2) {
+      onToast(isNe ? 'कृपया कम्तीमा २ अक्षरको जवाफ लेख्नुहोस्।' : 'Please enter a reply (at least 2 characters).', 'error')
+      return
+    }
+    setSendingReplyId(ticket.id)
+    try {
+      const res = await fetch('/api/feedback/reply', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ticketId: ticket.id,
+          message,
+        }),
+      })
+      const data = await res.json().catch(() => ({}))
+      if (res.ok && data.status === 'success') {
+        setReplyDrafts((prev) => ({ ...prev, [ticket.id]: '' }))
+        onToast(
+          isNe ? 'तपाईंको जवाफ सफलतापूर्वक पठाइयो।' : 'Reply sent to our support team.',
+          'success'
+        )
+        onReplySubmitted?.()
+      } else {
+        onToast(data.error || (isNe ? 'जवाफ पठाउन सकिएन।' : 'Failed to send reply.'), 'error')
+      }
+    } catch {
+      onToast(isNe ? 'नेटवर्क समस्या भयो। पुनः प्रयास गर्नुहोस्।' : 'Network error. Please try again.', 'error')
+    } finally {
+      setSendingReplyId(null)
+    }
+  }
 
   const counts = useMemo(() => {
     const c = { all: tickets.length, new: 0, in_progress: 0, resolved: 0 }
@@ -330,37 +368,167 @@ export default function SupportTab({
                   )}
                 </div>
 
-                {/* Official Reply */}
-                {t.admin_notes ? (
-                  <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4 space-y-1.5">
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="inline-flex items-center gap-1.5 font-semibold text-emerald-700 dark:text-emerald-300">
-                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                        </svg>
-                        <span>{isNe ? 'सहायता टोलीको जवाफ' : 'Support team reply'}</span>
-                      </span>
-                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
-                        {formatDateTime(t.updated_at, isNe)}
-                      </span>
+                {/* Conversation Thread & Official Reply */}
+                {(() => {
+                  const replies = t.replies || []
+                  const hasAdminReplyInThread = replies.some((r) => r.sender === 'admin')
+                  const draftValue = replyDrafts[t.id] || ''
+
+                  return (
+                    <div className="space-y-3">
+                      {/* Legacy admin_notes fallback */}
+                      {!hasAdminReplyInThread && t.admin_notes && (
+                        <div
+                          className={`rounded-xl border p-4 space-y-1.5 ${
+                            isInProgress
+                              ? 'border-sky-500/25 bg-sky-500/5'
+                              : 'border-emerald-500/25 bg-emerald-500/5'
+                          }`}
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span
+                              className={`inline-flex items-center gap-1.5 font-semibold ${
+                                isInProgress
+                                  ? 'text-sky-700 dark:text-sky-300'
+                                  : 'text-emerald-700 dark:text-emerald-300'
+                              }`}
+                            >
+                              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                              </svg>
+                              <span>{isNe ? 'सहायता टोलीको जवाफ' : 'Support team reply'}</span>
+                            </span>
+                            <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                              {formatDateTime(t.updated_at, isNe)}
+                            </span>
+                          </div>
+                          <p className="text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">
+                            {t.admin_notes}
+                          </p>
+                        </div>
+                      )}
+
+                      {/* Thread messages */}
+                      {replies.length > 0 && (
+                        <div className="space-y-2.5">
+                          {replies.map((reply) => {
+                            const isAdmin = reply.sender === 'admin'
+                            return (
+                              <div
+                                key={reply.id}
+                                className={`rounded-xl border p-3.5 space-y-1.5 ${
+                                  isAdmin
+                                    ? isInProgress
+                                      ? 'border-sky-500/25 bg-sky-500/5'
+                                      : 'border-emerald-500/25 bg-emerald-500/5'
+                                    : 'border-[var(--border-default)] bg-[var(--bg-secondary)]/50 sm:ml-6'
+                                }`}
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                                  <span
+                                    className={`inline-flex items-center gap-1.5 font-semibold ${
+                                      isAdmin
+                                        ? isInProgress
+                                          ? 'text-sky-700 dark:text-sky-300'
+                                          : 'text-emerald-700 dark:text-emerald-300'
+                                        : 'text-[var(--text-primary)]'
+                                    }`}
+                                  >
+                                    {isAdmin ? (
+                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                                      </svg>
+                                    ) : (
+                                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                                        <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
+                                        <circle cx="12" cy="7" r="4" />
+                                      </svg>
+                                    )}
+                                    <span>
+                                      {isAdmin
+                                        ? isNe
+                                          ? 'सहायता टोलीको जवाफ'
+                                          : 'Support team'
+                                        : isNe
+                                        ? 'तपाईंको जवाफ'
+                                        : 'Your reply'}
+                                    </span>
+                                  </span>
+                                  <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                                    {formatDateTime(reply.created_at, isNe)}
+                                  </span>
+                                </div>
+                                <p className="text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">
+                                  {reply.message}
+                                </p>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      )}
+
+                      {/* Waiting placeholder when no replies exist yet */}
+                      {replies.length === 0 && !t.admin_notes && (
+                        <div className="rounded-xl border border-dashed border-[var(--border-default)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)] flex items-center gap-2">
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 text-[var(--text-muted)]">
+                            <circle cx="12" cy="12" r="10" />
+                            <polyline points="12 6 12 12 16 14" />
+                          </svg>
+                          <span>
+                            {isNe
+                              ? 'टोलीले समीक्षा गरेपछि जवाफ यहाँ देखिनेछ र इमेलमा सूचना आउनेछ।'
+                              : 'Awaiting review. Replies appear here and are sent to your email.'}
+                          </span>
+                        </div>
+                      )}
+
+                      {/* Inline Reply Composer (ONLY when status === 'in_progress') */}
+                      {isInProgress && (
+                        <div className="rounded-xl border border-sky-500/25 bg-[var(--bg-secondary)]/40 p-3.5 space-y-2.5">
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <span className="text-xs font-semibold text-[var(--text-primary)]">
+                              {isNe ? 'थप जवाफ पठाउनुहोस्' : 'Reply to support team'}
+                            </span>
+                            <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                              {draftValue.length} / 2000
+                            </span>
+                          </div>
+                          <textarea
+                            rows={2}
+                            maxLength={2000}
+                            value={draftValue}
+                            onChange={(e) =>
+                              setReplyDrafts((prev) => ({ ...prev, [t.id]: e.target.value }))
+                            }
+                            placeholder={
+                              isNe
+                                ? 'टोलीले मागेको थप विवरण वा सन्देश यहाँ लेख्नुहोस्...'
+                                : 'Share additional details or reply to the support team...'
+                            }
+                            className="w-full rounded-lg border border-[var(--border-default)] bg-[var(--surface-primary)] p-2.5 text-xs text-[var(--text-primary)] placeholder:text-[var(--text-muted)] focus:border-[var(--nepal-blue)] focus:outline-none resize-y leading-relaxed"
+                          />
+                          <div className="flex justify-end">
+                            <button
+                              type="button"
+                              onClick={() => handleSendReply(t)}
+                              disabled={sendingReplyId === t.id || draftValue.trim().length < 2}
+                              className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[var(--nepal-blue)] px-3.5 text-xs font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50 cursor-pointer"
+                            >
+                              {sendingReplyId === t.id ? (
+                                <>
+                                  <span className="h-3 w-3 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+                                  <span>{isNe ? 'पठाउँदै...' : 'Sending...'}</span>
+                                </>
+                              ) : (
+                                <span>{isNe ? 'जवाफ पठाउनुहोस् →' : 'Send reply →'}</span>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      )}
                     </div>
-                    <p className="text-xs text-[var(--text-primary)] leading-relaxed whitespace-pre-wrap">
-                      {t.admin_notes}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="rounded-xl border border-dashed border-[var(--border-default)] px-3.5 py-2.5 text-xs text-[var(--text-secondary)] flex items-center gap-2">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" className="shrink-0 text-[var(--text-muted)]">
-                      <circle cx="12" cy="12" r="10" />
-                      <polyline points="12 6 12 12 16 14" />
-                    </svg>
-                    <span>
-                      {isNe
-                        ? 'टोलीले समीक्षा गरेपछि जवाफ यहाँ देखिनेछ र इमेलमा सूचना आउनेछ।'
-                        : 'Awaiting review. Replies appear here and are sent to your email.'}
-                    </span>
-                  </div>
-                )}
+                  )
+                })()}
               </article>
             )
           })}

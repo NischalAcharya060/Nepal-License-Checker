@@ -1,6 +1,12 @@
 // src/app/api/feedback/status/route.ts
 import { NextRequest, NextResponse } from 'next/server'
-import { getFeedbackByEmail, getFeedbackById, FEEDBACK_CATEGORIES, FeedbackItem } from '@/lib/feedback'
+import {
+    getFeedbackByEmail,
+    getFeedbackById,
+    getFeedbackRepliesByIds,
+    FEEDBACK_CATEGORIES,
+    FeedbackItem,
+} from '@/lib/feedback'
 import { getTurso } from '@/lib/turso'
 
 export const runtime = 'nodejs'
@@ -141,14 +147,20 @@ export async function GET(request: NextRequest) {
             }
         }
 
-        // Enrich category labels
+        // Enrich category labels & conversation replies
         const categoryMap = new Map(FEEDBACK_CATEGORIES.map((c) => [c.id, c]))
+        const repliesMap =
+            items.length > 0
+                ? await getFeedbackRepliesByIds(items.map((item) => item.id)).catch(() => new Map())
+                : new Map()
 
         const enriched = items.map((item) => {
             const catObj = categoryMap.get(item.category)
             const resolvedNotes = item.admin_notes?.trim()
                 ? item.admin_notes
                 : fallbackNotesMap.get(item.id) || null
+            const itemReplies = repliesMap.get(item.id) || []
+            const lastReply = itemReplies.length > 0 ? itemReplies[itemReplies.length - 1] : null
             return {
                 id: item.id,
                 name: item.name,
@@ -164,6 +176,10 @@ export async function GET(request: NextRequest) {
                 admin_notes: resolvedNotes,
                 created_at: item.created_at,
                 updated_at: item.updated_at,
+                replies: itemReplies,
+                reply_count: itemReplies.length,
+                last_reply_sender: lastReply?.sender ?? null,
+                last_reply_at: lastReply?.created_at ?? null,
             }
         })
 

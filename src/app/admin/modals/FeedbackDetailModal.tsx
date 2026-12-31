@@ -2,7 +2,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { FeedbackLog, FeedbackStatus } from '../types'
+import { FeedbackLog, FeedbackReplyItem, FeedbackStatus } from '../types'
 import { FEEDBACK_CATEGORIES } from '@/lib/feedback'
 import { formatNepalDateTime } from '@/lib/cronHelper'
 import { formatTimeAgo, maskLicenseNumber, maskIpAddress } from '../helpers'
@@ -149,6 +149,9 @@ export default function FeedbackDetailModal({
     const [isFetchingPrevious, setIsFetchingPrevious] = useState(false)
     const [statusMessage, setStatusMessage] = useState<{ text: string; isError?: boolean } | null>(null)
     const [emailHistory, setEmailHistory] = useState<EmailHistoryItem[]>([])
+    const [threadReplies, setThreadReplies] = useState<FeedbackReplyItem[]>([])
+    const [isFetchingReplies, setIsFetchingReplies] = useState(false)
+    const [showThreadReplies, setShowThreadReplies] = useState(true)
     const [previousQueries, setPreviousQueries] = useState<FeedbackLog[]>([])
     const [showEmailHistory, setShowEmailHistory] = useState(true)
     const [showPreviousQueries, setShowPreviousQueries] = useState(true)
@@ -187,11 +190,15 @@ export default function FeedbackDetailModal({
     if (feedback && feedback.id !== prevFeedbackId) {
         setPrevFeedbackId(feedback.id)
         setSelectedStatus(feedback.status || 'new')
-        setReplyText(feedback.admin_notes || '')
+        // Start with a fresh composer when replying to a user follow-up so admin sees history above
+        setReplyText(feedback.last_reply_sender === 'user' ? '' : feedback.admin_notes || '')
         setSendEmail(true)
         setStatusMessage(null)
         setLocalRevealPrivacy(false)
         setDbCheckResult(null)
+        setThreadReplies([])
+        setShowThreadReplies(true)
+        setIsFetchingReplies(true)
         setPreviousQueries([])
         setShowPreviousQueries(true)
         setIsFetchingPrevious(Boolean(feedback.email || feedback.license_number))
@@ -286,6 +293,52 @@ export default function FeedbackDetailModal({
                     : `${textEn}\n\n${textNe}`
             setReplyText(formattedText)
             setSelectedStatus('in_progress')
+        }
+    }
+
+    // Fetch conversation thread replies for this ticket
+    useEffect(() => {
+        if (!feedback?.id) return
+        let isMounted = true
+        fetch(`/api/admin/feedback/replies?feedbackId=${encodeURIComponent(feedback.id)}`, {
+            cache: 'no-store',
+        })
+            .then((res) => res.json())
+            .then((data) => {
+                if (!isMounted) return
+                if (data.status === 'success' && Array.isArray(data.data?.replies)) {
+                    setThreadReplies(data.data.replies)
+                } else {
+                    setThreadReplies([])
+                }
+            })
+            .catch(() => {
+                if (isMounted) setThreadReplies([])
+            })
+            .finally(() => {
+                if (isMounted) setIsFetchingReplies(false)
+            })
+
+        return () => {
+            isMounted = false
+        }
+    }, [feedback?.id])
+
+    const loadThreadReplies = async () => {
+        if (!feedback?.id || isFetchingReplies) return
+        setIsFetchingReplies(true)
+        try {
+            const res = await fetch(`/api/admin/feedback/replies?feedbackId=${encodeURIComponent(feedback.id)}`, {
+                cache: 'no-store',
+            })
+            const data = await res.json()
+            if (data.status === 'success' && Array.isArray(data.data?.replies)) {
+                setThreadReplies(data.data.replies)
+            }
+        } catch {
+            // ignore
+        } finally {
+            setIsFetchingReplies(false)
         }
     }
 
@@ -456,7 +509,7 @@ export default function FeedbackDetailModal({
             const trimmedReply = replyText.trim()
             const existingNotes = (feedback.admin_notes || '').trim()
 
-            if (onSaveReply && trimmedReply !== existingNotes) {
+            if (onSaveReply && trimmedReply.length > 0 && trimmedReply !== existingNotes) {
                 const ok = await onSaveReply({
                     id: feedback.id,
                     status: statusToSet,
@@ -575,10 +628,11 @@ export default function FeedbackDetailModal({
 
         try {
             if (onSaveReply) {
+                const effectiveNotes = replyText.trim() || feedback.admin_notes || ''
                 const ok = await onSaveReply({
                     id: feedback.id,
                     status: selectedStatus,
-                    adminNotes: replyText.trim(),
+                    adminNotes: effectiveNotes,
                     sendEmail,
                 })
                 if (ok) {
@@ -586,6 +640,7 @@ export default function FeedbackDetailModal({
                         text: `Saved successfully!${sendEmail ? ` Notification email sent to ${feedback.email}.` : ''}`,
                     })
                     loadEmailHistory()
+                    loadThreadReplies()
                     setTimeout(() => {
                         onClose()
                     }, 1200)
@@ -936,6 +991,118 @@ export default function FeedbackDetailModal({
                                     {feedback.message}
                                 </div>
                             </div>
+
+                            {/* Card 2.2: Conversation Thread (User Follow-ups & Admin Replies) */}
+                            {(threadReplies.length > 0 || isFetchingReplies) && (
+                                <div className="rounded-2xl border border-[var(--border-default)] bg-[var(--surface-primary)] overflow-hidden shadow-xs">
+                                    <div className="flex items-center justify-between p-3.5 bg-[var(--bg-secondary)]/50 border-b border-[var(--border-default)]">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowThreadReplies((prev) => !prev)}
+                                            className="flex items-center gap-2 text-left transition cursor-pointer"
+                                        >
+                                            <span className="text-xs font-bold text-[var(--text-primary)]">
+                                                Conversation Thread ({threadReplies.length})
+                                            </span>
+                                            {threadReplies.length > 0 && threadReplies[threadReplies.length - 1].sender === 'user' && (
+                                                <span className="inline-flex items-center gap-1 rounded-full border border-sky-500/40 bg-sky-500/15 px-2 py-0.5 text-[9.5px] font-bold text-sky-700 dark:text-sky-300">
+                                                    <span className="h-1.5 w-1.5 rounded-full bg-sky-500 animate-pulse" />
+                                                    User Replied
+                                                </span>
+                                            )}
+                                            <svg
+                                                width="12"
+                                                height="12"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2.5"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className={`text-[var(--text-muted)] transition-transform duration-200 ${showThreadReplies ? 'rotate-180' : ''}`}
+                                                aria-hidden="true"
+                                            >
+                                                <polyline points="6 9 12 15 18 9" />
+                                            </svg>
+                                        </button>
+
+                                        <button
+                                            type="button"
+                                            onClick={loadThreadReplies}
+                                            disabled={isFetchingReplies}
+                                            className="p-1 rounded-md text-[var(--text-muted)] hover:text-[var(--nepal-blue)] transition cursor-pointer disabled:opacity-50"
+                                            title="Refresh conversation thread"
+                                        >
+                                            <svg
+                                                width="12"
+                                                height="12"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className={isFetchingReplies ? 'animate-spin' : ''}
+                                            >
+                                                <polyline points="23 4 23 10 17 10" />
+                                                <polyline points="1 20 1 14 7 14" />
+                                                <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" />
+                                            </svg>
+                                        </button>
+                                    </div>
+
+                                    {showThreadReplies && (
+                                        <div className="p-3 space-y-2.5 max-h-72 overflow-y-auto text-xs">
+                                            {isFetchingReplies && threadReplies.length === 0 ? (
+                                                <div className="py-3 flex items-center justify-center gap-2 text-xs text-[var(--text-muted)]">
+                                                    <span className="h-3 w-3 animate-spin rounded-full border-2 border-[var(--nepal-blue)]/30 border-t-[var(--nepal-blue)]" />
+                                                    <span>Loading conversation...</span>
+                                                </div>
+                                            ) : (
+                                                threadReplies.map((r, idx) => {
+                                                    const isAdmin = r.sender === 'admin'
+                                                    const isLatestUser = !isAdmin && idx === threadReplies.length - 1
+                                                    return (
+                                                        <div
+                                                            key={r.id}
+                                                            className={`rounded-xl border p-2.5 space-y-1 ${
+                                                                isAdmin
+                                                                    ? 'border-[var(--nepal-blue)]/25 bg-[var(--nepal-blue)]/5 mr-4'
+                                                                    : isLatestUser
+                                                                    ? 'border-sky-500/40 bg-sky-500/10 ml-2'
+                                                                    : 'border-[var(--border-default)] bg-[var(--bg-secondary)]/50 ml-2'
+                                                            }`}
+                                                        >
+                                                            <div className="flex items-center justify-between gap-2">
+                                                                <span
+                                                                    className={`text-[10.5px] font-bold ${
+                                                                        isAdmin
+                                                                            ? 'text-[var(--nepal-blue)]'
+                                                                            : isLatestUser
+                                                                            ? 'text-sky-700 dark:text-sky-300'
+                                                                            : 'text-[var(--text-primary)]'
+                                                                    }`}
+                                                                >
+                                                                    {isAdmin ? 'Admin' : 'User Follow-up'}
+                                                                </span>
+                                                                <span
+                                                                    className="text-[10px] font-mono text-[var(--text-muted)]"
+                                                                    title={`${formatNepalDateTime(r.created_at, 'en', true)} (NPT)`}
+                                                                >
+                                                                    {formatTimeAgo(r.created_at)}
+                                                                </span>
+                                                            </div>
+                                                            <div className="whitespace-pre-wrap font-sans text-[11.5px] leading-relaxed text-[var(--text-primary)] select-text">
+                                                                {r.message}
+                                                            </div>
+                                                        </div>
+                                                    )
+                                                })
+                                            )}
+                                        </div>
+                                    )}
+                                </div>
+                            )}
 
                             {/* Card 2.5: User's Previous Messages / Queries (if any) */}
                             {(previousQueries.length > 0 || isFetchingPrevious) && (

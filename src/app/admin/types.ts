@@ -191,6 +191,16 @@ export interface PushStatsData {
 
 export type FeedbackStatus = 'new' | 'in_progress' | 'resolved'
 
+export type FeedbackReplySender = 'user' | 'admin'
+
+export interface FeedbackReplyItem {
+    id: string
+    feedback_id: string
+    sender: FeedbackReplySender
+    message: string
+    created_at: number
+}
+
 export interface FeedbackLog {
     id: string
     name: string
@@ -205,6 +215,10 @@ export interface FeedbackLog {
     created_at: number
     updated_at: number
     previous_count?: number
+    replies?: FeedbackReplyItem[]
+    reply_count?: number
+    last_reply_sender?: FeedbackReplySender | null
+    last_reply_at?: number | null
 }
 
 export interface FeedbackStatsData {

@@ -1864,6 +1864,9 @@ export default function AdminPage() {
                                   ...item,
                                   status: params.status,
                                   admin_notes: params.adminNotes,
+                                  last_reply_sender: params.adminNotes.trim()
+                                      ? 'admin'
+                                      : item.last_reply_sender,
                                   updated_at: Date.now(),
                               }
                             : item
@@ -1874,6 +1877,9 @@ export default function AdminPage() {
                         ...selectedFeedbackMessage,
                         status: params.status,
                         admin_notes: params.adminNotes,
+                        last_reply_sender: params.adminNotes.trim()
+                            ? 'admin'
+                            : selectedFeedbackMessage.last_reply_sender,
                         updated_at: Date.now(),
                     })
                 }
