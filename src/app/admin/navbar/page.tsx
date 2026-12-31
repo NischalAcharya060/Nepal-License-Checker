@@ -13,7 +13,7 @@ export interface AdminNavbarProps {
     setAutoRefresh?: (val: boolean) => void
     dataLoading?: boolean
     handleManualRefresh?: () => void
-    activeTab?: 'searches' | 'notifications' | 'push' | 'feedback' | 'testimonials' | 'developers' | 'ocr' | 'updates' | 'users'
+    activeTab?: 'searches' | 'notifications' | 'push' | 'feedback' | 'testimonials' | 'developers' | 'ocr' | 'updates' | 'users' | 'email_templates'
     onOpenExportModal?: () => void
     exportCsv?: () => void
     exportNotificationCsv?: () => void

@@ -472,6 +472,61 @@ function generateNotificationEmailHtml({
 </html>`;
 }
 
+function escapeEmailHtmlValue(value) {
+    return String(value ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function renderCustomTemplateString(template, vars, htmlEscape = false) {
+    const urlKeys = new Set(['siteUrl', 'checkUrl', 'unsubscribeUrl', 'trackingUrl', 'replyUrl']);
+    let out = String(template || '').replace(
+        /\{\{#if\s+([a-zA-Z0-9_]+)\s*\}\}([\s\S]*?)\{\{\/if\}\}/g,
+        (_, key, inner) => {
+            const val = vars[key];
+            return val !== undefined && val !== null && String(val).trim() !== '' ? inner : '';
+        }
+    );
+    out = out.replace(/\{\{\s*([a-zA-Z0-9_]+)\s*\}\}/g, (_, key) => {
+        const raw = vars[key];
+        if (raw === undefined || raw === null) return '';
+        const str = String(raw);
+        if (!htmlEscape) return str;
+        if (urlKeys.has(key)) {
+            const lower = str.trim().toLowerCase();
+            if (lower.startsWith('https://') || lower.startsWith('http://') || lower.startsWith('mailto:')) {
+                return escapeEmailHtmlValue(str);
+            }
+            return '#';
+        }
+        return escapeEmailHtmlValue(str);
+    });
+    return out;
+}
+
+async function fetchCustomLicenseNotificationTemplate(db) {
+    try {
+        const res = await db.execute({
+            sql: `SELECT subject, html_body, text_body FROM email_templates WHERE key = 'license_notification' LIMIT 1`,
+            args: [],
+        });
+        if (res.rows && res.rows.length > 0) {
+            const row = res.rows[0];
+            return {
+                subject: String(row.subject || ''),
+                html_body: String(row.html_body || ''),
+                text_body: String(row.text_body || ''),
+            };
+        }
+    } catch {
+        // email_templates table may not exist yet; fall back to default template
+    }
+    return null;
+}
+
 /**
  * Send an email notification for an available license record
  */
@@ -483,22 +538,38 @@ async function sendAvailableLicenseEmail({
     category,
     reason,
     unsubscribeToken,
+    customTemplate = null,
 }) {
     const siteUrl = getAppSiteUrl();
-    const html = generateNotificationEmailHtml({
-        licenseNumber,
-        holderName,
-        office,
-        category,
-        reason,
-        unsubscribeToken,
-        siteUrl,
-    });
-
     const checkUrl = `${siteUrl}/?number=${encodeURIComponent(licenseNumber)}`;
     const unsubscribeUrl = `${siteUrl}/unsubscribe?token=${encodeURIComponent(unsubscribeToken)}`;
 
-    const text = `🇳🇵 Nepal Smart Driving License Update\n\n` +
+    const templateVars = {
+        licenseNumber,
+        holderName: holderName || '—',
+        office: office || '—',
+        category: category || 'A',
+        reason: reason || '',
+        checkUrl,
+        unsubscribeUrl,
+        siteUrl,
+    };
+
+    const html = customTemplate && customTemplate.html_body
+        ? renderCustomTemplateString(customTemplate.html_body, templateVars, true)
+        : generateNotificationEmailHtml({
+            licenseNumber,
+            holderName,
+            office,
+            category,
+            reason,
+            unsubscribeToken,
+            siteUrl,
+        });
+
+    const text = customTemplate && customTemplate.text_body
+        ? renderCustomTemplateString(customTemplate.text_body, templateVars, false)
+        : `🇳🇵 Nepal Smart Driving License Update\n\n` +
         `Good news! Your driving license record has been published by the Department of Transport Management (DoTM).\n\n` +
         `Status           : PRINTED & READY FOR COLLECTION\n` +
         `License Number   : ${licenseNumber}\n` +
@@ -516,7 +587,9 @@ async function sendAvailableLicenseEmail({
         `--- \n` +
         `Nepal License Checker (license-checker.acharyanischal.com.np)`;
 
-    const subject = `Your Nepal Driving License (${licenseNumber}) is Printed & Ready to Collect! 🇳🇵`;
+    const subject = customTemplate && customTemplate.subject
+        ? renderCustomTemplateString(customTemplate.subject, templateVars, false).trim()
+        : `Your Nepal Driving License (${licenseNumber}) is Printed & Ready to Collect! 🇳🇵`;
     const defaultSender = 'Nepal License Checker <nepallicensechecker@gmail.com>';
     let fromAddress = (process.env.SMTP_FROM || defaultSender).trim();
 
@@ -631,6 +704,9 @@ async function processPendingNotifications(db) {
 
     console.log(`📬 Found ${rows.length} pending notification(s) matching printed license records!`);
 
+    // Load any admin-customized license_notification template once per batch
+    const customLicenseTemplate = await fetchCustomLicenseNotificationTemplate(db);
+
     let sentCount = 0;
     let failedCount = 0;
 
@@ -665,6 +741,7 @@ async function processPendingNotifications(db) {
                 category,
                 reason,
                 unsubscribeToken: token,
+                customTemplate: customLicenseTemplate,
             });
 
             if (sendRes && sendRes.success === false) {

@@ -6,7 +6,6 @@ import {
     getFeedbackReplies,
     verifyFeedbackReplyToken,
 } from '@/lib/feedback'
-import { sendAdminUserReplyNotificationEmail } from '@/lib/email'
 import { getCurrentUser } from '@/lib/userAuth'
 
 export const runtime = 'nodejs'
@@ -127,19 +126,6 @@ export async function POST(request: NextRequest) {
             feedbackId: ticket.id,
             sender: 'user',
             message,
-        })
-
-        // Notify admin inbox asynchronously (never blocks user response)
-        sendAdminUserReplyNotificationEmail({
-            ticketId: ticket.id,
-            subject: ticket.subject,
-            userName: ticket.name,
-            userEmail: ticket.email,
-            licenseNumber: ticket.license_number,
-            replyMessage: reply.message,
-            createdAt: reply.created_at,
-        }).catch((err) => {
-            console.error('[Feedback Reply] Failed to notify admin email:', err)
         })
 
         const replies = await getFeedbackReplies(ticket.id)

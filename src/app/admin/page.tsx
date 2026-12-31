@@ -56,6 +56,7 @@ import AdminDevelopers from './developers/page'
 import AdminUsers from './users/page'
 import AdminOcr from './ocr/page'
 import AdminUpdates from './updates/page'
+import AdminEmailTemplates from './email-templates/page'
 import AdminLogin from './login/page'
 import AdminModals from './modals/page'
 import { buildDestructiveAuthHeaders } from './modals/DestructiveVerificationBox'
@@ -71,8 +72,10 @@ export default function AdminPage() {
     const [showPassword, setShowPassword] = useState(false)
     const [privacyMode, setPrivacyMode] = useState(true)
 
-    // View Tabs: 'searches' | 'notifications' | 'push' | 'feedback' | 'testimonials' | 'developers' | 'users' | 'ocr' | 'updates'
-    const [activeTab, setActiveTab] = useState<'searches' | 'notifications' | 'push' | 'feedback' | 'testimonials' | 'developers' | 'users' | 'ocr' | 'updates'>('searches')
+    // View Tabs: 'searches' | 'notifications' | 'push' | 'feedback' | 'testimonials' | 'developers' | 'users' | 'ocr' | 'updates' | 'email_templates'
+    const [activeTab, setActiveTab] = useState<'searches' | 'notifications' | 'push' | 'feedback' | 'testimonials' | 'developers' | 'users' | 'ocr' | 'updates' | 'email_templates'>('searches')
+    const [emailTemplateCount, setEmailTemplateCount] = useState<number>(8)
+    const [emailTemplateCustomCount, setEmailTemplateCustomCount] = useState<number>(0)
 
     // Dashboard State - Searches
     const [logs, setLogs] = useState<SearchLog[]>([])
@@ -235,7 +238,7 @@ export default function AdminPage() {
     const [exportModalOpen, setExportModalOpen] = useState(false)
     const [exportInitialDataset, setExportInitialDataset] = useState<ExportDatasetKey>('searches')
 
-    const openExportModal = (dataset: ExportDatasetKey = activeTab) => {
+    const openExportModal = (dataset: ExportDatasetKey = activeTab === 'email_templates' ? 'notifications' : activeTab) => {
         setExportInitialDataset(dataset)
         setExportModalOpen(true)
     }
@@ -2961,7 +2964,7 @@ export default function AdminPage() {
                 dataLoading={dataLoading}
                 handleManualRefresh={handleManualRefresh}
                 activeTab={activeTab}
-                onOpenExportModal={() => openExportModal(activeTab)}
+                onOpenExportModal={() => openExportModal(activeTab === 'email_templates' ? 'notifications' : activeTab)}
                 exportCsv={exportCsv}
                 exportNotificationCsv={exportNotificationCsv}
                 exportPushCsv={exportPushCsv}
@@ -3213,6 +3216,33 @@ export default function AdminPage() {
                             {updatesStats && updatesStats.hiddenUpdates > 0 && (
                                 <span className="inline-flex items-center justify-center rounded-full bg-amber-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs" title={`${updatesStats.hiddenUpdates} dates hidden from /updates`}>
                                     {updatesStats.hiddenUpdates} hidden
+                                </span>
+                            )}
+                        </button>
+
+                        <button
+                            type="button"
+                            onClick={() => setActiveTab('email_templates')}
+                            className={`inline-flex min-h-[44px] flex-1 sm:flex-initial items-center justify-center gap-1.5 sm:gap-2 rounded-xl px-3 sm:px-4 py-2 text-xs font-bold transition-all duration-200 whitespace-nowrap active:scale-95 cursor-pointer ${
+                                activeTab === 'email_templates'
+                                    ? 'bg-[var(--nepal-blue)] text-white shadow-md shadow-[var(--nepal-blue)]/25'
+                                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--bg-secondary)]/60'
+                            }`}
+                        >
+                            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
+                                <rect x="2" y="4" width="20" height="16" rx="2" />
+                                <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                            </svg>
+                            <span className="hidden sm:inline">Email Templates</span>
+                            <span className="sm:hidden">Templates</span>
+                            <span className={`rounded-full px-2 py-0.5 font-mono tabular-nums text-xs font-semibold transition ${
+                                activeTab === 'email_templates' ? 'bg-white/20 text-white' : 'bg-[var(--bg-secondary)] text-[var(--text-muted)]'
+                            }`}>
+                                {emailTemplateCount}
+                            </span>
+                            {emailTemplateCustomCount > 0 && (
+                                <span className="inline-flex items-center justify-center rounded-full bg-emerald-500/90 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs" title={`${emailTemplateCustomCount} customized template(s)`}>
+                                    {emailTemplateCustomCount} custom
                                 </span>
                             )}
                         </button>
@@ -3592,6 +3622,14 @@ export default function AdminPage() {
                         }}
                         exportOcrCsv={() => openExportModal('ocr')}
                         startTransition={startTransition}
+                    />
+                ) : activeTab === 'email_templates' ? (
+                    <AdminEmailTemplates
+                        showToast={showToast}
+                        onCountChange={(totalCount: number, customCount: number) => {
+                            setEmailTemplateCount(totalCount)
+                            setEmailTemplateCustomCount(customCount)
+                        }}
                     />
                 ) : (
                     <AdminUpdates
